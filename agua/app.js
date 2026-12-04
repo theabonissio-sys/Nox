@@ -153,30 +153,63 @@ const SLIDES=[
 ['Mantenha a sequência','Cada dia na meta conta. O Cristal recupera um dia perdido.',{oculos:'sun',efeito:'star'},chip('flame','Sequência',0)+chip('gem','Cristal',1)+chip('trophy','Medalhas',2)],
 ['Vista e explore','Use moedas na loja e libere novas regiões. Arraste a barra de baixo para trocar de aba.',{chapeu:'crown',roupa:'scarf',efeito:'bubble'},chip('bag','Loja',0)+chip('compass','Mundo',1)+chip('right','Arraste',2)]];
 function next(){if(step===5)S.name=$('#n').value.trim()||'Aqua';if(step===6)S.goal=Math.max(1000,Math.min(3500,Math.round(+$('#goal').value)||2000));
-if(tour&&step===4){tour=false;S.ok=true}else if(step===LAST)S.ok=true;else step++;save();render();splashIntro()}
+if(tour&&step===4){tour=false;S.ok=true}else if(step===LAST)S.ok=true;else step++;save();render()}
 function back(){if(step>0){step--;render()}}
-function skip(){if(tour){tour=false;S.ok=true}else step=5;render()}
+function skip(){diveTimers.forEach(clearTimeout);$('#intro').classList.remove('diving');$('#intro').getAnimations({subtree:true}).forEach(a=>{if(a.constructor.name==='Animation')a.cancel()});if(tour){tour=false;S.ok=true}else step=5;render()}
 function replayTour(){tour=true;step=0;S.ok=false;render()}
-const splashIntro=()=>{const a=$('#intro .aqua');if(a&&!S.ok)splash(a)};
 function suggest(w){if(w>=40&&w<=200)$('#goal').value=Math.max(1500,Math.min(3500,Math.round(w*35/50)*50))}
-function intro(){const art=w=>`<div class="orbit-art"><i></i><i></i>${aqua(.5,{...w,live:1}).replace('aqua still','aqua')}</div>`;
-let body;
-if(step<5){const [t,p,w,c]=SLIDES[step];body=art(w)+`<h1>${t}</h1><p>${p}</p><div class="tchips">${c}</div>`}
-else body=[art({})+`<h1>Dê um nome</h1><label>Nome da gotinha<input id="n" maxlength="16" value="${esc(S.name)}"></label>`,
+// cena do oceano: montada uma vez; só a fala e os botões mudam a cada passo
+const wave=(c,d)=>`<svg class="swell ${c}" viewBox="0 0 800 100" preserveAspectRatio="none"><path d="${d}"/></svg>`;
+const scene=()=>`<div class="intro-top"><span class="brand">AQUA</span><button class="link" id="iskip" onclick="skip()">Pular</button></div>
+<div class="sea"><span class="sun"></span>${[12,28,67,84].map((x,i)=>`<i class="bub" style="left:${x}%;animation-delay:${i*.9}s"></i>`).join('')}
+${wave('back','M0 40Q50 15 100 40T200 40T300 40T400 40T500 40T600 40T700 40T800 40V100H0z')}<div class="hero-drop"></div>
+${wave('front','M0 45Q50 70 100 45T200 45T300 45T400 45T500 45T600 45T700 45T800 45V100H0z')}<span class="float"></span><span class="faller"></span><i class="ring-w"></i><i class="ring-w"></i></div>
+<div class="say" aria-live="polite"></div><div class="dots"></div><div class="intro-btns"></div>`;
+function renderIntro(){const el=$('#intro'),first=!el.querySelector('.sea');if(first)el.innerHTML=scene();
+let body,wear={};
+if(step<5){const [t,p,w,c]=SLIDES[step];wear=w;body=`<h1>${t}</h1><p>${p}</p><div class="tchips">${c}</div>`}
+else body=[`<h1>Como vai me chamar?</h1><label>Nome da gotinha<input id="n" maxlength="16" value="${esc(S.name)}"></label>`,
 `<h1>Sua meta</h1><label>Peso em kg (opcional)<input type="number" oninput="suggest(+this.value)"></label><label>Meta diária em ml<input id="goal" type="number" value="${S.goal}"></label><p class="note">É só uma estimativa. Com problema nos rins ou no coração, gravidez, amamentação ou orientação médica, siga seu médico.</p>`,
-`<h1>Lembretes</h1>${reminderFields()}`,
-art({chapeu:'cap'})+'<h1>Tudo pronto</h1><p>Vamos registrar o primeiro gole?</p>'][step-5];
+`<h1>Quer que eu te lembre?</h1>${reminderFields()}`,
+'<h1>Tudo pronto!</h1><p>Vamos registrar o primeiro gole?</p>'][step-5];
+if(step===LAST)wear={chapeu:'cap'};
+el.classList.toggle('compact',step===6||step===7);
+el.querySelector('.hero-drop').innerHTML=aqua(.5,{...wear,live:1}).replace('aqua still','aqua');
+const say=el.querySelector('.say');say.innerHTML=body;say.scrollTop=0;
+if(say.animate&&!calm())say.animate([{opacity:0,transform:'translateY(14px) scale(.96)'},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,1.4,.4,1)'});
 const total=tour?5:LAST+1,end=tour?step===4:step===LAST;
-return `<div class="intro-top"><span class="brand">AQUA</span>${tour||step<5?'<button class="link" onclick="skip()">Pular</button>':''}</div><div class="slide">${body}</div><div class="dots">${Array.from({length:total},(_,i)=>`<button class="${i===step?'on':''}" tabindex="-1"><i></i></button>`).join('')}</div><div class="intro-btns">${step?'<button class="btn ghost" aria-label="Voltar" onclick="back()">'+icon('left')+'</button>':''}<button class="btn primary grow" onclick="next()">${end?(tour?'FECHAR':'ENTRAR'):'CONTINUAR'}</button></div>`}
+el.querySelector('#iskip').hidden=!(tour||step<5);
+el.querySelector('.dots').innerHTML=Array.from({length:total},(_,i)=>`<button class="${i===step?'on':''}" tabindex="-1"><i></i></button>`).join('');
+el.querySelector('.intro-btns').innerHTML=`${step?'<button class="btn ghost" aria-label="Voltar" onclick="back()">'+icon('left')+'</button>':''}<button class="btn primary grow" onclick="next()">${end?(tour?'FECHAR':'ENTRAR'):'CONTINUAR'}</button>`;
+if(first&&step===0)dive();else if(!first)hop()}
+function hop(){const h=$('#intro .hero-drop');if(!h.animate||calm())return;
+h.animate([{translate:'0 0',scale:'1 1'},{scale:'1.1 .88',offset:.18},{translate:'0 -34px',scale:'.94 1.08',offset:.55},{translate:'0 0',scale:'1.08 .92',offset:.85},{translate:'0 0',scale:'1 1'}],{duration:620,easing:'ease-out'});
+setTimeout(()=>splash(h.querySelector('svg')),500)}
+// abertura: uma gota cai no oceano e o Aqua salta de dentro da água
+let diveTimers=[];
+function dive(){const el=$('#intro'),h=el.querySelector('.hero-drop'),f=el.querySelector('.faller');if(!h.animate||calm())return;
+el.classList.add('diving');const at=(ms,fn)=>diveTimers.push(setTimeout(fn,ms));
+h.animate([{translate:'0 190px'},{translate:'0 190px'}],{duration:1250,fill:'backwards'});
+f.animate([{top:'-12%',opacity:1,scale:'1 1'},{top:'60%',opacity:1,scale:'.8 1.35',offset:.96},{top:'66%',opacity:0,scale:'1.6 .3'}],{duration:1000,delay:150,easing:'cubic-bezier(.5,0,1,.6)',fill:'both'});
+at(1120,()=>{el.querySelectorAll('.ring-w').forEach((r,i)=>r.animate([{opacity:.9,scale:'.1'},{opacity:0,scale:'1'}],{duration:1100,delay:i*220,easing:'ease-out'}));burst(el.querySelector('.sea'),22);navigator.vibrate?.(30)});
+at(1250,()=>h.animate([{translate:'0 190px',scale:'.8 1.2',rotate:'0deg'},{translate:'0 -90px',scale:'.9 1.12',rotate:'360deg',offset:.55},{translate:'0 0',scale:'1.18 .8',rotate:'360deg',offset:.82},{translate:'0 -16px',scale:'.96 1.05',rotate:'360deg',offset:.91},{translate:'0 0',scale:'1 1',rotate:'360deg'}],{duration:1300,easing:'ease-out'}));
+at(1350,()=>burst(el.querySelector('.sea'),16));
+at(2350,()=>{el.classList.remove('diving');const svg=h.querySelector('svg');splash(svg);morph(svg.querySelector('.face'),MOODS[0]);svg.querySelector('.ar').style.transform='rotate(-135deg)'})}
+// água espirrando a partir da superfície
+function burst(sea,n){const r=sea.getBoundingClientRect();for(let i=0;i<n;i++){const d=document.createElement('i'),z=6+Math.random()*10,x=(Math.random()-.5)*r.width*.7,y=-50-Math.random()*130;d.className='bead';
+d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height*.7}px;width:${z}px;height:${z}px`;document.body.append(d);
+d.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${x*.6}px,${y}px) rotate(45deg)`,opacity:1,offset:.5},{transform:`translate(${x}px,30px) rotate(45deg)`,opacity:0}],{duration:800+Math.random()*350,easing:'ease-in-out'}).onfinish=()=>d.remove()}}
+function endIntro(){diveTimers.forEach(clearTimeout);diveTimers=[];const el=$('#intro');el.classList.remove('diving','compact');el.innerHTML=''}
 let ix=null;
 $('#intro').addEventListener('pointerdown',e=>ix=e.target.closest('input,select,button')?null:e.clientX);
-$('#intro').addEventListener('pointerup',e=>{if(ix===null)return;const dx=e.clientX-ix;ix=null;if(dx<-60&&step<(tour?4:5))next();else if(dx>60)back()});
+$('#intro').addEventListener('pointerup',e=>{if(ix===null)return;const dx=e.clientX-ix;ix=null;if(dx<-60&&!$('#intro').classList.contains('diving')&&step<(tour?4:5))next();else if(dx>60)back()});
 
 const TABS=[['0','Início','home'],['1','Missões','target'],['2','Registrar','plus'],['3','Conquistas','trophy'],['4','Perfil','user']];
 let wheel,shown;
 function go(i){tab=i;render();scrollTo(0,0)}
 function render(){document.documentElement.dataset.theme=S.light?'light':'dark';$('#intro').hidden=S.ok;$('#nav').hidden=$('#view').hidden=!S.ok;
-if(!S.ok){$('#intro').innerHTML=intro();return}
+if(!S.ok){renderIntro();return}
+if($('#intro').firstChild)endIntro();
 const v=$('#view'),key=tab+sub;v.className=key===shown?'still':'enter';shown=key;v.innerHTML=views[tab]();
 if(!wheel)wheel=Wheel({nav:$('#nav'),items:TABS,onPick:i=>go(+i),onStep:()=>navigator.vibrate?.(12)});wheel.select(tab);syncMood()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.v)});
