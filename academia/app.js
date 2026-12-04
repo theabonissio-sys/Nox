@@ -59,11 +59,32 @@
     sheet(`<p class="muted">${e.group} · ${e.gear}</p><h2>${e.name}</h2><div class="photos"><img src="img/${e.id}-0.jpg" alt="${e.name}: início"><img src="img/${e.id}-1.jpg" alt="${e.name}: movimento"></div>
     <div class="info"><h3>Para que serve</h3><p>${e.why}</p><h3>Músculos</h3><p>${e.muscles}</p><h3>Como fazer</h3><p>${e.how}</p><h3>Erro comum</h3><p>${e.mistake}</p><p><small>Comece leve e peça orientação a um professor. Se sentir dor, pare.</small></p></div>`);
   };
-  const addSheet = () => sheet(`<h2>Adicionar em ${DAYS[day].toLowerCase()}</h2>
-    <label>Exercício<select id="pick">${groups().slice(1).map(g => `<optgroup label="${g}">${EX.filter(e => e.group === g).map(e => `<option value="${e.id}">${e.name}</option>`).join('')}</optgroup>`).join('')}<option value="">Outro (escrever)</option></select></label>
-    <label>Nome, se escolheu "Outro"<input id="custom" maxlength="40"></label>
+  // outros nomes que as pessoas usam na academia
+  const ALIAS = { 'supino': 'supino livre barra', 'supino-inc': 'supino inclinado livre', 'chest-press': 'chest press supino maquina', 'voador': 'peck deck pec fly crucifixo maquina', 'crossover': 'cross over polia crucifixo', 'puxada': 'pulley pulldown puxador frente', 'remada-baixa': 'remada sentada triangulo', 'barra-fixa': 'pull up', 'desenvolvimento': 'ombro press militar', 'elevacao-lateral': 'lateral ombro', 'voador-inverso': 'crucifixo inverso peck deck', 'triceps-polia': 'triceps pulley corda pushdown', 'paralelas': 'mergulho dips triceps', 'rosca-barra': 'biceps barra', 'rosca-halter': 'biceps alternada', 'rosca-martelo': 'biceps hammer', 'scott': 'biceps banco scott', 'agachamento': 'squat', 'leg-press': 'leg 45', 'extensora': 'cadeira extensora quadriceps', 'flexora-deitado': 'flexora deitada posterior', 'flexora-sentado': 'flexora sentada posterior', 'abdutora': 'abducao gluteo', 'adutora': 'aducao', 'hip-thrust': 'gluteo quadril', 'panturrilha': 'gemeos', 'abdominal': 'abs crunch', 'prancha': 'plank abdomen', 'lombar': 'hiperextensao extensao', 'esteira': 'corrida caminhada', 'bicicleta': 'bike', 'eliptico': 'transport' };
+  const norm = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  // cada palavra digitada precisa ser o começo de uma palavra do nome ou apelido
+  const search = text => {
+    const q = norm(text).split(/\s+/).filter(Boolean);
+    if (!q.length) return [];
+    const hits = EX.filter(e => { const words = norm(`${e.name} ${ALIAS[e.id] || ''}`).split(/[\s-]+/); return q.every(p => words.some(w => w.startsWith(p))); });
+    return hits.sort((a, b) => norm(b.name).startsWith(q[0]) - norm(a.name).startsWith(q[0])).slice(0, 5);
+  };
+  let picked = '';
+  const suggest = () => {
+    const text = $('#q').value, exact = EX.find(e => norm(e.name) === norm(text));
+    picked = exact ? exact.id : '';
+    const list = exact ? [exact] : search(text);
+    $('#sugs').innerHTML = list.map(e => `<button class="${e.id === picked ? 'on' : ''}" data-act="pick" data-v="${e.id}"><img src="img/${e.id}-0.jpg" alt=""><span><b>${e.name}</b><small>${e.gear}</small></span>${e.id === picked ? icon('check') : ''}</button>`).join('') ||
+      (text.trim() ? '<p class="muted">Sem foto para esse nome. Ele será salvo como você escreveu.</p>' : '');
+  };
+  const addSheet = () => {
+    picked = '';
+    sheet(`<h2>Adicionar em ${DAYS[day].toLowerCase()}</h2>
+    <label>Nome do exercício<input id="q" maxlength="40" autocomplete="off" placeholder="Ex.: supino, pulley, leg"></label>
+    <div id="sugs" class="sugs" aria-live="polite"></div>
     <div class="two"><label>Séries<input id="sets" type="number" min="1" max="20" value="3"></label><label>Repetições ou tempo<input id="reps" maxlength="12" value="10"></label></div>
     <button class="btn primary block" data-act="confirm">Adicionar</button>`);
+  };
 
   const acts = {
     info: showInfo,
@@ -72,8 +93,9 @@
     group: v => { group = v; render(); },
     build: v => { day = +v; tab = 'rotina'; render(); },
     add: addSheet,
+    pick: id => { $('#q').value = EX.find(e => e.id === id).name; suggest(); },
     confirm: () => {
-      const ex = $('#pick').value, name = $('#custom').value.trim(), sets = Math.round(+$('#sets').value), reps = $('#reps').value.trim();
+      const ex = picked, name = $('#q').value.trim(), sets = Math.round(+$('#sets').value), reps = $('#reps').value.trim();
       if (!ex && !name) return toast('Escreva o nome do exercício');
       if (!(sets >= 1 && sets <= 20) || !reps) return toast('Confira séries e repetições');
       edit(day).items.push({ key: `e${Date.now().toString(36)}`, ex, name: ex ? '' : name, sets, reps });
@@ -114,6 +136,7 @@
     const b = e.target.closest('[data-act]');
     if (b) acts[b.dataset.act]?.(b.dataset.v); else if (e.target.id === 'sheet') close();
   });
+  document.addEventListener('input', e => { if (e.target.id === 'q') suggest(); });
   document.addEventListener('change', e => {
     if (e.target.id === 'dayname') { edit(day).name = e.target.value.trim(); save(); }
     const key = e.target.dataset.load;
