@@ -161,9 +161,9 @@ function suggest(w){if(w>=40&&w<=200)$('#goal').value=Math.max(1500,Math.min(350
 // cena do oceano: montada uma vez; só a fala e os botões mudam a cada passo
 const wave=(c,d)=>`<svg class="swell ${c}" viewBox="0 0 800 100" preserveAspectRatio="none"><path d="${d}"/></svg>`;
 const scene=()=>`<div class="intro-top"><span class="brand">AQUA</span><button class="link" id="iskip" onclick="skip()">Pular</button></div>
-<div class="sea"><span class="sun"></span>${[12,28,67,84].map((x,i)=>`<i class="bub" style="left:${x}%;animation-delay:${i*.9}s"></i>`).join('')}
+<div class="sea">${[12,28,67,84].map((x,i)=>`<i class="bub" style="left:${x}%;animation-delay:${i*.9}s"></i>`).join('')}
 ${wave('back','M0 40Q50 15 100 40T200 40T300 40T400 40T500 40T600 40T700 40T800 40V100H0z')}<div class="hero-drop"></div>
-${wave('front','M0 45Q50 70 100 45T200 45T300 45T400 45T500 45T600 45T700 45T800 45V100H0z')}<span class="float"></span><span class="faller"></span><i class="ring-w"></i><i class="ring-w"></i></div>
+${wave('front','M0 45Q50 70 100 45T200 45T300 45T400 45T500 45T600 45T700 45T800 45V100H0z')}<i class="ring-w"></i><i class="ring-w"></i></div>
 <div class="say" aria-live="polite"></div><div class="dots"></div><div class="intro-btns"></div>`;
 function renderIntro(){const el=$('#intro'),first=!el.querySelector('.sea');if(first)el.innerHTML=scene();
 let body,wear={};
@@ -182,19 +182,18 @@ el.querySelector('#iskip').hidden=!(tour||step<5);
 el.querySelector('.dots').innerHTML=Array.from({length:total},(_,i)=>`<button class="${i===step?'on':''}" tabindex="-1"><i></i></button>`).join('');
 el.querySelector('.intro-btns').innerHTML=`${step?'<button class="btn ghost" aria-label="Voltar" onclick="back()">'+icon('left')+'</button>':''}<button class="btn primary grow" onclick="next()">${end?(tour?'FECHAR':'ENTRAR'):'CONTINUAR'}</button>`;
 if(first&&step===0)dive();else if(!first)hop()}
+// corpo de slime: o Aqua estica e volta
+const jelly=k=>k.map(([x,y,o,t='0 0'])=>({scale:`${x} ${y}`,offset:o,translate:t}));
 function hop(){const h=$('#intro .hero-drop');if(!h.animate||calm())return;
-h.animate([{translate:'0 0',scale:'1 1'},{scale:'1.1 .88',offset:.18},{translate:'0 -34px',scale:'.94 1.08',offset:.55},{translate:'0 0',scale:'1.08 .92',offset:.85},{translate:'0 0',scale:'1 1'}],{duration:620,easing:'ease-out'});
-setTimeout(()=>splash(h.querySelector('svg')),500)}
-// abertura: uma gota cai no oceano e o Aqua salta de dentro da água
+h.animate(jelly([[1,1,0],[1.25,.72,.2],[.74,1.38,.45],[1.14,.86,.65],[.93,1.09,.82],[1,1,1]]),{duration:750,easing:'ease-in-out'})}
+// abertura: o Aqua cai no oceano, se espalha, estica bastante e volta
 let diveTimers=[];
-function dive(){const el=$('#intro'),h=el.querySelector('.hero-drop'),f=el.querySelector('.faller');if(!h.animate||calm())return;
+function dive(){const el=$('#intro'),h=el.querySelector('.hero-drop');if(!h.animate||calm())return;
 el.classList.add('diving');const at=(ms,fn)=>diveTimers.push(setTimeout(fn,ms));
-h.animate([{translate:'0 190px'},{translate:'0 190px'}],{duration:1250,fill:'backwards'});
-f.animate([{top:'-12%',opacity:1,scale:'1 1'},{top:'60%',opacity:1,scale:'.8 1.35',offset:.96},{top:'66%',opacity:0,scale:'1.6 .3'}],{duration:1000,delay:150,easing:'cubic-bezier(.5,0,1,.6)',fill:'both'});
-at(1120,()=>{el.querySelectorAll('.ring-w').forEach((r,i)=>r.animate([{opacity:.9,scale:'.1'},{opacity:0,scale:'1'}],{duration:1100,delay:i*220,easing:'ease-out'}));burst(el.querySelector('.sea'),22);navigator.vibrate?.(30)});
-at(1250,()=>h.animate([{translate:'0 190px',scale:'.8 1.2',rotate:'0deg'},{translate:'0 -90px',scale:'.9 1.12',rotate:'360deg',offset:.55},{translate:'0 0',scale:'1.18 .8',rotate:'360deg',offset:.82},{translate:'0 -16px',scale:'.96 1.05',rotate:'360deg',offset:.91},{translate:'0 0',scale:'1 1',rotate:'360deg'}],{duration:1300,easing:'ease-out'}));
-at(1350,()=>burst(el.querySelector('.sea'),16));
-at(2350,()=>{el.classList.remove('diving');const svg=h.querySelector('svg');splash(svg);morph(svg.querySelector('.face'),MOODS[0]);svg.querySelector('.ar').style.transform='rotate(-135deg)'})}
+h.animate([{translate:'0 -330px',scale:'.82 1.25',easing:'cubic-bezier(.55,0,1,.6)'},{translate:'0 22px',scale:'.7 1.5'}],{duration:850,delay:250,fill:'backwards'});
+at(1100,()=>{h.animate(jelly([[.7,1.5,0,'0 22px'],[1.75,.45,.11,'0 34px'],[.55,1.85,.27,'0 -14px'],[1.4,.68,.43,'0 16px'],[.78,1.32,.58,'0 -6px'],[1.18,.85,.72,'0 5px'],[.92,1.1,.85],[1,1,1]]),{duration:1800,easing:'ease-in-out'});
+el.querySelectorAll('.ring-w').forEach((r,i)=>r.animate([{opacity:.9,scale:'.1'},{opacity:0,scale:'1'}],{duration:1100,delay:i*220,easing:'ease-out'}));burst(el.querySelector('.sea'),14);navigator.vibrate?.(30)});
+at(2900,()=>el.classList.remove('diving'))}
 // água espirrando a partir da superfície
 function burst(sea,n){const r=sea.getBoundingClientRect();for(let i=0;i<n;i++){const d=document.createElement('i'),z=6+Math.random()*10,x=(Math.random()-.5)*r.width*.7,y=-50-Math.random()*130;d.className='bead';
 d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height*.7}px;width:${z}px;height:${z}px`;document.body.append(d);
