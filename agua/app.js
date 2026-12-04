@@ -163,7 +163,7 @@ const wave=(c,d)=>`<svg class="swell ${c}" viewBox="0 0 800 100" preserveAspectR
 const scene=()=>`<div class="intro-top"><span class="brand">AQUA</span><button class="link" id="iskip" onclick="skip()">Pular</button></div>
 <div class="sea">${[12,28,67,84].map((x,i)=>`<i class="bub" style="left:${x}%;animation-delay:${i*.9}s"></i>`).join('')}
 ${wave('back','M0 40Q50 15 100 40T200 40T300 40T400 40T500 40T600 40T700 40T800 40V100H0z')}<div class="hero-drop"></div>
-${wave('front','M0 45Q50 70 100 45T200 45T300 45T400 45T500 45T600 45T700 45T800 45V100H0z')}<i class="ring-w"></i><i class="ring-w"></i></div>
+${wave('front','M0 45Q50 70 100 45T200 45T300 45T400 45T500 45T600 45T700 45T800 45V100H0z')}</div>
 <div class="say" aria-live="polite"></div><div class="dots"></div><div class="intro-btns"></div>`;
 function renderIntro(){const el=$('#intro'),first=!el.querySelector('.sea');if(first)el.innerHTML=scene();
 let body,wear={};
@@ -192,12 +192,8 @@ function dive(){const el=$('#intro'),h=el.querySelector('.hero-drop');if(!h.anim
 el.classList.add('diving');const at=(ms,fn)=>diveTimers.push(setTimeout(fn,ms));
 h.animate([{translate:'0 -330px',scale:'.82 1.25',easing:'cubic-bezier(.55,0,1,.6)'},{translate:'0 22px',scale:'.7 1.5'}],{duration:850,delay:250,fill:'backwards'});
 at(1100,()=>{h.animate(jelly([[.7,1.5,0,'0 22px'],[1.75,.45,.11,'0 34px'],[.55,1.85,.27,'0 -14px'],[1.4,.68,.43,'0 16px'],[.78,1.32,.58,'0 -6px'],[1.18,.85,.72,'0 5px'],[.92,1.1,.85],[1,1,1]]),{duration:1800,easing:'ease-in-out'});
-el.querySelectorAll('.ring-w').forEach((r,i)=>r.animate([{opacity:.9,scale:'.1'},{opacity:0,scale:'1'}],{duration:1100,delay:i*220,easing:'ease-out'}));burst(el.querySelector('.sea'),14);navigator.vibrate?.(30)});
+navigator.vibrate?.(30)});
 at(2900,()=>el.classList.remove('diving'))}
-// água espirrando a partir da superfície
-function burst(sea,n){const r=sea.getBoundingClientRect();for(let i=0;i<n;i++){const d=document.createElement('i'),z=6+Math.random()*10,x=(Math.random()-.5)*r.width*.7,y=-50-Math.random()*130;d.className='bead';
-d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height*.7}px;width:${z}px;height:${z}px`;document.body.append(d);
-d.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${x*.6}px,${y}px) rotate(45deg)`,opacity:1,offset:.5},{transform:`translate(${x}px,30px) rotate(45deg)`,opacity:0}],{duration:800+Math.random()*350,easing:'ease-in-out'}).onfinish=()=>d.remove()}}
 function endIntro(){diveTimers.forEach(clearTimeout);diveTimers=[];const el=$('#intro');el.classList.remove('diving','compact');el.innerHTML=''}
 let ix=null;
 $('#intro').addEventListener('pointerdown',e=>ix=e.target.closest('input,select,button')?null:e.clientX);
