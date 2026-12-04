@@ -63,7 +63,7 @@
       const daily = L.missionsFor(S.records, 'daily', t);
       return `
       <header class="top"><div><p class="date">${cap(fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
-        <h1>${hello}${S.settings.name ? `, ${esc(S.settings.name)}` : ''}</h1></div><span class="brand">NOX</span></header>
+        <h1>${hello}${S.settings.name ? `, ${esc(S.settings.name)}` : ''}</h1></div><a class="brand" href="index.html">‹ VITAHUB</a></header>
       <button class="bubble-btn" data-act="bubble"><span class="orbs"><i></i><i></i><i></i></span><span class="grow"><b>Bolha de Sonhos</b><small>${S.friends.length ? plural(S.friends.length, 'amigo na sua bolha', 'amigos na sua bolha') : 'Convide um amigo'}</small></span>${icon('right')}</button>
       ${installCard()}${sleepCard()}
       <section class="card hero">
@@ -175,14 +175,14 @@
       <section class="card"><h3>Sons e vibração nas conquistas</h3>${seg('sounds', [['on', 'Ligado'], ['off', 'Desligado']], s.sounds ? 'on' : 'off')}</section>
       <section class="card"><h3>Aparência</h3>${seg('theme', [['dark', 'Escuro'], ['light', 'Claro']], s.theme)}</section>
       <section class="card"><h3>Instalar e compartilhar</h3>${installed() ? '' : `<button class="btn primary block" data-act="install">${icon('download')} Instalar no celular</button>`}
-        <button class="btn ghost block" data-act="share-app">${icon('share')} Enviar o NOX para um amigo</button></section>
+        <button class="btn ghost block" data-act="share-app">${icon('share')} Enviar o VitaHub para um amigo</button></section>
       <section class="card"><h3>Backup</h3><p class="muted">Seus dados ficam só neste aparelho.</p>
         <p class="note">${s.lastBackup ? `Último backup: ${fmtDate(s.lastBackup)}.` : 'Nenhum backup feito ainda.'}</p>
         ${seg('autobackup', [['on', 'Automático'], ['off', 'Manual']], s.autoBackup ? 'on' : 'off')}
         <button class="btn ghost block" data-act="export">${icon('download')} Exportar registros</button>
         <button class="btn ghost block" data-act="import">${icon('upload')} Importar backup</button>
         <input type="file" id="file" accept=".json,application/json" hidden></section>
-      <section class="card about"><h3>Sobre o NOX</h3><p class="muted">Versão 2.1.</p>
+      <section class="card about"><h3>Sobre o VitaHub</h3><p class="muted">Versão 2.1.</p>
         <button class="btn ghost block" data-act="tour">${icon('sparkle')} Ver apresentação</button>
         <p class="muted">Não é um dispositivo médico.</p></section>
       <button class="btn danger block" data-act="wipe">${icon('trash')} Apagar todos os dados</button>`;
@@ -389,7 +389,7 @@
   /* instalar: só aparece no navegador; depois de instalado, some */
   const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const installCard = () => installed() || S.settings.installHide > L.today() ? '' :
-    `<section class="card install"><div class="row"><span class="app-ico">${icon('download')}</span><div class="grow"><h3>Instale o NOX</h3><p class="muted">Abre pelo ícone e funciona sem internet.</p></div></div>
+    `<section class="card install"><div class="row"><span class="app-ico">${icon('download')}</span><div class="grow"><h3>Instale o VitaHub</h3><p class="muted">Abre pelo ícone e funciona sem internet.</p></div></div>
       <button class="btn primary block" data-act="install">${icon('download')} Instalar agora</button><button class="link" data-act="install-later">Agora não</button></section>`;
   const appUrl = () => `${location.origin}${location.pathname}`;
 
@@ -749,7 +749,7 @@
     const m = L.MEDALS.find(x => x.id === id), r = reward(`a:${id}`);
     if (!r) return;
     openShare({ kicker: 'Conquista desbloqueada', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: m.icon, colors: m.colors },
-      `Desbloqueei a medalha "${m.name}" no NOX: ${m.desc}`);
+      `Desbloqueei a medalha "${m.name}" no VitaHub: ${m.desc}`);
   };
 
   /* ---------- backup ---------- */
@@ -760,7 +760,7 @@
   };
   const importFile = async file => {
     try {
-      if (file.size > 5e6) throw new Error('Arquivo grande demais para um backup do NOX.');
+      if (file.size > 5e6) throw new Error('Arquivo grande demais para um backup do VitaHub.');
       const data = L.parseBackup(await file.text());
       if (!await ask({ title: 'Importar backup?', text: `O arquivo tem ${plural(data.records.length, 'noite', 'noites')}. Os dados atuais deste aparelho (${plural(S.records.length, 'noite', 'noites')}) serão substituídos.`, ok: 'Substituir pelos do arquivo', danger: S.records.length > 0 })) return;
       const rewards = data.rewards.concat(L.evaluate(data.records, data.rewards));
@@ -797,7 +797,7 @@
     $('#send', el).onclick = async () => {
       const url = link(); keep();
       if (!navigator.share) return copy(url);
-      try { await navigator.share({ title: 'Bolha de Sonhos', text: 'Entra na minha Bolha de Sonhos no NOX 🌙', url }); }
+      try { await navigator.share({ title: 'Bolha de Sonhos', text: 'Entra na minha Bolha de Sonhos no VitaHub 🌙', url }); }
       catch (e) { if (e.name !== 'AbortError') copy(url); }
     };
     $('#copy-inv', el).onclick = () => { copy(link()); keep(); };
@@ -856,7 +856,7 @@
   /* ---------- primeiro acesso ---------- */
   /* Apresentação: telas que passam arrastando. A do centro fica grande; as vizinhas giram e encolhem. */
   const SLIDES = [
-    ['Bem-vindo ao NOX', 'Um lugar para entender o seu sono e evoluir, uma noite de cada vez.',
+    ['Bem-vindo ao VitaHub', 'Um lugar para entender o seu sono e evoluir, uma noite de cada vez.',
       () => `<div class="t-moon"><i></i><i></i><i></i><span>${icon('moon')}</span></div>`],
     ['Toque em “Vou dormir”', 'O cronômetro conta a sua noite. Se preferir, anote as horas quando acordar.',
       () => `<div class="art-card t-timer"><small>Exemplo · Vou dormir</small><b>07:42:10</b><div class="bar"><i></i></div></div>`],
@@ -886,7 +886,7 @@
     slide = now;
     $$('.t-slide', track).forEach(el => el.classList.toggle('on', el === current));
     $$('#intro .dots button').forEach((b, i) => { b.classList.toggle('on', i === now); b.setAttribute('aria-current', i === now ? 'step' : 'false'); });
-    $('#tour-next').textContent = now < SLIDES.length - 1 ? 'Continuar' : S.settings.onboarded ? 'VOLTAR AO NOX' : 'COMEÇAR';
+    $('#tour-next').textContent = now < SLIDES.length - 1 ? 'Continuar' : S.settings.onboarded ? 'VOLTAR AO VITAHUB' : 'COMEÇAR';
   };
   const showSlide = i => { const t = $('#track'); t.scrollTo({ left: i * t.clientWidth, behavior: 'smooth' }); };
 
@@ -895,8 +895,8 @@
     el.hidden = false;
     document.body.classList.add('locked');
     if (step === 'tour') {
-      el.innerHTML = `<div class="intro-top"><span class="brand">NOX</span><button class="link" data-act="skip">Pular</button></div>
-        <div id="track" tabindex="0" aria-label="Apresentação do NOX">${SLIDES.map(([title, text, art]) => `<section class="t-slide"><div class="t-art">${art()}</div><h1>${title}</h1><p>${text}</p></section>`).join('')}</div>
+      el.innerHTML = `<div class="intro-top"><span class="brand">VITAHUB</span><button class="link" data-act="skip">Pular</button></div>
+        <div id="track" tabindex="0" aria-label="Apresentação do VitaHub">${SLIDES.map(([title, text, art]) => `<section class="t-slide"><div class="t-art">${art()}</div><h1>${title}</h1><p>${text}</p></section>`).join('')}</div>
         <div class="dots">${SLIDES.map((_, i) => `<button data-act="dot" data-v="${i}" aria-label="Tela ${i + 1} de ${SLIDES.length}"><i></i></button>`).join('')}</div>
         <button class="btn primary block" id="tour-next" data-act="next">Continuar</button>`;
       const track = $('#track');
@@ -905,7 +905,7 @@
       slide = 0;
       paintTour();
     } else {
-      el.innerHTML = `<div class="intro-top"><span class="brand">NOX</span></div><div class="slide form left"><h1>Sua meta de sono</h1><p>Sugerimos um valor pela sua idade. Ajuste como preferir.</p>
+      el.innerHTML = `<div class="intro-top"><span class="brand">VITAHUB</span></div><div class="slide form left"><h1>Sua meta de sono</h1><p>Sugerimos um valor pela sua idade. Ajuste como preferir.</p>
         <label>Como quer ser chamado?<input id="set-name" maxlength="30" placeholder="Seu nome (opcional)" value="${esc(setup.name)}" autocomplete="off"></label>
         ${ageField(setup.age)}${goalField(setup.goal, setup.age)}</div>
         <button class="btn primary block" data-act="finish">SALVAR E ENTRAR</button>`;
@@ -941,11 +941,11 @@
       let r = reward(v);
       if (!r) return;
       const m = L.MISSIONS[r.type].find(x => x.id === r.ref);
-      openShare({ kicker: 'Missão concluída', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: 'target', colors: ['#22d3ee', '#6366f1'] }, `Concluí a missão "${m.name}" no NOX: ${m.desc}`);
+      openShare({ kicker: 'Missão concluída', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: 'target', colors: ['#22d3ee', '#6366f1'] }, `Concluí a missão "${m.name}" no VitaHub: ${m.desc}`);
     },
     'share-record': v => {
       const r = personalRecords()[Number(v)];
-      openShare({ kicker: 'Recorde pessoal', title: r.value, desc: r.title, date: fmtDate(r.date), iconName: r.iconName, colors: ['#8b5cf6', '#d946ef'] }, `Meu recorde no NOX. ${r.title}: ${r.value}.`);
+      openShare({ kicker: 'Recorde pessoal', title: r.value, desc: r.title, date: fmtDate(r.date), iconName: r.iconName, colors: ['#8b5cf6', '#d946ef'] }, `Meu recorde no VitaHub. ${r.title}: ${r.value}.`);
     },
     'party-next': () => { celebrations.shift(); nextCelebration(); },
     'sleep-start': startSleep,
@@ -992,15 +992,15 @@
     export: () => exportData(), import: () => $('#file').click(),
     install: async () => {
       const e = S.installEvt;
-      if (e) { S.installEvt = null; e.prompt(); const r = await e.userChoice.catch(() => null); if (r?.outcome === 'accepted') toast('NOX instalado', 'ok'); return render(); }
+      if (e) { S.installEvt = null; e.prompt(); const r = await e.userChoice.catch(() => null); if (r?.outcome === 'accepted') toast('VitaHub instalado', 'ok'); return render(); }
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      openSheet(`<h2>Instalar o NOX</h2><ol class="steps">${(ios
+      openSheet(`<h2>Instalar o VitaHub</h2><ol class="steps">${(ios
         ? ['Abra este link no <b>Safari</b>.', 'Toque em <b>Compartilhar</b> (o quadrado com a seta).', 'Toque em <b>Adicionar à Tela de Início</b>.']
         : ['Abra este link no <b>Chrome</b>.', 'Toque nos <b>três pontinhos</b> (⋮) no canto de cima.', 'Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.']).map(x => `<li>${x}</li>`).join('')}</ol>`);
     },
     'install-later': async () => { if (await saveSettings({ installHide: L.addDays(L.today(), 7) })) render(); },
     'share-app': async () => {
-      const data = { title: 'NOX', text: 'Instala o NOX, meu app de sono 🌙', url: appUrl() };
+      const data = { title: 'VitaHub', text: 'Instala o VitaHub, meu app de sono 🌙', url: appUrl() };
       if (!navigator.share) return copy(data.url);
       try { await navigator.share(data); } catch (e) { if (e.name !== 'AbortError') copy(data.url); }
     },
@@ -1037,7 +1037,7 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; });
-  window.addEventListener('appinstalled', () => { S.installEvt = null; toast('NOX instalado', 'ok'); render(); });
+  window.addEventListener('appinstalled', () => { S.installEvt = null; toast('VitaHub instalado', 'ok'); render(); });
 
   /* recarrega ao voltar para o app: o dia pode ter mudado ou outra aba gravou */
   const refresh = async () => {
@@ -1103,7 +1103,7 @@
       const fresh = L.evaluate(S.records, S.rewards);
       if (fresh.length) { await DB.commit({ rewards: fresh }); S.rewards = S.rewards.concat(fresh); }
     } catch {
-      $('#view').innerHTML = '<div class="card empty"><h3>Não foi possível abrir seus dados</h3><p>O armazenamento do navegador está bloqueado. Saia do modo anônimo ou libere o armazenamento e abra o NOX novamente.</p></div>';
+      $('#view').innerHTML = '<div class="card empty"><h3>Não foi possível abrir seus dados</h3><p>O armazenamento do navegador está bloqueado. Saia do modo anônimo ou libere o armazenamento e abra o VitaHub novamente.</p></div>';
       $('#nav').hidden = true; $('#splash').remove();
       return;
     }

@@ -1,7 +1,7 @@
 /* Offline: guarda o app no aparelho. Ao publicar uma mudança, troque o número da versão. */
 importScripts('js/logic.js', 'js/db.js');
-const CACHE = 'nox-v12';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'js/logic.js', 'js/db.js', 'js/icons.js', 'js/share.js', 'js/wheel.js', 'js/app.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge.png'];
+const CACHE = 'nox-v13';
+const FILES = ['./', 'index.html', 'sono.html', 'agua/', 'agua/index.html', 'agua/app.js', 'agua/icons.js', 'agua/wheel.js', 'agua/style.css', 'manifest.webmanifest', 'css/styles.css', 'css/hub.css', 'js/hub.js', 'js/logic.js', 'js/db.js', 'js/icons.js', 'js/share.js', 'js/wheel.js', 'js/app.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });
     if (hit) return hit;
-    if (e.request.mode === 'navigate') return (await c.match('index.html')) || fetch(e.request);
+    if (e.request.mode === 'navigate') return (await c.match(url.pathname.endsWith('/agua') ? 'agua/index.html' : 'index.html')) || fetch(e.request);
     return fetch(e.request);
   }));
 });
@@ -25,8 +25,8 @@ self.addEventListener('fetch', e => {
 /* Botões da notificação do modo "Vou dormir": funcionam com o app fechado. */
 const showApp = async () => {
   const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const open = list.find(c => c.url.startsWith(self.registration.scope));
-  if (!open) return self.clients.openWindow(self.registration.scope);
+  const open = list.find(c => c.url.includes('/sono.html'));
+  if (!open) return self.clients.openWindow(self.registration.scope + 'sono.html');
   open.postMessage('nox-session');
   return open.focus();
 };
@@ -60,7 +60,7 @@ const remind = async () => {
   if (await DB.getMeta('lastReminder') === day) return;
   const text = Logic.reminderFor(now.getHours(), Math.floor(Logic.parse(day) / 864e5));
   if (!text) return;
-  await self.registration.showNotification('NOX', { body: text, tag: 'nox-reminder', icon: 'icons/icon-192.png', badge: 'icons/badge.png' });
+  await self.registration.showNotification('VitaHub', { body: text, tag: 'nox-reminder', icon: 'icons/icon-192.png', badge: 'icons/badge.png' });
   await DB.setMeta('lastReminder', day);
 };
 self.addEventListener('periodicsync', e => { if (e.tag === 'nox-reminder') e.waitUntil(remind()); });

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "NOX — Sono e conquistas",
-  "short_name": "NOX",
-  "description": "Rastreador pessoal de sono, progresso e conquistas.",
+  "name": "VitaHub",
+  "short_name": "VitaHub",
+  "description": "Seu hub de sono e hidratação.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

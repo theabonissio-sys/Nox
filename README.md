@@ -35,3 +35,6 @@ Ao mudar qualquer arquivo, aumente o número da versão do cache em `sw.js` e pu
 - `js/app.js`: telas e interações
 - `js/share.js`: imagem de conquista
 - `css/styles.css`: visual
+
+## VitaHub
+`index.html` é o hub; `sono.html` é o antigo NOX; `agua/` é o AQUA. Os nomes internos de armazenamento (`nox`, `aqua`) foram mantidos para preservar os dados.

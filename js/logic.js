@@ -323,9 +323,9 @@
 
   /* ---------- lembretes diários ---------- */
   const REMINDERS = {
-    morning: ['Bom dia! Como foi sua noite? Anote no NOX.', 'Sua noite de hoje ainda pode virar XP. ☀️', 'Antes que o dia corra: registre seu sono.'],
+    morning: ['Bom dia! Como foi sua noite? Anote no VitaHub.', 'Sua noite de hoje ainda pode virar XP. ☀️', 'Antes que o dia corra: registre seu sono.'],
     evening: ['Seu travesseiro mandou lembrar: hora de desacelerar. 🌙', 'Que tal largar a tela um pouco antes de deitar?', 'Descansar também é conquista. Boa noite!',
-      'Amanhã agradece o sono de hoje.', 'Prepare o quarto: luz baixa, corpo tranquilo.', 'Vai deitar? Toque em Vou dormir no NOX.', 'Seu corpo trabalha enquanto você dorme. Dê esse tempo a ele.'],
+      'Amanhã agradece o sono de hoje.', 'Prepare o quarto: luz baixa, corpo tranquilo.', 'Vai deitar? Toque em Vou dormir no VitaHub.', 'Seu corpo trabalha enquanto você dorme. Dê esse tempo a ele.'],
   };
   const reminderFor = (hour, n) => {
     if (hour < 7 || hour >= 24) return null;
