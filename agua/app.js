@@ -158,12 +158,9 @@ function back(){if(step>0){step--;render()}}
 function skip(){diveTimers.forEach(clearTimeout);$('#intro').classList.remove('diving');$('#intro').getAnimations({subtree:true}).forEach(a=>{if(a.constructor.name==='Animation')a.cancel()});if(tour){tour=false;S.ok=true}else step=5;render()}
 function replayTour(){tour=true;step=0;S.ok=false;render()}
 function suggest(w){if(w>=40&&w<=200)$('#goal').value=Math.max(1500,Math.min(3500,Math.round(w*35/50)*50))}
-// cena do oceano: montada uma vez; só a fala e os botões mudam a cada passo
-const wave=(c,d)=>`<svg class="swell ${c}" viewBox="0 0 800 100" preserveAspectRatio="none"><path d="${d}"/></svg>`;
+// cena em degradê: montada uma vez; só a fala e os botões mudam a cada passo
 const scene=()=>`<div class="intro-top"><span class="brand">AQUA</span><button class="link" id="iskip" onclick="skip()">Pular</button></div>
-<div class="sea">${[12,28,67,84].map((x,i)=>`<i class="bub" style="left:${x}%;animation-delay:${i*.9}s"></i>`).join('')}
-${wave('back','M0 40Q50 15 100 40T200 40T300 40T400 40T500 40T600 40T700 40T800 40V100H0z')}<div class="hero-drop"></div>
-${wave('front','M0 45Q50 70 100 45T200 45T300 45T400 45T500 45T600 45T700 45T800 45V100H0z')}</div>
+<div class="sea"><div class="hero-drop"></div></div>
 <div class="say" aria-live="polite"></div><div class="dots"></div><div class="intro-btns"></div>`;
 function renderIntro(){const el=$('#intro'),first=!el.querySelector('.sea');if(first)el.innerHTML=scene();
 let body,wear={};
@@ -186,7 +183,7 @@ if(first&&step===0)dive();else if(!first)hop()}
 const jelly=k=>k.map(([x,y,o,t='0 0'])=>({scale:`${x} ${y}`,offset:o,translate:t}));
 function hop(){const h=$('#intro .hero-drop');if(!h.animate||calm())return;
 h.animate(jelly([[1,1,0],[1.25,.72,.2],[.74,1.38,.45],[1.14,.86,.65],[.93,1.09,.82],[1,1,1]]),{duration:750,easing:'ease-in-out'})}
-// abertura: o Aqua cai no oceano, se espalha, estica bastante e volta
+// abertura: o Aqua cai, se espalha, estica bastante e volta
 let diveTimers=[];
 function dive(){const el=$('#intro'),h=el.querySelector('.hero-drop');if(!h.animate||calm())return;
 el.classList.add('diving');const at=(ms,fn)=>diveTimers.push(setTimeout(fn,ms));

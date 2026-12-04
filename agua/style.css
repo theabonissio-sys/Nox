@@ -430,3 +430,4 @@ a.brand{text-decoration:none;padding:6px 0}
 #intro.diving .say,#intro.diving .dots,#intro.diving .intro-btns{opacity:0;translate:0 24px;pointer-events:none}
 .hero-drop{bottom:11%;animation:boia 3.2s ease-in-out infinite}@keyframes boia{50%{transform:translateY(-7px)}}
 #intro.diving .say,#intro.diving .dots,#intro.diving .intro-btns{transition:none}
+.sea,:root[data-theme="light"] .sea{background:linear-gradient(165deg,#102C46,#247BA0 55%,#76DCC5);border:0}.hero-drop{bottom:20%}

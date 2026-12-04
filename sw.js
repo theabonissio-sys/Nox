@@ -1,6 +1,6 @@
 /* Offline: guarda o app no aparelho. Ao publicar uma mudança, troque o número da versão. */
 importScripts('js/logic.js', 'js/db.js');
-const CACHE = 'nox-v16';
+const CACHE = 'nox-v17';
 const FILES = ['./', 'index.html', 'sono.html', 'agua/', 'agua/index.html', 'agua/app.js', 'agua/icons.js', 'agua/wheel.js', 'agua/style.css', 'manifest.webmanifest', 'css/styles.css', 'css/hub.css', 'js/hub.js', 'js/logic.js', 'js/db.js', 'js/icons.js', 'js/share.js', 'js/wheel.js', 'js/app.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge.png'];
 
 self.addEventListener('install', e => {
