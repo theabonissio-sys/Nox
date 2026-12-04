@@ -2,3 +2,4 @@
 .module:active{transform:scale(.97)}.module .stat-ico{width:60px;height:60px;border-radius:20px}.module .stat-ico .ico{width:30px;height:30px}
 .module b{display:block;font-size:1.5rem;letter-spacing:-.03em}.module small{color:var(--muted)}
 .water .stat-ico{background:linear-gradient(135deg,#247ba0,#2fae9a)}.module .bar{margin-top:8px}.water .bar i{background:linear-gradient(90deg,#247ba0,#76dcc5)}
+.gym .stat-ico{background:linear-gradient(135deg,#e0562f,#e8a92c)}

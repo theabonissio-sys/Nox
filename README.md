@@ -38,3 +38,4 @@ Ao mudar qualquer arquivo, aumente o número da versão do cache em `sw.js` e pu
 
 ## VitaHub
 `index.html` é o hub; `sono.html` é o antigo NOX; `agua/` é o AQUA. Os nomes internos de armazenamento (`nox`, `aqua`) foram mantidos para preservar os dados.
+`academia/` é a rotina de treino. Fotos em `academia/img/`: yuhonas/free-exercise-db (Unlicense, domínio público).
