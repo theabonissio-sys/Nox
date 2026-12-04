@@ -28,6 +28,6 @@
     if (last) sleep = card('sono.html', '', 'moon', 'Sono', Logic.fmtDur(last.minutes), `Último registro: ${last.date.slice(8)}/${last.date.slice(5, 7)}`, last.minutes / (last.goal || data.settings?.goal || 480));
   } catch { /* o cartão simples continua funcionando */ }
   const h = new Date().getHours();
-  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu hub</h1></div><span class="brand">VITAHUB</span></header>${sleep}${water()}${gym()}`;
+  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu hub</h1></div><span class="brand">VITAHUB</span></header><div class="logo"><img src="icons/logo.svg" alt="Logo VitaHub"></div>${sleep}${water()}${gym()}`;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -368,7 +368,7 @@
   const parseBackup = (text, now = today()) => {
     let d;
     try { d = JSON.parse(text); } catch { throw new Error('O arquivo não é um JSON válido.'); }
-    if (!d || d.app !== 'NOX' || !Array.isArray(d.records) || !Array.isArray(d.rewards)) throw new Error('Este arquivo não é um backup do NOX.');
+    if (!d || d.app !== 'NOX' || !Array.isArray(d.records) || !Array.isArray(d.rewards)) throw new Error('Este arquivo não é um backup do VitaHub.');
     if (d.version !== 1) throw new Error('Versão de backup não suportada.');
     const records = new Map();
     d.records.forEach((r, i) => {
