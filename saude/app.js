@@ -67,12 +67,15 @@
   };
   // foto ilustrativa da Wikimedia Commons, com o crédito do autor
   const findPhoto = async r => {
-    for (const term of [r.photo, r.name, r.from].filter(Boolean)) {
-      const q = new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6', gsrlimit: '1', gsrsearch: `filetype:bitmap ${term}`, prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '640' });
+    const words = String(r.photo || '').split(/\s+/).filter(Boolean);
+    const terms = [r.photo, words.slice(-2).join(' '), words[words.length - 1], r.name, String(r.name).split(/\s+/)[0], r.from];
+    for (const term of [...new Set(terms.filter(Boolean))]) {
+      const q = new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6', gsrlimit: '5', gsrsearch: `filetype:bitmap ${term}`, prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '500' });
       const res = await fetch(`https://commons.wikimedia.org/w/api.php?${q}`, { signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error('sem foto');
-      const info = Object.values((await res.json()).query?.pages || {})[0]?.imageinfo?.[0];
-      if (info?.thumburl?.startsWith('https://upload.wikimedia.org/')) {
+      const info = Object.values((await res.json()).query?.pages || {}).sort((x, y) => x.index - y.index).map(p => p.imageinfo?.[0])
+        .find(i => /^https:\/\/(upload|thumb)\.wikimedia\.org\/.*\.jpe?g/i.test(i?.thumburl || ''));
+      if (info) {
         const plain = v => new DOMParser().parseFromString(String(v || ''), 'text/html').body.textContent.trim().slice(0, 60);
         return { src: info.thumburl, page: String(info.descriptionurl || ''), by: plain(info.extmetadata?.Artist?.value), license: plain(info.extmetadata?.LicenseShortName?.value) };
       }
@@ -91,8 +94,10 @@
     if (!pic) try { pic = await findPhoto(r); if (pic) { r.pic = pic; save(); } } catch { /* sem internet */ }
     const box = $(`#r-photo[data-id="${id}"]`);
     if (!box) return;
-    if (!pic) { box.remove(); return; }
+    const none = () => { box.innerHTML = '<span class="muted">Não achei foto para essa receita.</span>'; };
+    if (!pic) return none();
     box.innerHTML = `<img src="${esc(pic.src)}" alt="Foto de exemplo"><a target="_blank" rel="noopener noreferrer" href="${esc(pic.page.startsWith('https://commons.wikimedia.org/') ? pic.page : 'https://commons.wikimedia.org')}">Foto ilustrativa · ${esc([pic.by, pic.license, 'Wikimedia Commons'].filter(Boolean).join(' · '))}</a>`;
+    box.querySelector('img').onerror = () => { delete r.pic; save(); none(); };
   };
   const fit = r => {
     const p = plan();
