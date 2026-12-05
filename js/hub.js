@@ -20,6 +20,10 @@
     ICONS.dumbbell = ICONS.dumbbell || 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12';
     return card('academia/index.html', 'gym', 'dumbbell', 'Academia', name, n ? `${n} exercícios hoje` : 'Monte sua rotina', null);
   };
+  const health = () => {
+    ICONS.food = 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4';
+    return card('saude/index.html', 'food', 'food', 'Saúde', 'Scanner', 'Calorias e comida', null);
+  };
   let sleep = card('sono.html', '', 'moon', 'Sono', 'Abrir', 'Registre sua noite', null);
   try {
     await DB.open();
@@ -35,7 +39,7 @@
       ['', 'moon', 'Sono', 'Toque em “Vou dormir” ou anote suas horas. Acompanhe gráficos, missões e conquistas.'],
       ['water', 'drop', 'Água', 'Registre o que bebeu em um toque e acompanhe a meta do dia.'],
       ['gym', 'dumbbell', 'Academia', 'Veja como usar os aparelhos, monte sua rotina e abra o treino do dia.'],
-      ['food', 'food', 'Alimentação', 'Esse setor chega futuramente.', 'EM BREVE'],
+      ['food', 'food', 'Saúde', 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.'],
     ];
     const el = document.createElement('section');
     el.id = 'intro';
@@ -43,7 +47,7 @@
     document.body.classList.add('locked');
     let i = 0, x = null;
     const close = () => {
-      try { localStorage.setItem('vitahub-intro', '1'); } catch { /* sem armazenamento */ }
+      try { localStorage.setItem('vitahub-intro-2', '1'); } catch { /* sem armazenamento */ }
       el.remove(); document.body.classList.remove('locked');
     };
     const go = n => { if (n >= slides.length) return close(); i = Math.max(0, n); paint(); };
@@ -67,10 +71,10 @@
     paint();
   };
   const h = new Date().getHours();
-  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu hub</h1></div><span class="brand">VITAHUB</span></header><div class="logo"><img src="icons/logo.svg" alt="Logo VitaHub"></div>${sleep}${water()}${gym()}<button class="link" id="tour">Ver apresentação</button>`;
+  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu hub</h1></div><span class="brand">VITAHUB</span></header><div class="logo"><img src="icons/logo.svg" alt="Logo VitaHub"></div>${sleep}${water()}${gym()}${health()}<button class="link" id="tour">Ver apresentação</button>`;
   document.getElementById('tour').onclick = showIntro;
   let seen = false;
-  try { seen = !!localStorage.getItem('vitahub-intro'); } catch { seen = true; }
+  try { seen = !!localStorage.getItem('vitahub-intro-2'); } catch { seen = true; }
   if (!seen) showIntro();
   // no hub não há nada sendo digitado: versão nova entra na hora, sem botão
   if ('serviceWorker' in navigator) {

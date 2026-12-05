@@ -1,0 +1,20 @@
+.hero .big{font-size:3.4rem;letter-spacing:-.04em;line-height:1.1}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.macros.four{grid-template-columns:repeat(4,1fr);gap:6px}
+.macros .card{padding:14px 4px;gap:2px;align-items:center;text-align:center;border-radius:18px}.macros small{color:var(--muted);font-size:.72rem}.macros b{font-size:1.05rem}
+.scan-card{display:flex;align-items:center;gap:16px;text-align:left;padding:26px 20px;border-radius:28px;color:#fff;background:linear-gradient(135deg,#1d4ed8,#0ea5e9 60%,#22d3ee);box-shadow:0 12px 32px rgba(14,165,233,.35);transition:transform .14s}
+.scan-card.plate{background:linear-gradient(135deg,#4338ca,#7c3aed 55%,#0ea5e9)}.scan-card:active{transform:scale(.96)}
+.scan-card .ico{width:44px;height:44px}.scan-card b{display:block;font-size:1.15rem}.scan-card small{opacity:.9}
+.scanner{position:relative;height:min(46vh,360px);border-radius:24px;overflow:hidden;background:#050b1c;display:grid;place-items:center}
+.scanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.scanner>.ico{width:90px;height:90px;color:#67e8f9}
+.scanner.done{height:170px}
+/* linha de luz azul com o degradê que a acompanha */
+.beam{position:absolute;left:0;right:0;height:38%;top:-38%;background:linear-gradient(transparent,rgba(34,211,238,.12) 40%,rgba(14,165,233,.55));border-bottom:3px solid #a5f3fc;box-shadow:0 6px 22px #22d3ee;animation:beam 1.5s ease-in-out infinite alternate}
+@keyframes beam{to{top:62%}}
+.scanner i{position:absolute;width:34px;height:34px;border:3px solid #67e8f9;filter:drop-shadow(0 0 6px #22d3ee)}
+.scanner .c1{left:14px;top:14px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}.scanner .c2{right:14px;top:14px;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+.scanner .c3{left:14px;bottom:14px;border-right:0;border-top:0;border-radius:0 0 0 12px}.scanner .c4{right:14px;bottom:14px;border-left:0;border-top:0;border-radius:0 0 12px 0}
+.pulse{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}
+.verdict{align-self:flex-start;padding:7px 14px;border-radius:99px;font-weight:700;font-size:.85rem}
+.verdict.ok{background:rgba(52,211,153,.18);color:#6ee7b7}.verdict.mid{background:rgba(251,191,36,.18);color:#fcd34d}.verdict.no{background:rgba(251,113,133,.18);color:#fda4af}
+.intro-ico{width:120px;height:120px;border-radius:40px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#1d4ed8,#22d3ee);box-shadow:0 0 50px rgba(34,211,238,.4);animation:pop .6s cubic-bezier(.2,1.5,.4,1)}.intro-ico .ico{width:58px;height:58px}
+@media (prefers-reduced-motion:reduce){.beam{display:none}}
