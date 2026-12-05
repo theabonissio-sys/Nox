@@ -3,6 +3,19 @@
   'use strict';
   // convites e atalhos antigos apontavam para cá: seguem para o Sono
   if (location.hash || location.search) return location.replace('sono.html' + location.search + location.hash);
+  // abertura: os arcos da logo chegam um a um e o V aparece no meio (uma vez por entrada no app)
+  const splash = () => {
+    try { if (sessionStorage.getItem('vitahub-aberto')) return; sessionStorage.setItem('vitahub-aberto', '1'); } catch { /* anima assim mesmo */ }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = document.createElement('div');
+    el.id = 'opening';
+    el.innerHTML = `<svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="sp-s" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#6366f1"/></linearGradient><linearGradient id="sp-w" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#76dcc5"/><stop offset="1" stop-color="#247ba0"/></linearGradient><linearGradient id="sp-a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc04d"/><stop offset="1" stop-color="#e0562f"/></linearGradient><linearGradient id="sp-v" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#b9d4ff"/></linearGradient><radialGradient id="sp-bg"><stop stop-color="#24306a" stop-opacity=".9"/><stop offset="1" stop-color="#070a18" stop-opacity="0"/></radialGradient></defs><g class="part p1"><circle cx="256" cy="256" r="168" fill="none" stroke="url(#sp-s)" stroke-width="40" stroke-linecap="round" pathLength="360" stroke-dasharray="82 278" transform="rotate(-71 256 256)"/></g><g class="part p2"><circle cx="256" cy="256" r="168" fill="none" stroke="url(#sp-w)" stroke-width="40" stroke-linecap="round" pathLength="360" stroke-dasharray="82 278" transform="rotate(49 256 256)"/></g><g class="part p3"><circle cx="256" cy="256" r="168" fill="none" stroke="url(#sp-a)" stroke-width="40" stroke-linecap="round" pathLength="360" stroke-dasharray="82 278" transform="rotate(169 256 256)"/></g><g class="vee"><path d="M184 196L256 330L328 196" fill="none" stroke="url(#sp-v)" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/></g></svg><b>VITAHUB</b>`;
+    document.body.append(el);
+    const bye = () => { el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
+    el.onclick = bye;
+    setTimeout(bye, 2300);
+  };
+  splash();
   const card = (href, cls, ic, name, value, note, pct) => `<a class="card module ${cls}" href="${href}"><span class="stat-ico">${icon(ic)}</span><div class="grow"><small>${name}</small><b>${value}</b><small>${note}</small>${pct === null ? '' : `<div class="bar"><i style="width:${Math.min(100, pct * 100)}%"></i></div>`}</div>${icon('right')}</a>`;
   const water = () => {
     let s = {};

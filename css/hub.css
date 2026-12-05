@@ -9,3 +9,12 @@
 .water .hub-ico{background:linear-gradient(135deg,#247ba0,#2fae9a)}.gym .hub-ico{background:linear-gradient(135deg,#e0562f,#e8a92c)}.food .hub-ico{background:linear-gradient(135deg,#2f9e44,#94c11f)}
 .slide .chip{align-self:center}
 .food .stat-ico{background:linear-gradient(135deg,#2f9e44,#94c11f)}
+#opening{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#070a18;color:#fff;transition:opacity .4s}
+#opening.bye{opacity:0;pointer-events:none}
+#opening svg{width:min(190px,50vw);height:auto;overflow:visible;filter:drop-shadow(0 10px 30px rgba(110,120,255,.4))}
+#opening .part,#opening .vee{transform-origin:256px 256px;animation:arrive .7s cubic-bezier(.2,1.35,.4,1) backwards}
+#opening .p1{--x:-240px;--y:-180px;animation-delay:.1s}#opening .p2{--x:260px;--y:-100px;animation-delay:.35s}#opening .p3{--x:-60px;--y:280px;animation-delay:.6s}
+@keyframes arrive{from{opacity:0;transform:translate(var(--x),var(--y)) rotate(-120deg) scale(.6)}}
+#opening .vee{animation:vee .6s 1.2s cubic-bezier(.2,1.8,.4,1) backwards}
+@keyframes vee{from{opacity:0;transform:scale(0)}}
+#opening b{letter-spacing:.5em;padding-left:.5em;animation:rise .5s 1.55s backwards}
