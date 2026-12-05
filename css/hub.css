@@ -21,7 +21,7 @@
 /* cada arco que encaixa acende a sua cor na borda */
 #opening{overflow:hidden}#opening>svg,#opening>b{position:relative}
 #opening .glow{position:absolute;inset:0;pointer-events:none;animation:glow-in .8s ease-out backwards}
-#opening .g1{background:radial-gradient(90% 55% at 100% 8%,rgba(124,92,246,.7),transparent 70%);animation-delay:.45s}
-#opening .g2{background:radial-gradient(120% 45% at 50% 105%,rgba(46,160,190,.7),transparent 70%);animation-delay:.7s}
-#opening .g3{background:radial-gradient(90% 55% at 0 8%,rgba(235,110,50,.65),transparent 70%);animation-delay:.95s}
+#opening .g1{background:radial-gradient(90% 55% at 100% 8%,rgba(124,92,246,.4),transparent 70%);animation-delay:.45s}
+#opening .g2{background:radial-gradient(120% 45% at 50% 105%,rgba(46,160,190,.4),transparent 70%);animation-delay:.7s}
+#opening .g3{background:radial-gradient(90% 55% at 0 8%,rgba(235,110,50,.35),transparent 70%);animation-delay:.95s}
 @keyframes glow-in{from{opacity:0;transform:scale(1.35)}}
