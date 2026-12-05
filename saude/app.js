@@ -13,7 +13,7 @@
   });
 
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
-  let S = { profile: { sex: 'm', age: '', height: '', weight: '', goal: 'massa', diet: '' }, log: {}, seen: false, ...read('saude', {}) };
+  let S = { profile: { sex: 'm', age: '', height: '', weight: '', goal: 'massa', diet: '' }, log: {}, seen: false, products: [], ...read('saude', {}) };
   let key = read('saude-key', '');
   const toast = m => { const t = $('#toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, 3200); };
   const save = () => { try { localStorage.setItem('saude', JSON.stringify(S)); localStorage.setItem('saude-key', JSON.stringify(key)); } catch { toast('Não foi possível salvar'); } };
@@ -39,12 +39,20 @@
       <section class="card"><h3>Comi hoje</h3>${meals().map((m, i) => `<div class="mini"><div class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal · ${m.protein} g de proteína</small></div><button class="icon-btn" aria-label="Excluir" data-act="del" data-v="${i}">${icon('trash')}</button></div>`).join('') || '<p class="muted">Nada adicionado ainda.</p>'}</section>${NOTE}`;
   };
 
+  const historyCard = () => `<section class="card"><h3>Histórico de produtos</h3>${S.products.map((p, i) => `<div class="mini"><button class="grow hist" data-act="open" data-v="${i}"><b>${esc(p.name)}</b><small>${num(p.kcal)} kcal · ${esc(p.portion)}</small></button><button class="icon-btn" aria-label="Remover do histórico" data-act="forget" data-v="${i}">${icon('trash')}</button></div>`).join('') || '<p class="muted">Os produtos que você escanear aparecem aqui.</p>'}</section>`;
+  // guarda só o resultado (sem a foto) para rever sem consultar de novo
+  const remember = r => {
+    const item = { name: String(r.name || 'Produto').slice(0, 80), portion: String(r.portion || '').slice(0, 60), kcal: num(r.kcal), protein: num(r.protein, 500), carbs: num(r.carbs, 1000), fat: num(r.fat, 500), verdict: r.verdict, reason: String(r.reason || '').slice(0, 300), source: String(r.source || '').slice(0, 160), date: iso() };
+    S.products = [item, ...S.products.filter(p => p.name !== item.name || p.portion !== item.portion)].slice(0, 30);
+    save(); render();
+  };
+
   const scanView = () => header('Scanner', 'Aponte e descubra') + `
     <button class="scan-card product" data-act="shoot" data-v="product">${icon('box')}<span><b>Scaneador de produto</b><small>Fotografe a embalagem ou o código de barras</small></span></button>
     <button class="scan-card plate" data-act="shoot" data-v="plate">${icon('food')}<span><b>Scanear prato</b><small>Estimativa pela foto</small></span></button>
     <input id="photo" type="file" accept="image/*" capture="environment" hidden>
     <section class="card form"><label>Ou digite o código de barras<input id="code" inputmode="numeric" maxlength="14" placeholder="Ex.: 7891000100103"></label><button class="btn ghost block" data-act="code">Buscar produto</button></section>
-    ${hasAI() ? '' : `<button class="link" data-act="go" data-v="perfil">Ative a IA no Perfil para analisar fotos</button>`}${NOTE}`;
+    ${hasAI() ? '' : `<button class="link" data-act="go" data-v="perfil">Ative a IA no Perfil para analisar fotos</button>`}${historyCard()}${NOTE}`;
 
   const field = (id, label, extra) => `<label>${label}<input data-field="${id}" value="${esc(S.profile[id])}" ${extra}></label>`;
   const select = (id, label, opts) => `<label>${label}<select data-field="${id}">${opts.map(([v, n]) => `<option value="${v}" ${S.profile[id] === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
@@ -150,12 +158,12 @@
   };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   // roda a análise com a animação; fechar a folha descarta o resultado
-  const scan = async (photo, label, job) => {
+  const scan = async (photo, label, job, keep) => {
     const id = ++run;
     scanning(photo, label);
     try {
       const [r] = await Promise.all([job(), wait(2200)]);
-      if (id === run) show(r, photo);
+      if (id === run) { if (keep) remember(r); show(r, photo); }
     } catch (e) {
       if (id !== run) return;
       sheet(`<h2>Não deu certo</h2><p class="muted">${esc(e instanceof TypeError || e.name === 'TimeoutError' ? 'Sem conexão. Confira a internet.' : e instanceof SyntaxError ? 'A IA respondeu de um jeito estranho. Tente de novo.' : e.message)}</p>`);
@@ -174,7 +182,7 @@
       const a = await ask(`${context()} ${kind === 'plate' ? 'Estime a porção e os nutrientes do prato de comida da foto.' : 'Identifique o produto alimentício da foto; use o rótulo se estiver legível e informe a porção.'} ${SHAPE}`, shot.data);
       if (!a.found) throw new Error('Não consegui identificar. Tente outra foto, com boa luz.');
       return { ...a, source: kind === 'plate' ? 'Estimativa por IA a partir da foto' : 'Estimativa por IA, sem consulta à internet' };
-    });
+    }, kind === 'product');
   };
 
   /* ---------- tutorial ---------- */
@@ -215,8 +223,13 @@
         const food = await openFood(code);
         if (!food) throw new Error('Produto não encontrado na base. Tente fotografar o rótulo.');
         return judge(food);
-      });
+      }, true);
     },
+    open: v => {
+      const p = S.products[+v];
+      if (p) show({ ...p, source: `${p.source} · salvo em ${p.date.slice(8)}/${p.date.slice(5, 7)}` });
+    },
+    forget: v => { S.products = S.products.filter((_, i) => i !== +v); save(); render(); },
     eat: () => { if (!result) return; S.log[iso()] = meals().concat(result); result = null; save(); close(); render(); toast('Adicionado ao seu dia'); },
     del: v => { S.log[iso()] = meals().filter((_, i) => i !== +v); save(); render(); },
     review: async () => {
