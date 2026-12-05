@@ -3,6 +3,26 @@
   'use strict';
   // convites e atalhos antigos apontavam para cá: seguem para o Sono
   if (location.hash || location.search) return location.replace('sono.html' + location.search + location.hash);
+  // sons da abertura, gerados na hora: uma nota por arco e um acorde no V
+  const chime = () => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    const ctx = new AC(), t = ctx.currentTime;
+    const note = (freq, at, len, vol) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0, t + at);
+      g.gain.linearRampToValueAtTime(vol, t + at + .02);
+      g.gain.exponentialRampToValueAtTime(.001, t + at + len);
+      o.connect(g).connect(ctx.destination);
+      o.start(t + at); o.stop(t + at + len);
+    };
+    [523.25, 659.25, 783.99].forEach((f, i) => note(f, .45 + i * .25, .5, .12));
+    [523.25, 783.99, 1046.5, 1318.51].forEach(f => note(f, 1.3, 1, .06));
+    ctx.resume().catch(() => {}); // sem permissão do navegador, a abertura segue muda
+    return ctx;
+  };
+
   // abertura: os arcos da logo chegam um a um e o V aparece no meio (uma vez por entrada no app)
   const splash = () => {
     try { if (sessionStorage.getItem('vitahub-aberto')) return; sessionStorage.setItem('vitahub-aberto', '1'); } catch { /* anima assim mesmo */ }
@@ -11,8 +31,11 @@
     el.id = 'opening';
     el.innerHTML = `<i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="sp-s" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#6366f1"/></linearGradient><linearGradient id="sp-w" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#76dcc5"/><stop offset="1" stop-color="#247ba0"/></linearGradient><linearGradient id="sp-a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc04d"/><stop offset="1" stop-color="#e0562f"/></linearGradient><linearGradient id="sp-v" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#b9d4ff"/></linearGradient><radialGradient id="sp-bg"><stop stop-color="#24306a" stop-opacity=".9"/><stop offset="1" stop-color="#070a18" stop-opacity="0"/></radialGradient></defs><g class="part p1"><circle cx="256" cy="256" r="168" fill="none" stroke="url(#sp-s)" stroke-width="40" stroke-linecap="round" pathLength="360" stroke-dasharray="82 278" transform="rotate(-71 256 256)"/></g><g class="part p2"><circle cx="256" cy="256" r="168" fill="none" stroke="url(#sp-w)" stroke-width="40" stroke-linecap="round" pathLength="360" stroke-dasharray="82 278" transform="rotate(49 256 256)"/></g><g class="part p3"><circle cx="256" cy="256" r="168" fill="none" stroke="url(#sp-a)" stroke-width="40" stroke-linecap="round" pathLength="360" stroke-dasharray="82 278" transform="rotate(169 256 256)"/></g><g class="vee"><path d="M184 196L256 330L328 196" fill="none" stroke="url(#sp-v)" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/></g></svg><b>VITAHUB</b>`;
     document.body.append(el);
-    const bye = () => { el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
-    el.onclick = bye;
+    let audio = null;
+    try { audio = chime(); } catch { /* sem áudio */ }
+    // fechar o áudio impede que um som bloqueado toque mais tarde
+    const bye = () => { if (el.classList.contains('bye')) return; setTimeout(() => audio?.close().catch(() => {}), el.skipped ? 0 : 400); el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
+    el.onclick = () => { el.skipped = true; bye(); };
     setTimeout(bye, 2300);
   };
   splash();
