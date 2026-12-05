@@ -155,6 +155,9 @@
     sheet(`${photo ? `<div class="scanner done"><img src="${photo}" alt="Foto escaneada"></div>` : ''}${v ? `<span class="verdict ${v[0]}">${v[1]}</span>` : ''}<h2>${esc(result.name)}</h2><p class="muted">${esc(r.portion)}</p>
       <div class="macros four"><div class="card"><small>kcal</small><b>${result.kcal}</b></div><div class="card"><small>Prot.</small><b>${result.protein} g</b></div><div class="card"><small>Carbo</small><b>${num(r.carbs, 1000)} g</b></div><div class="card"><small>Gord.</small><b>${num(r.fat, 500)} g</b></div></div>
       <p>${esc(r.reason)}</p>${S.profile.diet.trim() ? '<p class="note warn">Alergia ou restrição? Confira sempre o rótulo: o app pode errar.</p>' : ''}<p class="note">${esc(r.source)}</p>${NOTE}
+      <div class="card form"><p class="muted">A IA errou? Ajuste antes de salvar.</p>
+        <div class="portions">${[[.5, 'Metade'], [1, 'Normal'], [1.5, '1,5x'], [2, 'Dobro']].map(([k, n]) => `<button class="${k === 1 ? 'on' : ''}" data-act="portion" data-v="${k}">${n}</button>`).join('')}</div>
+        <label>Calorias que vou salvar<input id="fix" type="number" inputmode="numeric" min="0" max="5000" value="${result.kcal}"></label></div>
       <button class="btn primary block" data-act="eat">${icon('plus')} Comi isso</button>`);
     navigator.vibrate?.(40);
   };
@@ -238,7 +241,17 @@
       if (p) show({ ...p, source: `${p.source} · salvo em ${p.date.slice(8)}/${p.date.slice(5, 7)}` });
     },
     forget: v => { S.products = S.products.filter((_, i) => i !== +v); save(); render(); },
-    eat: () => { if (!result) return; S.log[iso()] = meals().concat(result); result = null; save(); close(); render(); toast('Adicionado ao seu dia'); },
+    // a porção escala calorias e proteína; o número digitado vale sobre as calorias
+    portion: v => {
+      if (!result) return;
+      result.factor = +v;
+      $('#fix').value = num(result.kcal * result.factor);
+      document.querySelectorAll('.portions button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    },
+    eat: () => {
+      if (!result) return;
+      if ($('#fix').value.trim() === '') return toast('Digite as calorias');
+      S.log[iso()] = meals().concat({ name: result.name, kcal: num($('#fix').value), protein: num(result.protein * (result.factor || 1), 500) }); result = null; save(); close(); render(); toast('Adicionado ao seu dia'); },
     del: v => { S.log[iso()] = meals().filter((_, i) => i !== +v); save(); render(); },
     review: async () => {
       if (!hasAI()) { tab = 'perfil'; render(); return toast('Ative a IA no Perfil'); }
