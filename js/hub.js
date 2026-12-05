@@ -29,5 +29,16 @@
   } catch { /* o cartão simples continua funcionando */ }
   const h = new Date().getHours();
   document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu hub</h1></div><span class="brand">VITAHUB</span></header><div class="logo"><img src="icons/logo.svg" alt="Logo VitaHub"></div>${sleep}${water()}${gym()}`;
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // no hub não há nada sendo digitado: versão nova entra na hora, sem botão
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+    const apply = w => w && navigator.serviceWorker.controller && w.postMessage('nox-update');
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      apply(reg.waiting);
+      reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') apply(w); }); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
 })();
