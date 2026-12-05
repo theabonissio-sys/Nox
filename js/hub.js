@@ -27,8 +27,51 @@
     const last = [...data.records].sort((a, b) => a.date.localeCompare(b.date)).pop();
     if (last) sleep = card('sono.html', '', 'moon', 'Sono', Logic.fmtDur(last.minutes), `Último registro: ${last.date.slice(8)}/${last.date.slice(5, 7)}`, last.minutes / (last.goal || data.settings?.goal || 480));
   } catch { /* o cartão simples continua funcionando */ }
+  /* apresentação: explica cada setor na primeira visita */
+  const showIntro = () => {
+    ICONS.food = 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4';
+    const slides = [
+      ['', 'sparkle', 'Bem-vindo ao VitaHub', 'Seus hábitos em um só lugar.'],
+      ['', 'moon', 'Sono', 'Toque em “Vou dormir” ou anote suas horas. Acompanhe gráficos, missões e conquistas.'],
+      ['water', 'drop', 'Água', 'Registre o que bebeu em um toque e acompanhe a meta do dia.'],
+      ['gym', 'dumbbell', 'Academia', 'Veja como usar os aparelhos, monte sua rotina e abra o treino do dia.'],
+      ['food', 'food', 'Alimentação', 'Esse setor chega futuramente.', 'EM BREVE'],
+    ];
+    const el = document.createElement('section');
+    el.id = 'intro';
+    document.body.append(el);
+    document.body.classList.add('locked');
+    let i = 0, x = null;
+    const close = () => {
+      try { localStorage.setItem('vitahub-intro', '1'); } catch { /* sem armazenamento */ }
+      el.remove(); document.body.classList.remove('locked');
+    };
+    const go = n => { if (n >= slides.length) return close(); i = Math.max(0, n); paint(); };
+    const paint = () => {
+      const [cls, ic, title, text, tag] = slides[i];
+      el.innerHTML = `<div class="intro-top"><span class="brand">VITAHUB</span><button class="link" data-go="skip">Pular</button></div>
+        <div class="slide ${cls}"><span class="hub-ico">${icon(ic)}</span>${tag ? `<span class="chip">${tag}</span>` : ''}<h1>${title}</h1><p>${text}</p></div>
+        <div class="dots">${slides.map((_, n) => `<button tabindex="-1" class="${n === i ? 'on' : ''}"><i></i></button>`).join('')}</div>
+        <div class="intro-btns">${i ? `<button class="btn ghost" data-go="back" aria-label="Voltar">${icon('left')}</button>` : ''}<button class="btn primary grow" data-go="next">${i === slides.length - 1 ? 'ENTRAR' : 'CONTINUAR'}</button></div>`;
+    };
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-go]')?.dataset.go;
+      if (a === 'skip') close(); else if (a) go(a === 'next' ? i + 1 : i - 1);
+    });
+    el.addEventListener('pointerdown', e => { x = e.target.closest('button') ? null : e.clientX; });
+    el.addEventListener('pointerup', e => {
+      if (x === null) return;
+      const d = e.clientX - x; x = null;
+      if (d < -60 && i < slides.length - 1) go(i + 1); else if (d > 60) go(i - 1);
+    });
+    paint();
+  };
   const h = new Date().getHours();
-  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu hub</h1></div><span class="brand">VITAHUB</span></header><div class="logo"><img src="icons/logo.svg" alt="Logo VitaHub"></div>${sleep}${water()}${gym()}`;
+  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu hub</h1></div><span class="brand">VITAHUB</span></header><div class="logo"><img src="icons/logo.svg" alt="Logo VitaHub"></div>${sleep}${water()}${gym()}<button class="link" id="tour">Ver apresentação</button>`;
+  document.getElementById('tour').onclick = showIntro;
+  let seen = false;
+  try { seen = !!localStorage.getItem('vitahub-intro'); } catch { seen = true; }
+  if (!seen) showIntro();
   // no hub não há nada sendo digitado: versão nova entra na hora, sem botão
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller;

@@ -4,3 +4,7 @@
 .water .stat-ico{background:linear-gradient(135deg,#247ba0,#2fae9a)}.module .bar{margin-top:8px}.water .bar i{background:linear-gradient(90deg,#247ba0,#76dcc5)}
 .gym .stat-ico{background:linear-gradient(135deg,#e0562f,#e8a92c)}
 .logo{display:flex;justify-content:center;flex-shrink:0}.logo img{width:112px;height:112px;animation:rise .6s backwards;filter:drop-shadow(0 8px 22px rgba(110,120,255,.35))}
+#intro{touch-action:pan-y}.intro-btns{display:flex;gap:10px}
+.hub-ico{width:120px;height:120px;border-radius:40px;display:grid;place-items:center;color:#fff;background:var(--grad);animation:pop .6s cubic-bezier(.2,1.5,.4,1)}.hub-ico .ico{width:58px;height:58px}
+.water .hub-ico{background:linear-gradient(135deg,#247ba0,#2fae9a)}.gym .hub-ico{background:linear-gradient(135deg,#e0562f,#e8a92c)}.food .hub-ico{background:linear-gradient(135deg,#2f9e44,#94c11f)}
+.slide .chip{align-self:center}
