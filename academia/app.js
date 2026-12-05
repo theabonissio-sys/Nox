@@ -131,12 +131,72 @@
     },
   };
 
-  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell']];
+  /* ---------- caminhada: distância pelo GPS, só com o app aberto ---------- */
+  ICONS.walk = 'M13 3a2 2 0 100 4 2 2 0 000-4zM12 9l-1 6 4 3 1 4M11 15l-3 7M12 9l-4 2v3M12 9l3 3 3 1';
+  let watch = null, walkT = null, lock = null, anchor = null, lastFix = 0, gps = '';
+  const meters = (a, b) => {
+    const r = Math.PI / 180, h = Math.sin((b.latitude - a.latitude) * r / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin((b.longitude - a.longitude) * r / 2) ** 2;
+    return 12742000 * Math.asin(Math.sqrt(h));
+  };
+  const dist = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(2).replace('.', ',')} km`;
+  const clock = ms => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600); return `${h ? `${h}:` : ''}${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+  const paintWalk = () => {
+    if (tab !== 'caminhada' || !S.walking) return;
+    $('#w-dist').textContent = dist(S.walking.m);
+    $('#w-time').textContent = clock(Date.now() - S.walking.start);
+    $('#w-gps').textContent = gps;
+  };
+  const onFix = ({ coords, timestamp }) => {
+    // sinal parado por muito tempo (tela apagada): recomeça daqui, sem inventar o trecho
+    if (timestamp - lastFix > 30000) anchor = null;
+    lastFix = timestamp;
+    if (coords.accuracy > 30) { gps = 'Sinal de GPS fraco. Vá para um lugar aberto.'; return paintWalk(); }
+    gps = 'GPS ativo';
+    const point = { latitude: coords.latitude, longitude: coords.longitude, time: timestamp };
+    if (!anchor) anchor = point;
+    else {
+      const d = meters(anchor, point), speed = d / Math.max(1, (timestamp - anchor.time) / 1000);
+      // ignora o tremor do GPS parado e saltos rápidos demais para quem anda
+      if (d >= Math.max(6, coords.accuracy / 2)) { if (speed <= 5) { S.walking.m += d; save(); } anchor = point; }
+    }
+    paintWalk();
+  };
+  const awake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* a tela pode apagar */ } };
+  const follow = () => {
+    anchor = null; lastFix = 0; gps = 'Procurando o GPS…';
+    watch = navigator.geolocation.watchPosition(onFix, e => { gps = e.code === 1 ? 'Permita a localização para este site nas configurações do Chrome.' : 'Não achei o GPS. Verifique se a localização está ligada.'; paintWalk(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    walkT = setInterval(paintWalk, 1000);
+    awake();
+  };
+  const unfollow = () => { navigator.geolocation.clearWatch(watch); clearInterval(walkT); lock?.release().catch(() => {}); watch = lock = null; };
+  const walkView = () => header('Caminhada', 'Distância pelo GPS') + (S.walking
+    ? `<section class="card hero"><p class="eyebrow">VOCÊ ANDOU</p><strong class="walk-dist" id="w-dist">${dist(S.walking.m)}</strong><span class="muted" id="w-time">${clock(Date.now() - S.walking.start)}</span><p class="muted" id="w-gps">${gps}</p><button class="btn primary block" data-act="walkStop">Terminar caminhada</button></section>`
+    : `<section class="card hero"><span class="stat-ico">${icon('walk')}</span><button class="btn primary block" data-act="walkStart">Começar caminhada</button></section>`) +
+    `<p class="muted">Deixe o app aberto e a tela ligada. O valor é aproximado.</p>
+    <section class="card"><h3>Últimas caminhadas</h3>${(S.walks || []).map(w => `<div class="row between"><span>${w.date.slice(8)}/${w.date.slice(5, 7)}</span><b>${dist(w.m)}</b><small class="muted">${clock(w.ms)}</small></div>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
+  Object.assign(acts, {
+    walkStart: () => {
+      if (!navigator.geolocation) return toast('Este aparelho não informa a localização');
+      S.walking = { m: 0, start: Date.now() }; save(); follow(); render();
+    },
+    walkStop: () => {
+      unfollow();
+      const w = S.walking;
+      if (w.m >= 1) S.walks = [{ date: iso(), m: Math.round(w.m), ms: Date.now() - w.start }, ...(S.walks || [])].slice(0, 20);
+      toast(`Você andou ${dist(w.m)}`);
+      delete S.walking; save(); render();
+    },
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.walking) awake(); });
+  // o app foi fechado no meio: retoma a contagem (até 6 h depois)
+  if (S.walking && Date.now() - S.walking.start < 216e5) { tab = 'caminhada'; follow(); } else delete S.walking;
+
+  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['caminhada', 'Caminhada', 'walk']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {
     const v = $('#view');
     v.className = tab === shown ? 'still' : 'enter'; shown = tab;
-    v.innerHTML = { hoje: todayView, rotina: routineView, aparelhos: gearView }[tab]();
+    v.innerHTML = { hoje: todayView, rotina: routineView, aparelhos: gearView, caminhada: walkView }[tab]();
     wheel.select(TABS.findIndex(t => t[0] === tab));
   }
   document.addEventListener('click', e => {

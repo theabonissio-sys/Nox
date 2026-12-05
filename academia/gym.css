@@ -23,3 +23,4 @@ a.brand{text-decoration:none;padding:6px 0}
 .dial circle{fill:none;stroke:var(--soft);stroke-width:9}.dial circle.left{stroke:#ffb057;stroke-linecap:round;stroke-dasharray:100}
 .dial div{position:relative;line-height:1}.dial b{display:block;font-size:3.2rem;font-variant-numeric:tabular-nums;letter-spacing:-.04em}.dial small{color:var(--muted)}
 .rest p{font-weight:700}
+.walk-dist{font-size:3.4rem;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
