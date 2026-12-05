@@ -29,12 +29,12 @@ export default {
     const parts = [{ text: prompt }];
     if (image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: image } });
     let status = 502;
-    for (const [model, thinkingLevel] of MODELS) {
+    for (const [i, [model, thinkingLevel]] of MODELS.entries()) {
       let r;
       try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
         body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096, thinkingConfig: { thinkingLevel } } }),
-        signal: AbortSignal.timeout(28000),
+        signal: AbortSignal.timeout(i ? 6000 : 8000), // juntos ficam abaixo de 15 s
       }); } catch { status = 504; continue; }
       if (r.ok) return reply(200, await r.text());
       status = r.status;

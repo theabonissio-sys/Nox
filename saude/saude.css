@@ -21,3 +21,4 @@
 .hist{text-align:left;min-height:44px}.hist b,.hist small{display:block}
 .portions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.portions button{min-height:44px;border-radius:14px;border:1px solid var(--line);color:var(--muted);font-size:.85rem}.portions button.on{background:#0ea5e9;border-color:#0ea5e9;color:#fff}
 .items{list-style:none;padding:0;margin:0}.items li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.items b{white-space:nowrap}
+.recipe .verdict{margin-bottom:4px}.recipe>.hist{width:100%}
