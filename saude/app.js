@@ -44,7 +44,7 @@
     <button class="scan-card plate" data-act="shoot" data-v="plate">${icon('food')}<span><b>Scanear prato</b><small>Estimativa pela foto</small></span></button>
     <input id="photo" type="file" accept="image/*" capture="environment" hidden>
     <section class="card form"><label>Ou digite o código de barras<input id="code" inputmode="numeric" maxlength="14" placeholder="Ex.: 7891000100103"></label><button class="btn ghost block" data-act="code">Buscar produto</button></section>
-    ${key ? '' : `<button class="link" data-act="go" data-v="perfil">Ative a IA no Perfil para analisar fotos</button>`}${NOTE}`;
+    ${hasAI() ? '' : `<button class="link" data-act="go" data-v="perfil">Ative a IA no Perfil para analisar fotos</button>`}${NOTE}`;
 
   const field = (id, label, extra) => `<label>${label}<input data-field="${id}" value="${esc(S.profile[id])}" ${extra}></label>`;
   const select = (id, label, opts) => `<label>${label}<select data-field="${id}">${opts.map(([v, n]) => `<option value="${v}" ${S.profile[id] === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
@@ -55,15 +55,27 @@
       ${select('goal', 'Objetivo', [['massa', 'Ganhar massa'], ['manter', 'Manter o peso']])}
       ${field('diet', 'Alergias ou restrições', 'maxlength="120" placeholder="Ex.: sem lactose"')}
       <p class="note">Cálculo só para maiores de 18. Gravidez, doenças ou dieta especial: fale com um nutricionista.</p></section>
-    <section class="card form"><h3>Inteligência artificial</h3><p class="muted">${key ? 'Chave salva neste aparelho.' : 'Cole sua chave gratuita do Google AI Studio (aistudio.google.com, “Get API key”).'}</p>
+    ${PROXY ? '<p class="note">As fotos e os dados da análise vão para o Google, que pode usá-los para melhorar os produtos dele. Não fotografe pessoas nem documentos.</p>' : `<section class="card form"><h3>Inteligência artificial</h3><p class="muted">${key ? 'Chave salva neste aparelho.' : 'Cole sua chave gratuita do Google AI Studio (aistudio.google.com, “Get API key”).'}</p>
       <label>Chave da API<input id="key" type="password" autocomplete="off" placeholder="${key ? '••••••••' : 'Cole aqui'}"></label>
       <button class="btn primary block" data-act="key">Salvar chave</button>${key ? '<button class="btn ghost block" data-act="unkey">Apagar chave</button>' : ''}
-      <p class="note">As fotos e os dados da análise vão para o Google. No plano gratuito ele pode usá-los para melhorar os produtos dele. Não fotografe pessoas nem documentos.</p></section>
+      <p class="note">As fotos e os dados da análise vão para o Google. No plano gratuito ele pode usá-los para melhorar os produtos dele. Não fotografe pessoas nem documentos.</p></section>`}
     <button class="btn ghost block" data-act="tour">${icon('sparkle')} Ver tutorial</button>`;
 
   /* ---------- IA e internet ---------- */
+  // com intermediário configurado, ninguém precisa de chave
+  const hasAI = () => !!(PROXY || key);
+  const answer = async r => {
+    const text = (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
+  };
+  const fail = status => new Error(status === 429 ? 'Limite gratuito da IA atingido. Tente mais tarde.' : !PROXY && [400, 401, 403].includes(status) ? 'A IA recusou o pedido. Confira sua chave no Perfil.' : 'A IA não respondeu. Tente de novo.');
   const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   const ask = async (prompt, image) => {
+    if (PROXY && !key) {
+      const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000), body: JSON.stringify({ prompt, image: image?.split(',')[1] }) });
+      if (!r.ok) throw fail(r.status);
+      return answer(r);
+    }
     const parts = [{ text: prompt }];
     if (image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: image.split(',')[1] } });
     let status = 0;
@@ -72,14 +84,11 @@
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(45000),
         body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json' } }),
       });
-      if (r.ok) {
-        const text = (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-        return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
-      }
+      if (r.ok) return answer(r);
       status = r.status;
       if (![404, 429, 500, 503].includes(status)) break;
     }
-    throw new Error(status === 429 ? 'Limite gratuito da IA atingido. Tente mais tarde.' : [400, 401, 403].includes(status) ? 'A IA recusou o pedido. Confira sua chave no Perfil.' : 'A IA não respondeu. Tente de novo.');
+    throw fail(status);
   };
 
   const context = () => {
@@ -97,7 +106,7 @@
     return { name: [p.product_name, p.brands].filter(Boolean).join(' · ') || `Produto ${code}`, portion: '100 g ou 100 ml', kcal: n['energy-kcal_100g'], protein: n.proteins_100g, carbs: n.carbohydrates_100g, fat: n.fat_100g, allergens: (p.allergens_tags || []).map(a => a.replace(/^\w+:/, '')).join(', '), ingredients: String(p.ingredients_text || '').slice(0, 600) };
   };
   const judge = async food => {
-    if (key) {
+    if (hasAI()) {
       try {
         const a = await ask(`${context()} Dados do produto (Open Food Facts): ${JSON.stringify(food)}. Diga se cabe na dieta. ${SHAPE}`);
         return { ...food, verdict: a.verdict, reason: a.reason, source: 'Dados: Open Food Facts · avaliação por IA' };
@@ -161,7 +170,7 @@
         const code = await barcode(shot.canvas), food = code && await openFood(code);
         if (food) return judge(food);
       }
-      if (!key) throw new Error(kind === 'product' ? 'Não achei um código de barras. Digite o número ou ative a IA no Perfil.' : 'Para analisar o prato, ative a IA no Perfil.');
+      if (!hasAI()) throw new Error(kind === 'product' ? 'Não achei um código de barras. Digite o número ou ative a IA no Perfil.' : 'Para analisar o prato, ative a IA no Perfil.');
       const a = await ask(`${context()} ${kind === 'plate' ? 'Estime a porção e os nutrientes do prato de comida da foto.' : 'Identifique o produto alimentício da foto; use o rótulo se estiver legível e informe a porção.'} ${SHAPE}`, shot.data);
       if (!a.found) throw new Error('Não consegui identificar. Tente outra foto, com boa luz.');
       return { ...a, source: kind === 'plate' ? 'Estimativa por IA a partir da foto' : 'Estimativa por IA, sem consulta à internet' };
@@ -173,7 +182,7 @@
     ['food', 'Área Saúde', 'Calorias, proteína e scanner de comida.'],
     ['target', 'Seu plano', 'Com seus dados e a rotina da Academia, você vê quanto comer por dia.'],
     ['box', 'Scaneador de produto', 'Aponte para a embalagem e veja se cabe na sua dieta.'],
-    ['scan', 'Scanear prato', 'A IA estima o prato pela foto. Isso é apenas uma aproximação e não substitui um nutricionista.'],
+    ['scan', 'Scanear prato', 'A IA estima o prato pela foto, que é enviada ao Google. Isso é apenas uma aproximação e não substitui um nutricionista.'],
   ];
   let slide = 0;
   const paintIntro = () => {
@@ -211,7 +220,7 @@
     eat: () => { if (!result) return; S.log[iso()] = meals().concat(result); result = null; save(); close(); render(); toast('Adicionado ao seu dia'); },
     del: v => { S.log[iso()] = meals().filter((_, i) => i !== +v); save(); render(); },
     review: async () => {
-      if (!key) { tab = 'perfil'; render(); return toast('Ative a IA no Perfil'); }
+      if (!hasAI()) { tab = 'perfil'; render(); return toast('Ative a IA no Perfil'); }
       const id = ++run, p = plan(), routine = read('academia', {}).week || {};
       sheet('<h2>Avaliação</h2><p class="muted pulse">Analisando sua rotina…</p>');
       try {
