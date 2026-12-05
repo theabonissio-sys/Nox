@@ -219,11 +219,18 @@
     try { return 'BarcodeDetector' in window ? (await new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }).detect(canvas))[0]?.rawValue || '' : ''; } catch { return ''; }
   };
   const scanning = (photo, label) => sheet(`<div class="scanner ${photo ? '' : 'blank'}">${photo ? `<img src="${photo}" alt="Foto escaneada">` : icon('box')}<div class="beam"></div><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div><p class="center pulse">${label}</p><p class="center muted" id="secs">0 s</p>`);
+  // contorno em volta do produto: a IA devolve [ymin, xmin, ymax, xmax] de 0 a 1000
+  const outline = (box, { width: w, height: h }) => {
+    if (!Array.isArray(box) || box.length !== 4 || !box.every(n => Number.isFinite(n) && n >= 0 && n <= 1000)) return '';
+    const [top, left, bottom, right] = box;
+    if (bottom - top < 50 || right - left < 50) return '';
+    return `<svg class="outline" viewBox="0 0 ${+w} ${+h}"><rect x="${left * w / 1000}" y="${top * h / 1000}" width="${(right - left) * w / 1000}" height="${(bottom - top) * h / 1000}" rx="${Math.min(w, h) * .04}"/></svg>`;
+  };
   const VERDICT = { cabe: ['ok', 'Cabe na sua dieta'], moderacao: ['mid', 'Com moderação'], nao: ['no', 'Melhor evitar'] };
   const show = (r, photo) => {
     result = { name: String(r.name || 'Alimento').slice(0, 80), kcal: num(r.kcal), protein: num(r.protein, 500) };
     const v = VERDICT[r.verdict];
-    sheet(`${photo ? `<div class="scanner done"><img src="${photo}" alt="Foto escaneada"></div>` : ''}${v ? `<span class="verdict ${v[0]}">${v[1]}</span>` : ''}<h2>${esc(result.name)}</h2><p class="muted">${esc(r.portion)}</p>
+    sheet(`${photo ? `<div class="scanner done ${r.outline ? 'fit' : ''}"><img src="${photo}" alt="Foto escaneada">${r.outline || ''}</div>` : ''}${v ? `<span class="verdict ${v[0]}">${v[1]}</span>` : ''}<h2>${esc(result.name)}</h2><p class="muted">${esc(r.portion)}</p>
       <div class="macros four"><div class="card"><small>kcal</small><b>${result.kcal}</b></div><div class="card"><small>Prot.</small><b>${result.protein} g</b></div><div class="card"><small>Carbo</small><b>${num(r.carbs, 1000)} g</b></div><div class="card"><small>Gord.</small><b>${num(r.fat, 500)} g</b></div></div>
       ${Array.isArray(r.items) && r.items.length ? `<ul class="items">${r.items.slice(0, 12).map(i => `<li><span>${esc(i?.food)} · ${num(i?.grams)} g</span><b>${num(i?.kcal)} kcal</b></li>`).join('')}</ul>` : ''}<p>${esc(r.reason)}</p>${S.profile.diet.trim() ? '<p class="note warn">Alergia ou restrição? Confira sempre o rótulo: o app pode errar.</p>' : ''}<p class="note">${esc(r.source)}</p>${NOTE}
       <div class="card form"><p class="muted">A IA errou? Ajuste antes de salvar.</p>
@@ -245,6 +252,12 @@
     try {
       const [r] = await Promise.all([job(), wait(2200)]);
       if (keep) remember(r); // mesmo se a folha foi fechada, o produto fica no histórico
+      const box = id === run && r.outline && $('#sheet .scanner');
+      if (box) { // desenha o contorno antes de mostrar o resultado
+        box.classList.add('fit', 'found');
+        box.insertAdjacentHTML('beforeend', r.outline);
+        await wait(1300);
+      }
       if (id === run) show(r, photo);
       suggest(r.name);
     } catch (e) {
@@ -262,9 +275,9 @@
         if (food) return judge(food);
       }
       if (!hasAI()) throw new Error(kind === 'product' ? 'Não achei um código de barras. Digite o número ou ative a IA no Perfil.' : 'Para analisar o prato, ative a IA no Perfil.');
-      const a = await ask(`${context()} ${kind === 'plate' ? 'Analise o prato de comida da foto. Identifique cada alimento separadamente, considerando a culinária brasileira. Estime o peso de cada um usando o tamanho do prato e dos talheres como referência, considere óleo, molhos e modo de preparo, e calcule os nutrientes por item. kcal, protein, carbs e fat são a soma dos itens. Inclua também no JSON "items":[{"food":string,"grams":number,"kcal":number}].' : 'Identifique o produto alimentício da foto; use o rótulo se estiver legível e informe a porção.'} ${SHAPE}`, shot.data);
+      const a = await ask(`${context()} ${kind === 'plate' ? 'Analise o prato de comida da foto. Identifique cada alimento separadamente, considerando a culinária brasileira. Estime o peso de cada um usando o tamanho do prato e dos talheres como referência, considere óleo, molhos e modo de preparo, e calcule os nutrientes por item. kcal, protein, carbs e fat são a soma dos itens. Inclua também no JSON "items":[{"food":string,"grams":number,"kcal":number}].' : 'Identifique o produto alimentício da foto; use o rótulo se estiver legível e informe a porção. Inclua também no JSON "box":[ymin,xmin,ymax,xmax], inteiros de 0 a 1000, com o retângulo justo em volta do produto.'} ${SHAPE}`, shot.data);
       if (!a.found) throw new Error('Não consegui identificar. Tente outra foto, com boa luz.');
-      return { ...a, source: kind === 'plate' ? 'Estimativa por IA a partir da foto' : 'Estimativa por IA, sem consulta à internet' };
+      return { ...a, outline: kind === 'product' ? outline(a.box, shot.canvas) : '', source: kind === 'plate' ? 'Estimativa por IA a partir da foto' : 'Estimativa por IA, sem consulta à internet' };
     }, kind === 'product');
   };
 
