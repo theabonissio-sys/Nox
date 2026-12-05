@@ -3,28 +3,24 @@
   'use strict';
   // convites e atalhos antigos apontavam para cá: seguem para o Sono
   if (location.hash || location.search) return location.replace('sono.html' + location.search + location.hash);
-  // sons da abertura, gerados na hora: cada arco tem um tom e um timbre; o V solta um brilho
+  // sons da abertura, gerados na hora: uma nota calma por arco e outra no V
   const chime = () => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     const ctx = new AC(), t = ctx.currentTime;
-    const note = (freq, at, len, vol, type = 'sine', from = freq) => {
+    const note = (freq, at, len) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(from, t + at);
-      o.frequency.exponentialRampToValueAtTime(freq, t + at + .12); // desliza até a nota
+      o.type = 'sine'; o.frequency.value = freq;
       g.gain.setValueAtTime(0, t + at);
-      g.gain.linearRampToValueAtTime(vol, t + at + .02);
+      g.gain.linearRampToValueAtTime(.08, t + at + .08); // entra devagar
       g.gain.exponentialRampToValueAtTime(.001, t + at + len);
       o.connect(g).connect(ctx.destination);
       o.start(t + at); o.stop(t + at + len);
     };
-    note(392, .45, .45, .13, 'sine', 196);       // roxo: grave subindo
-    note(587.33, .7, .45, .11, 'triangle', 880); // azul: gota descendo
-    note(880, .95, .45, .1, 'triangle', 440);    // laranja: salto para cima
-    note(130.81, 1.3, .9, .12);                  // base do V
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, 1.3 + i * .07, .9, .06));
-    [1567.98, 2093].forEach((f, i) => note(f, 1.62 + i * .1, .5, .03));
+    note(261.63, .45, .8); // roxo: dó
+    note(329.63, .7, .8);  // azul: mi
+    note(392, .95, .8);    // laranja: sol
+    note(523.25, 1.3, 1.4); // V: dó agudo
     ctx.resume().catch(() => {}); // sem permissão do navegador, a abertura segue muda
     return ctx;
   };
@@ -40,7 +36,7 @@
     let audio = null;
     try { audio = chime(); } catch { /* sem áudio */ }
     // fechar o áudio impede que um som bloqueado toque mais tarde
-    const bye = () => { if (el.classList.contains('bye')) return; setTimeout(() => audio?.close().catch(() => {}), el.skipped ? 0 : 400); el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
+    const bye = () => { if (el.classList.contains('bye')) return; setTimeout(() => audio?.close().catch(() => {}), el.skipped ? 0 : 450); el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
     el.onclick = () => { el.skipped = true; bye(); };
     setTimeout(bye, 2300);
   };
