@@ -30,9 +30,8 @@ const DB = (() => {
   const load = async () => {
     const reqs = await run('readonly', s => ({
       records: s('records').getAll(), rewards: s('rewards').getAll(), settings: s('meta').get('settings'), session: s('meta').get('session'),
-      friends: s('meta').get('friends'),
     }));
-    return { records: reqs.records.result, rewards: reqs.rewards.result, settings: reqs.settings.result, session: reqs.session.result || null, friends: reqs.friends.result || [] };
+    return { records: reqs.records.result, rewards: reqs.rewards.result, settings: reqs.settings.result, session: reqs.session.result || null };
   };
 
   /* Uma única transação: ou tudo é salvo, ou nada. */

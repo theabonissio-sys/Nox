@@ -13,7 +13,7 @@
   const TABS = [['inicio', 'Início', 'home'], ['calendario', 'Calendário', 'calendar'], ['progresso', 'Progresso', 'chart'], ['conquistas', 'Conquistas', 'trophy'], ['config', 'Ajustes', 'gear']];
 
   const S = {
-    records: [], rewards: [], settings: L.cleanSettings(), session: null, friends: [], tab: 'inicio', day: L.today(),
+    records: [], rewards: [], settings: L.cleanSettings(), session: null, tab: 'inicio', day: L.today(),
     calMonth: L.monthKey(L.today()), progMonth: L.monthKey(L.today()), period: '7', achTab: 'missoes', installEvt: null,
   };
 
@@ -64,7 +64,6 @@
       return `
       <header class="top"><div><p class="date">${cap(fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
         <h1>${hello}${S.settings.name ? `, ${esc(S.settings.name)}` : ''}</h1></div><a class="brand" href="index.html">‹ VITAHUB</a></header>
-      <button class="bubble-btn" data-act="bubble"><span class="orbs"><i></i><i></i><i></i></span><span class="grow"><b>Bolha de Sonhos</b><small>${S.friends.length ? plural(S.friends.length, 'amigo na sua bolha', 'amigos na sua bolha') : 'Convide um amigo'}</small></span>${icon('right')}</button>
       ${installCard()}${sleepCard()}
       <section class="card hero">
         <p class="eyebrow">SEU SONO${when ? ` · ${when}` : ''}</p>
@@ -265,7 +264,6 @@
 
   const attend = () => {
     if (!S.settings.onboarded || !$('#intro').hidden || !$('#sheet').hidden || !$('#party').hidden) return;
-    if (pendingInvite) { const code = pendingInvite; pendingInvite = ''; return acceptInvite(code); }
     if (S.session?.status === 'ended') reviewSleep(); else askAwake();
   };
 
@@ -754,7 +752,7 @@
 
   /* ---------- backup ---------- */
   const exportData = async (auto = false) => {
-    const data = { app: 'NOX', version: 1, exportedAt: new Date().toISOString(), settings: S.settings, friends: S.friends, records: [...S.records].sort((a, b) => a.date.localeCompare(b.date)), rewards: S.rewards };
+    const data = { app: 'NOX', version: 1, exportedAt: new Date().toISOString(), settings: S.settings, records: [...S.records].sort((a, b) => a.date.localeCompare(b.date)), rewards: S.rewards };
     const ok = await download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `nox-backup-${L.today()}.json`, auto ? 'Backup automático salvo na pasta Downloads' : `Backup com ${plural(S.records.length, 'noite', 'noites')} gerado`);
     if (ok && await saveSettings({ lastBackup: L.today() })) render();
   };
@@ -766,76 +764,10 @@
       const rewards = data.rewards.concat(L.evaluate(data.records, data.rewards));
       const settings = { ...data.settings, onboarded: true, tour: true };
       await DB.commit({ replace: true, put: data.records, rewards, settings });
-      await DB.setMeta('friends', data.friends);
-      Object.assign(S, { records: data.records, rewards, settings, friends: data.friends });
+      Object.assign(S, { records: data.records, rewards, settings });
       applyTheme(); render(); toast('Backup restaurado', 'ok');
     } catch (e) { toast(e.message || 'Não foi possível importar.', 'bad'); }
   };
-
-  /* ---------- Bolha de Sonhos ---------- */
-  const openBubble = () => {
-    const t = L.today();
-    const mine = S.records.filter(r => r.tm).map(r => [r.date, r.tm, r.goal]);
-    const people = [{ id: 'me', name: S.settings.name || 'Você', nights: mine }, ...S.friends]
-      .map(p => ({ ...p, w: L.weekStats(p.nights, t) })).sort((a, b) => b.w.met - a.w.met || b.w.count - a.w.count);
-    openSheet(`<h2>Bolha de Sonhos</h2><p class="muted">Últimos 7 dias, só com o <b>Vou dormir</b>.</p>
-      <div class="dreams">${people.map((p, i) => `<div class="dream ${p.id === 'me' ? 'me' : ''}" style="--s:${112 + p.w.met * 9}px;--i:${i}"><b>${esc(p.name)}</b><span>${p.w.avg ? L.fmtDur(p.w.avg) : '—'}</span><small>${p.w.count ? `${p.w.met}/${p.w.count} na meta` : 'sem noites'}</small></div>`).join('')}</div>
-      ${S.friends.map(f => `<div class="row between line"><div class="grow"><b>${esc(f.name)}</b><br><small class="muted">Atualizado em ${fmtDate(f.at, { day: 'numeric', month: 'short' })}</small></div><button class="icon-btn" data-act="friend-remove" data-v="${f.id}" aria-label="Remover ${esc(f.name)}">${icon('trash')}</button></div>`).join('')}
-      <button class="btn primary block" data-act="invite">${icon('share')} Convidar amigo</button>
-      <button class="btn ghost block" data-act="paste-invite">Colar convite recebido</button>`);
-  };
-
-  const openInvite = () => {
-    const el = openSheet(`<h2>Convidar amigo</h2><p class="muted">Envie o link para o seu amigo.</p>
-      <label>Seu nome na bolha<input id="inv-name" maxlength="30" value="${esc(S.settings.name)}" placeholder="Seu nome"></label>
-      <button class="btn primary block" id="send">${icon('share')} Enviar convite</button><button class="btn ghost block" id="copy-inv">${icon('copy')} Copiar link</button>`);
-    const input = $('#inv-name', el);
-    const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');
-    const link = () => `${location.origin}${location.pathname}#amigo=${L.makeInvite({ ...S.settings, name: input.value.trim().slice(0, 30), friendId: S.settings.friendId || draftId }, S.records)}`;
-    const draftId = S.settings.friendId || newId();
-    const keep = () => saveSettings({ name: input.value, friendId: draftId });
-    $('#send', el).onclick = async () => {
-      const url = link(); keep();
-      if (!navigator.share) return copy(url);
-      try { await navigator.share({ title: 'Bolha de Sonhos', text: 'Entra na minha Bolha de Sonhos no VitaHub 🌙', url }); }
-      catch (e) { if (e.name !== 'AbortError') copy(url); }
-    };
-    $('#copy-inv', el).onclick = () => { copy(link()); keep(); };
-  };
-
-  const pasteInvite = () => {
-    const el = openSheet(`<h2>Colar convite</h2><label>Link que você recebeu<input id="inv-code" autocomplete="off" placeholder="https://...#amigo=..."></label><p class="error" role="alert"></p><button class="btn primary block" id="add">Adicionar à bolha</button>`);
-    $('#add', el).onclick = async () => {
-      try { L.parseInvite($('#inv-code', el).value); } catch (e) { $('.error', el).textContent = e.message; return; }
-      const v = $('#inv-code', el).value;
-      closeSheet(); await settle(); acceptInvite(v);
-    };
-  };
-
-  const saveFriends = async list => {
-    try { await DB.setMeta('friends', list); S.friends = list; render(); return true; }
-    catch { toast('Não foi possível salvar a bolha.', 'bad'); return false; }
-  };
-
-  const acceptInvite = async code => {
-    let f;
-    try { f = L.parseInvite(code); } catch (e) { return toast(e.message, 'bad'); }
-    if (f.id === S.settings.friendId) return toast('Esse é o seu próprio convite.', 'bad');
-    const known = S.friends.some(x => x.id === f.id);
-    if (!await ask({ title: known ? 'Atualizar amigo?' : 'Adicionar à sua bolha?', text: `${esc(f.name)} compartilhou ${plural(f.nights.length, 'noite medida', 'noites medidas')}.`, ok: known ? 'Atualizar' : 'Adicionar' })) return;
-    await settle();
-    if (await saveFriends(S.friends.filter(x => x.id !== f.id).concat(f).slice(-50))) openBubble();
-  };
-
-  let pendingInvite = '';
-  const readInvite = () => {
-    const m = location.hash.match(/^#amigo=([\w-]+)$/);
-    if (!m) return false;
-    pendingInvite = m[1];
-    remember(location.pathname + location.search);
-    return true;
-  };
-  window.addEventListener('hashchange', () => { if (readInvite()) attend(); });
 
   /* ---------- lembrete diário ---------- */
   const registerReminder = async reg => {
@@ -865,8 +797,6 @@
         <path pathLength="1" fill="none" stroke="url(#tg)" stroke-width="5" stroke-linecap="round" d="M10 85C30 85 30 60 50 60S75 75 95 75 120 35 140 35 165 55 185 55 210 20 228 20"/><g transform="translate(228 20)"><polygon points="${star(13)}" fill="#fde047"/></g></svg></div>`],
     ['Colecione conquistas', 'Cumpra missões, ganhe XP, suba de nível e desbloqueie medalhas.',
       () => `<div class="art-medals">${[L.MEDALS[3], L.MEDALS[0], L.MEDALS[4]].map(m => medal(m, true)).join('')}</div>`],
-    ['Bolha de Sonhos', 'Troque convites com amigos e compare as noites marcadas com o Vou dormir.',
-      () => '<div class="t-bubbles"><i></i><i></i><i></i><i></i></div>'],
     ['Só seu', 'Sem login e sem cadastro. Os registros ficam neste aparelho e só saem se você compartilhar ou exportar.',
       () => `<div class="t-moon safe"><span>${icon('shield')}</span></div>`],
   ];
@@ -949,8 +879,6 @@
     },
     'party-next': () => { celebrations.shift(); nextCelebration(); },
     'sleep-start': startSleep,
-    bubble: () => openBubble(), invite: () => openInvite(), 'paste-invite': () => pasteInvite(),
-    'friend-remove': async v => { if (await saveFriends(S.friends.filter(f => f.id !== v))) openBubble(); },
     'delete-day': v => removeRecord(v),
     reminders: async v => {
       if (v === 'on' && canNotify() && Notification.permission === 'default') await Notification.requestPermission();
@@ -1008,7 +936,7 @@
       if (!await ask({ title: 'Apagar todos os dados?', text: 'Registros, XP, medalhas e configurações serão removidos deste aparelho. Não há como desfazer. Exporte um backup antes, se quiser guardá-los.', ok: 'Apagar tudo', danger: true, word: 'APAGAR' })) return;
       try {
         await DB.wipe();
-        Object.assign(S, { records: [], rewards: [], settings: L.cleanSettings(), session: null, friends: [], tab: 'inicio' });
+        Object.assign(S, { records: [], rewards: [], settings: L.cleanSettings(), session: null, tab: 'inicio' });
         syncNotice();
         step = 'tour'; setup = { name: '', age: 'a', goal: 480 };
         applyTheme(); render(); onboard();
@@ -1043,7 +971,7 @@
   const refresh = async () => {
     try {
       const data = await DB.load();
-      S.records = data.records; S.rewards = data.rewards; S.friends = data.friends; S.session = L.expire(data.session);
+      S.records = data.records; S.rewards = data.rewards; S.session = L.expire(data.session);
       if (S.session !== data.session) await DB.updateSession(s => L.expire(s));
       if (S.day !== L.today()) { S.day = L.today(); S.calMonth = S.progMonth = L.monthKey(S.day); }
       render();
@@ -1097,7 +1025,7 @@
     try {
       await DB.open();
       const data = await DB.load();
-      S.records = data.records; S.rewards = data.rewards; S.settings = L.cleanSettings(data.settings); S.friends = data.friends; S.session = L.expire(data.session);
+      S.records = data.records; S.rewards = data.rewards; S.settings = L.cleanSettings(data.settings); S.session = L.expire(data.session);
       if (S.session !== data.session) await DB.updateSession(s => L.expire(s));
       // completa recompensas que faltem (sem duplicar)
       const fresh = L.evaluate(S.records, S.rewards);
@@ -1107,7 +1035,6 @@
       $('#nav').hidden = true; $('#splash').remove();
       return;
     }
-    readInvite();
     const hash = location.hash.slice(1);
     if (TABS.some(t => t[0] === hash)) S.tab = hash;
     try { history.replaceState(null, '', location.href); } catch { /* sem histórico */ }

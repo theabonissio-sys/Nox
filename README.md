@@ -19,7 +19,6 @@ Toque em "Vou dormir" na tela inicial. A notificação traz os botões de acorda
 ## Regras e extras
 - No máximo 14 horas por dia; só dá para registrar a noite no próprio dia.
 - O cronômetro desliga sozinho em 10 horas (aplicado quando o app ou a notificação são usados).
-- Bolha de Sonhos: convites por link, sem servidor. Só noites do modo Vou dormir.
 - Lembrete diário e backup automático dependem do que o Android e o Chrome permitem.
 
 ## XP e correções

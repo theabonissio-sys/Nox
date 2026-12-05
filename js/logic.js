@@ -244,7 +244,6 @@
     return (m(wake) - m(bed) + 1440) % 1440 || null;
   };
 
-  const idRe = /^[a-z0-9]{8,24}$/;
   const cleanSettings = s => {
     s = s || {};
     const a = age(s.age).id, lim = goalLimits(a);
@@ -255,7 +254,6 @@
       latency: Number.isInteger(s.latency) ? Math.min(60, Math.max(0, s.latency)) : 15,
       lastBackup: validDate(s.lastBackup) ? s.lastBackup : '', backupSnooze: validDate(s.backupSnooze) ? s.backupSnooze : '', installHide: validDate(s.installHide) ? s.installHide : '',
       reminders: s.reminders !== false, autoBackup: s.autoBackup !== false, sounds: s.sounds !== false,
-      friendId: idRe.test(s.friendId) ? s.friendId : '',
     };
   };
 
@@ -291,7 +289,7 @@
     const minutes = Math.max(0, total - awake - s.latency);
     return {
       elapsed, total, awake, latency: s.latency, minutes, auto: !!s.auto,
-      tm: s.auto ? 0 : minutes, // noite esquecida no limite não conta na Bolha de Sonhos
+      tm: s.auto ? 0 : minutes,
       date: iso(new Date(end)), bed: clock(s.start), wake: clock(end),
     };
   };
@@ -333,37 +331,6 @@
     return list[n % list.length];
   };
 
-  /* ---------- Bolha de Sonhos: troca de convites, sem servidor ---------- */
-  const cleanFriend = (f, now = today()) => {
-    if (!f || !idRe.test(f.id) || !Array.isArray(f.nights)) return null;
-    const nights = new Map();
-    f.nights.slice(0, 14).forEach(n => {
-      if (Array.isArray(n) && validDate(n[0]) && n[0] <= addDays(now, 1) && Number.isInteger(n[1]) && n[1] > 0 && n[1] <= TIMER_MAX && Number.isInteger(n[2]) && n[2] >= 240 && n[2] <= 900) nights.set(n[0], [n[0], n[1], n[2]]);
-    });
-    return { id: f.id, name: String(f.name || '').trim().slice(0, 30) || 'Amigo', nights: [...nights.values()], at: validDate(f.at) ? f.at : now };
-  };
-  const makeInvite = (settings, records, now = today()) => {
-    const nights = records.filter(r => r.tm && r.date > addDays(now, -14) && r.date <= now).map(r => [r.date, r.tm, r.goal]);
-    const json = JSON.stringify({ v: 1, id: settings.friendId, name: settings.name, nights, at: now });
-    return btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  };
-  const parseInvite = (text, now = today()) => {
-    try {
-      const raw = String(text).trim();
-      const code = (raw.match(/amigo=([\w-]+)/) || [null, raw])[1];
-      if (!/^[\w-]{10,4000}$/.test(code)) throw 0;
-      const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
-      const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
-      const f = d.v === 1 && cleanFriend(d, now);
-      if (!f) throw 0;
-      return f;
-    } catch { throw new Error('Esse convite não é válido. Peça para a pessoa enviar de novo.'); }
-  };
-  const weekStats = (nights, now = today()) => {
-    const w = nights.filter(n => n[0] > addDays(now, -7) && n[0] <= now);
-    return { count: w.length, met: w.filter(n => n[1] >= n[2]).length, avg: w.length ? w.reduce((s, n) => s + n[1], 0) / w.length : null };
-  };
-
   /* Lê um arquivo de backup. Nomes e XP das recompensas vêm das regras, nunca do arquivo. */
   const parseBackup = (text, now = today()) => {
     let d;
@@ -389,15 +356,14 @@
         if (m && okKey) rewards.set(r.id, { id: r.id, kind: 'mission', type: a, ref: m.id, period: b, name: m.name, xp: m.xp, date });
       }
     });
-    const friends = (Array.isArray(d.friends) ? d.friends : []).slice(0, 50).map(f => cleanFriend(f, now)).filter(Boolean);
-    return { records: [...records.values()], rewards: [...rewards.values()], settings: cleanSettings(d.settings), friends };
+    return { records: [...records.values()], rewards: [...rewards.values()], settings: cleanSettings(d.settings) };
   };
 
   const api = {
     iso, parse, validDate, addDays, today, weekStart, weekDays, monthKey, daysInMonth, monthDays, fmtDur,
     AGES, age, goalLimits, met, hasDetails, longestStreak, MISSIONS, MEDALS, LEVELS, levelInfo,
     missionsFor, evaluate, totalXp, stats, cleanRecord, cleanSettings, between, parseBackup,
-    metStreak, MAX_DAY, TIMER_MAX, checkEntry, expire, reminderFor, makeInvite, parseInvite, cleanFriend, weekStats, isLate, eligible, medalProgress, revocable, addNap, timing, toClock, clock, startSession, sessionAction, sessionSummary, sessionNotice,
+    metStreak, MAX_DAY, TIMER_MAX, checkEntry, expire, reminderFor, isLate, eligible, medalProgress, revocable, addNap, timing, toClock, clock, startSession, sessionAction, sessionSummary, sessionNotice,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;

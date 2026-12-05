@@ -271,13 +271,6 @@ fieldset{border:0}
 @keyframes draw{from{stroke-dashoffset:1}}
 .t-slide.on .art-medals .medal{animation:spin .8s cubic-bezier(.2,.9,.3,1.2) backwards}
 .t-slide.on .art-medals .medal:nth-child(1){animation-delay:.2s}.t-slide.on .art-medals .medal:nth-child(3){animation-delay:.4s}
-.t-bubbles{position:relative;width:240px;height:230px}
-.t-bubbles i{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 28%,#fff,#67e8f9 18%,#7c5cf6 70%,#a855f7);box-shadow:0 0 28px rgba(124,92,246,.45)}
-.t-bubbles i:nth-child(1){width:130px;height:130px;left:20px;top:60px}.t-bubbles i:nth-child(2){width:84px;height:84px;right:14px;top:14px}
-.t-bubbles i:nth-child(3){width:62px;height:62px;right:28px;bottom:14px}.t-bubbles i:nth-child(4){width:34px;height:34px;left:52px;top:8px}
-.t-slide.on .t-bubbles i{animation:bubble .8s cubic-bezier(.2,1.6,.4,1) backwards,float 3.2s .8s ease-in-out infinite}
-.t-slide.on .t-bubbles i:nth-child(2){animation-delay:.15s,1.3s}.t-slide.on .t-bubbles i:nth-child(3){animation-delay:.3s,1.8s}.t-slide.on .t-bubbles i:nth-child(4){animation-delay:.45s,1s}
-@keyframes bubble{from{opacity:0;transform:translateY(60px) scale(.2)}}
 @media (max-height:640px){.t-art{height:190px;zoom:.78}.swipe{display:none}}
 
 #splash{position:fixed;inset:0;z-index:90;background:#070a18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;transition:opacity .45s}
@@ -331,17 +324,6 @@ fieldset{border:0}
 @keyframes beat{50%{transform:scale(1.25)}}
 .teaser{width:100%;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--soft);color:var(--muted)}
 
-/* Bolha de Sonhos */
-.bubble-btn{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 18px;border-radius:99px;border:1px solid rgba(167,139,250,.45);background:linear-gradient(110deg,rgba(34,211,238,.16),rgba(168,85,247,.22)),var(--card)}
-.bubble-btn small{display:block;color:var(--muted);font-size:.8rem}
-.orbs{position:relative;width:46px;height:40px;flex:none}
-.orbs i{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 28%,#fff,#67e8f9 25%,#7c5cf6 75%)}
-.orbs i:nth-child(1){width:30px;height:30px;left:0;top:8px}.orbs i:nth-child(2){width:20px;height:20px;left:25px;top:0}.orbs i:nth-child(3){width:13px;height:13px;left:31px;top:25px}
-.dreams{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;padding:8px 0}
-.dream{width:var(--s);height:var(--s);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;color:#fff;line-height:1.25;background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.55),transparent 28%),radial-gradient(circle at 50% 60%,#4c3bb8,#1b1d52);border:1px solid rgba(165,243,252,.5);animation:bob 3.5s calc(var(--i) * .4s) ease-in-out 3}
-.dream.me{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.55),transparent 28%),radial-gradient(circle at 50% 60%,#0e7490,#312e81)}
-.dream b{font-size:.82rem;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dream span{font-weight:700}.dream small{font-size:.68rem;opacity:.85}
-@keyframes bob{50%{transform:translateY(-7px)}}
 @media (prefers-reduced-motion:reduce){.flash,.spark,.wave,.rays{display:none}}
 
 .install{border-color:rgba(34,211,238,.5)}

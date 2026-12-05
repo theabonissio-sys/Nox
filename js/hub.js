@@ -10,7 +10,7 @@
     const day = s.days?.[Logic.today()], goal = Number(day?.goal || s.goal) || 2000;
     const total = (day?.log || []).reduce((a, l) => a + (Number(l.ml) || 0), 0);
     ICONS.drop = ICONS.drop || 'M12 3s-7 7.500-7 12a7 7 0 0014 0c0-4.500-7-12-7-12z';
-    return card('agua/index.html', 'water', 'drop', 'Água', s.ok ? `${total} ml` : 'Começar', s.ok ? `Meta de hoje: ${goal} ml` : 'Conheça o Aqua', s.ok ? total / goal : null);
+    return card('agua/index.html', 'water', 'drop', 'Água', s.ok ? `${total} ml` : 'Começar', s.ok ? `Meta de hoje: ${goal} ml` : 'Comece a registrar', s.ok ? total / goal : null);
   };
   const gym = () => {
     let s = {};
