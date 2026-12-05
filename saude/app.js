@@ -50,7 +50,6 @@
   const scanView = () => header('Scanner', 'Aponte e descubra') + `
     <button class="scan-card product" data-act="shoot" data-v="product">${icon('box')}<span><b>Scaneador de produto</b><small>Fotografe a embalagem ou o código de barras</small></span></button>
     <button class="scan-card plate" data-act="shoot" data-v="plate">${icon('food')}<span><b>Scanear prato</b><small>Estimativa pela foto</small></span></button>
-    <input id="photo" type="file" accept="image/*" capture="environment" hidden>
     <section class="card form"><label>Ou digite o código de barras<input id="code" inputmode="numeric" maxlength="14" placeholder="Ex.: 7891000100103"></label><button class="btn ghost block" data-act="code">Buscar produto</button></section>
     ${hasAI() ? '' : `<button class="link" data-act="go" data-v="perfil">Ative a IA no Perfil para analisar fotos</button>`}${historyCard()}${NOTE}`;
 
