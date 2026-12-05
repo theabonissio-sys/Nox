@@ -109,17 +109,26 @@
     },
     rest: () => {
       clearInterval(restT);
-      $('.timer')?.remove();
-      const end = Date.now() + 60000, b = document.createElement('button');
-      b.className = 'timer'; b.dataset.act = 'stop'; document.body.append(b);
+      $('.rest')?.remove();
+      const total = 60, end = Date.now() + total * 1000, box = document.createElement('div');
+      box.className = 'rest';
+      box.innerHTML = `<div class="dial" role="timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="left" cx="60" cy="60" r="52" pathLength="100"/></svg><div><b></b><small>segundos</small></div></div><p>Descanso</p><button class="btn ghost block" data-act="stop">Parar</button>`;
+      document.body.append(box);
       const tick = () => {
-        const left = Math.ceil((end - Date.now()) / 1000);
-        if (left <= 0) { acts.stop(); toast('Descanso acabou'); navigator.vibrate?.([200, 100, 200]); return; }
-        b.textContent = `Descanso: ${left} s · tocar para parar`;
+        const ms = Math.max(0, end - Date.now());
+        if (!ms) { acts.stop(); toast('Descanso acabou'); navigator.vibrate?.([200, 100, 200]); return; }
+        box.querySelector('b').textContent = Math.ceil(ms / 1000);
+        box.querySelector('.left').style.strokeDashoffset = 100 - ms / (total * 10);
       };
-      tick(); restT = setInterval(tick, 250);
+      tick(); restT = setInterval(tick, 100);
     },
-    stop: () => { clearInterval(restT); $('.timer')?.remove(); },
+    stop: () => {
+      clearInterval(restT);
+      const box = $('.rest:not(.out)');
+      if (!box) return;
+      box.classList.add('out');
+      setTimeout(() => box.remove(), 300);
+    },
   };
 
   const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell']];
