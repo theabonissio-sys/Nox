@@ -76,7 +76,7 @@
     return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
   };
   const fail = status => new Error(status === 429 ? 'Limite gratuito da IA atingido. Tente mais tarde.' : !PROXY && [400, 401, 403].includes(status) ? 'A IA recusou o pedido. Confira sua chave no Perfil.' : 'A IA não respondeu. Tente de novo.');
-  const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  const MODELS = [['gemini-3.5-flash-lite', 'minimal'], ['gemini-3.8-flash', 'low']];
   const ask = async (prompt, image) => {
     if (PROXY) {
       const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000), body: JSON.stringify({ prompt, image: image?.split(',')[1] }) });
@@ -86,10 +86,10 @@
     const parts = [{ text: prompt }];
     if (image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: image.split(',')[1] } });
     let status = 0;
-    for (const model of MODELS) {
+    for (const [model, thinkingLevel] of MODELS) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(45000),
-        body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json' } }),
+        body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel } } }),
       });
       if (r.ok) return answer(r);
       status = r.status;
@@ -136,7 +136,10 @@
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      ok({ canvas: c, data: c.toDataURL('image/jpeg', .85) });
+      const small = document.createElement('canvas'), f = Math.min(1, 768 / Math.max(c.width, c.height));
+      small.width = Math.round(c.width * f); small.height = Math.round(c.height * f);
+      small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
+      ok({ canvas: c, data: small.toDataURL('image/jpeg', .75) });
     };
     img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('Não consegui abrir essa foto.')); };
     img.src = url;
@@ -144,7 +147,7 @@
   const barcode = async canvas => {
     try { return 'BarcodeDetector' in window ? (await new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }).detect(canvas))[0]?.rawValue || '' : ''; } catch { return ''; }
   };
-  const scanning = (photo, label) => sheet(`<div class="scanner ${photo ? '' : 'blank'}">${photo ? `<img src="${photo}" alt="Foto escaneada">` : icon('box')}<div class="beam"></div><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div><p class="center pulse">${label}</p>`);
+  const scanning = (photo, label) => sheet(`<div class="scanner ${photo ? '' : 'blank'}">${photo ? `<img src="${photo}" alt="Foto escaneada">` : icon('box')}<div class="beam"></div><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div><p class="center pulse">${label}</p><p class="center muted" id="secs">0 s</p>`);
   const VERDICT = { cabe: ['ok', 'Cabe na sua dieta'], moderacao: ['mid', 'Com moderação'], nao: ['no', 'Melhor evitar'] };
   const show = (r, photo) => {
     result = { name: String(r.name || 'Alimento').slice(0, 80), kcal: num(r.kcal), protein: num(r.protein, 500) };
@@ -160,9 +163,15 @@
   const scan = async (photo, label, job, keep) => {
     const id = ++run;
     scanning(photo, label);
+    const began = Date.now(), timer = setInterval(() => {
+      const el = $('#secs'), t = Math.round((Date.now() - began) / 1000);
+      if (!el || id !== run) return clearInterval(timer);
+      el.textContent = t < 12 ? `${t} s` : `${t} s · a IA está demorando, aguarde`;
+    }, 1000);
     try {
       const [r] = await Promise.all([job(), wait(2200)]);
-      if (id === run) { if (keep) remember(r); show(r, photo); }
+      if (keep) remember(r); // mesmo se a folha foi fechada, o produto fica no histórico
+      if (id === run) show(r, photo);
     } catch (e) {
       if (id !== run) return;
       sheet(`<h2>Não deu certo</h2><p class="muted">${esc(e instanceof TypeError || e.name === 'TimeoutError' ? 'Sem conexão. Confira a internet.' : e instanceof SyntaxError ? 'A IA respondeu de um jeito estranho. Tente de novo.' : e.message)}</p>`);

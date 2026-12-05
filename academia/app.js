@@ -225,6 +225,8 @@
       if (w.m >= 1) S.walks = [{ date: iso(), m: Math.round(w.m), ms: Date.now() - w.start, path: w.path }, ...(S.walks || [])].slice(0, 20);
       toast(`Você andou ${dist(w.m)}`);
       delete S.walking; save(); render();
+      // ao terminar, já abre o trajeto feito
+      if (w.m >= 1 && w.path) acts.walkMap(0);
     },
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && S.walking) awake(); });
