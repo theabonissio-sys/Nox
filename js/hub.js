@@ -35,7 +35,11 @@
   };
   const health = () => {
     ICONS.food = 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4';
-    return card('saude/index.html', 'food', 'food', 'Saúde', 'Scanner', 'Calorias e comida', null);
+    let s = {}, gymData = {};
+    try { s = JSON.parse(localStorage.getItem('saude')) || {}; gymData = JSON.parse(localStorage.getItem('academia')) || {}; } catch { /* sem dados */ }
+    const eaten = (s.log?.[Logic.today()] || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+    const goal = Calc.valid(s.profile) ? Calc.plan(s.profile, Calc.gym(gymData, new Date().getDay())).kcal : 0;
+    return card('saude/index.html', 'food', 'food', 'Saúde', eaten ? `${eaten} kcal` : 'Começar', goal ? `Meta de hoje: ${goal} kcal` : 'Calorias e comida', goal ? eaten / goal : null);
   };
   let sleep = card('sono.html', '', 'moon', 'Sono', 'Abrir', 'Registre sua noite', null);
   try {

@@ -29,14 +29,15 @@
   /* ---------- telas ---------- */
   const planView = () => {
     const p = plan(), g = gym(), e = eaten();
-    if (!p) return header('Seu plano', 'Saúde') + `<section class="card empty">${icon('user')}<h3>Conte sobre você</h3><p>Com idade, altura e peso eu calculo suas calorias.</p><button class="btn primary block" data-act="go" data-v="perfil">Preencher dados</button></section>`;
+    if (!p) return header('Seu plano', 'Saúde') + `<section class="card empty">${icon('user')}<h3>Conte sobre você</h3><p>Com idade, altura e peso eu calculo suas calorias.</p><button class="btn primary block" data-act="go" data-v="perfil">Preencher dados</button></section>` + daily.mealsCard() + daily.walkCard();
     return header('Seu plano', S.profile.goal === 'manter' ? 'Manter o peso' : 'Ganhar massa') + `
       <section class="card hero"><p class="eyebrow">COMA POR DIA</p><strong class="big">${p.kcal}</strong><span class="muted">kcal · você gasta cerca de ${p.spend}</span>${bar(e.kcal / p.kcal)}<span class="muted">Hoje: ${e.kcal} kcal${e.kcal < p.kcal ? ` · faltam ${p.kcal - e.kcal}` : ''}</span></section>
       <div class="macros"><div class="card"><small>Proteína</small><b>${p.protein} g</b><small>hoje ${e.protein} g</small></div><div class="card"><small>Carbo</small><b>${p.carbs} g</b></div><div class="card"><small>Gordura</small><b>${p.fat} g</b></div></div>
       <section class="card"><h3>Treino de hoje</h3><p class="muted">${g.exercises ? `${esc(g.name || 'Treino')} · ${g.exercises} exercícios · gasto estimado de ${p.burn} kcal` : 'Nenhum treino anotado para hoje na Academia.'}</p>
       ${S.profile.goal === 'manter' ? '' : '<p class="note">Para ganhar massa não é preciso queimar uma meta de calorias: o caminho é treinar força, comer um pouco acima do que gasta, bater a proteína e dormir bem.</p>'}
       <button class="btn ghost block" data-act="review">${icon('sparkle')} Avaliar com IA</button></section>
-      <section class="card"><h3>Comi hoje</h3>${meals().map((m, i) => `<div class="mini"><div class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal · ${m.protein} g de proteína</small></div><button class="icon-btn" aria-label="Excluir" data-act="del" data-v="${i}">${icon('trash')}</button></div>`).join('') || '<p class="muted">Nada adicionado ainda.</p>'}</section>${NOTE}`;
+      <button class="btn ghost block" data-act="whatNow">${icon('food')} O que como agora?</button>
+      ${daily.mealsCard()}${daily.walkCard()}${NOTE}`;
   };
 
   const historyCard = () => `<section class="card"><h3>Histórico de produtos</h3>${S.products.map((p, i) => `<div class="mini"><button class="grow hist" data-act="open" data-v="${i}"><b>${esc(p.name)}</b><small>${num(p.kcal)} kcal · ${esc(p.portion)}</small></button><button class="icon-btn" aria-label="Remover do histórico" data-act="forget" data-v="${i}">${icon('trash')}</button></div>`).join('') || '<p class="muted">Os produtos que você escanear aparecem aqui.</p>'}</section>`;
@@ -83,13 +84,15 @@
     return null;
   };
   let opened = 0;
+  let current = null;
   const openRecipe = async r => {
+    current = r;
     const id = ++opened;
     sheet(`<h2>${esc(r.name)}</h2><div id="r-photo" class="r-photo" data-id="${id}"><span class="muted pulse">Buscando foto…</span></div>
       <p class="muted">${r.minutes} min · ${r.kcal} kcal · ${r.protein} g proteína · ${r.carbs} g carbo · ${r.fat} g gordura</p>
       <h3>Ingredientes</h3><ul class="steps">${r.ingredients.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>Modo de preparo</h3><ol class="steps">${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
       <a class="btn primary block" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent(`receita ${r.name}`)}">Ver essa receita na internet</a>
-      <p class="note">Ingredientes e preparo criados por IA.</p>${NOTE}`);
+      <button class="btn ghost block" data-act="shopAdd">Pôr ingredientes na lista de compras</button><p class="note">Ingredientes e preparo criados por IA.</p>${NOTE}`);
     let pic = r.pic;
     if (!pic) try { pic = await findPhoto(r); if (pic) { r.pic = pic; save(); } } catch { /* sem internet */ }
     const box = $(`#r-photo[data-id="${id}"]`);
@@ -103,7 +106,7 @@
     const p = plan();
     return p ? (r.kcal <= p.kcal - eaten().kcal ? '<span class="verdict ok">Cabe no seu dia</span>' : '<span class="verdict mid">Passa do que falta hoje</span>') : '';
   };
-  const recipesView = () => header('Receitas', 'A partir do que você escaneou') +
+  const recipesView = () => header('Receitas', 'A partir do que você escaneou') + daily.shopCard() +
     (cooking ? '<p class="muted pulse center">Criando sugestões…</p>' : recipeError ? `<p class="muted center">${recipeError}</p>` : '') +
     (S.recipes.map((r, i) => `<section class="card recipe">${fit(r)}<button class="hist" data-act="recipe" data-v="${i}"><b>${esc(r.name)}</b><small class="muted">${r.minutes} min · ver preparo</small></button>
       <div class="macros four"><div class="card"><small>kcal</small><b>${r.kcal}</b></div><div class="card"><small>Prot.</small><b>${r.protein} g</b></div><div class="card"><small>Carbo</small><b>${r.carbs} g</b></div><div class="card"><small>Gord.</small><b>${r.fat} g</b></div></div></section>`).join('') ||
@@ -129,6 +132,7 @@
       <label>Chave da API<input id="key" type="password" autocomplete="off" placeholder="${key ? '••••••••' : 'Cole aqui'}"></label>
       <button class="btn primary block" data-act="key">Salvar chave</button>${key ? '<button class="btn ghost block" data-act="unkey">Apagar chave</button>' : ''}
       <p class="note">As fotos e os dados da análise vão para o Google. No plano gratuito ele pode usá-los para melhorar os produtos dele. Não fotografe pessoas nem documentos.</p></section>`}
+    ${daily.backupCard()}
     <button class="btn ghost block" data-act="tour">${icon('sparkle')} Ver tutorial</button>`;
 
   /* ---------- IA e internet ---------- */
@@ -264,6 +268,7 @@
   const SLIDES = [
     ['food', 'Área Saúde', 'Calorias, proteína e scanner de comida.'],
     ['target', 'Seu plano', 'Com seus dados e a rotina da Academia, você vê quanto comer por dia.'],
+    ['plus', 'Anote suas refeições', 'Escreva o que comeu, use favoritos ou repita o dia anterior.'],
     ['box', 'Scaneador de produto', 'Aponte para a embalagem e veja se cabe na sua dieta.'],
     ['scan', 'Scanear prato', 'A IA estima o prato pela foto, que é enviada ao Google. Isso é apenas uma aproximação e não substitui um nutricionista.'],
   ];
@@ -278,16 +283,18 @@
   };
   const endIntro = () => { $('#intro').hidden = true; S.seen = true; save(); };
 
-  const TABS = [['plano', 'Plano', 'target'], ['scanner', 'Scanner', 'scan'], ['receitas', 'Receitas', 'food'], ['perfil', 'Perfil', 'user']];
+  const TABS = [['plano', 'Plano', 'target'], ['scanner', 'Scanner', 'scan'], ['receitas', 'Receitas', 'food'], ['historico', 'Histórico', 'chart'], ['perfil', 'Perfil', 'user']];
   let tab = 'plano', shown;
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {
     const v = $('#view');
     v.className = tab === shown ? 'still' : 'enter'; shown = tab;
-    v.innerHTML = { plano: planView, scanner: scanView, receitas: recipesView, perfil: profileView }[tab]();
+    v.innerHTML = { plano: planView, scanner: scanView, receitas: recipesView, historico: daily.historyView, perfil: profileView }[tab]();
     wheel.select(TABS.findIndex(t => t[0] === tab));
   }
+  const daily = Daily({ S, save, render, sheet, close, ask, hasAI, esc, num, iso, plan, header, toast, context, bar });
   const acts = {
+    shopAdd: () => { if (current) daily.toShop(current.ingredients); },
     go: v => { tab = v; render(); },
     close,
     shoot: v => { mode = v; const i = $('#photo'); i.value = ''; i.click(); },
@@ -316,8 +323,7 @@
     eat: () => {
       if (!result) return;
       if ($('#fix').value.trim() === '') return toast('Digite as calorias');
-      S.log[iso()] = meals().concat({ name: result.name, kcal: num($('#fix').value), protein: num(result.protein * (result.factor || 1), 500) }); result = null; save(); close(); render(); toast('Adicionado ao seu dia'); },
-    del: v => { S.log[iso()] = meals().filter((_, i) => i !== +v); save(); render(); },
+      daily.add([{ name: result.name, kcal: $('#fix').value, protein: num(result.protein * (result.factor || 1), 500) }]); result = null; close(); toast('Adicionado ao seu dia'); },
     review: async () => {
       if (!hasAI()) { tab = 'perfil'; render(); return toast('Ative a IA no Perfil'); }
       const id = ++run, p = plan(), routine = read('academia', {}).week || {};
@@ -333,6 +339,7 @@
     next: () => { if (++slide >= SLIDES.length) endIntro(); else paintIntro(); },
     skip: endIntro,
   };
+  Object.assign(acts, daily.acts);
   document.addEventListener('click', e => {
     const n = e.target.closest('#nav button');
     if (n) { tab = n.dataset.v; render(); return; }
@@ -349,7 +356,7 @@
     if (p.age && p.age < 18) toast('O cálculo é só para maiores de 18');
     else if (p.age && p.height && p.weight && !Calc.valid(p)) toast('Confira idade, altura e peso');
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && tab !== 'perfil') render(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && tab !== 'perfil' && tab !== 'historico') render(); });
   render();
   if (!S.seen) paintIntro();
 })();
