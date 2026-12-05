@@ -296,7 +296,7 @@
     };
   };
   const sessionNotice = (s, now = Date.now()) => {
-    const base = { tag: 'nox-sleep', icon: 'icons/icon-192.png', badge: 'icons/badge.png', silent: true };
+    const base = { tag: 'nox-sleep', icon: 'icons/vitahub-icon-192.png', badge: 'icons/badge.png', silent: true };
     if (s.status === 'ended') {
       return {
         title: s.auto ? 'Cronômetro desligado após 10h' : 'Cronômetro parado ☀️',
