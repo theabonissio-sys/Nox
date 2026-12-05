@@ -1,7 +1,7 @@
 // Intermediário do VitaHub (Cloudflare Worker). A chave fica no segredo GEMINI_KEY, nunca neste arquivo.
 const ORIGIN = 'https://theabonissio-sys.github.io';
-// o modelo leve vai primeiro por ser mais rápido; o outro é a reserva
-const MODELS = [['gemini-3.5-flash-lite', 'minimal'], ['gemini-3.8-flash', 'low']];
+// o modelo mais preciso vai primeiro; o leve é a reserva
+const MODELS = [['gemini-3.8-flash', 'low'], ['gemini-3.5-flash-lite', 'low']];
 const PER_MINUTE = 6; // pedidos por pessoa; contagem simples, zera quando o Worker reinicia
 const hits = new Map();
 
@@ -34,7 +34,7 @@ export default {
       try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
         body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096, thinkingConfig: { thinkingLevel } } }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(28000),
       }); } catch { status = 504; continue; }
       if (r.ok) return reply(200, await r.text());
       status = r.status;

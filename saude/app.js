@@ -76,7 +76,7 @@
     return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
   };
   const fail = status => new Error(status === 429 ? 'Limite gratuito da IA atingido. Tente mais tarde.' : !PROXY && [400, 401, 403].includes(status) ? 'A IA recusou o pedido. Confira sua chave no Perfil.' : 'A IA não respondeu. Tente de novo.');
-  const MODELS = [['gemini-3.5-flash-lite', 'minimal'], ['gemini-3.8-flash', 'low']];
+  const MODELS = [['gemini-3.8-flash', 'low'], ['gemini-3.5-flash-lite', 'low']];
   const ask = async (prompt, image) => {
     if (PROXY) {
       const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000), body: JSON.stringify({ prompt, image: image?.split(',')[1] }) });
@@ -136,10 +136,10 @@
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      const small = document.createElement('canvas'), f = Math.min(1, 768 / Math.max(c.width, c.height));
+      const small = document.createElement('canvas'), f = Math.min(1, 1024 / Math.max(c.width, c.height));
       small.width = Math.round(c.width * f); small.height = Math.round(c.height * f);
       small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
-      ok({ canvas: c, data: small.toDataURL('image/jpeg', .75) });
+      ok({ canvas: c, data: small.toDataURL('image/jpeg', .82) });
     };
     img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('Não consegui abrir essa foto.')); };
     img.src = url;
@@ -154,7 +154,7 @@
     const v = VERDICT[r.verdict];
     sheet(`${photo ? `<div class="scanner done"><img src="${photo}" alt="Foto escaneada"></div>` : ''}${v ? `<span class="verdict ${v[0]}">${v[1]}</span>` : ''}<h2>${esc(result.name)}</h2><p class="muted">${esc(r.portion)}</p>
       <div class="macros four"><div class="card"><small>kcal</small><b>${result.kcal}</b></div><div class="card"><small>Prot.</small><b>${result.protein} g</b></div><div class="card"><small>Carbo</small><b>${num(r.carbs, 1000)} g</b></div><div class="card"><small>Gord.</small><b>${num(r.fat, 500)} g</b></div></div>
-      <p>${esc(r.reason)}</p>${S.profile.diet.trim() ? '<p class="note warn">Alergia ou restrição? Confira sempre o rótulo: o app pode errar.</p>' : ''}<p class="note">${esc(r.source)}</p>${NOTE}
+      ${Array.isArray(r.items) && r.items.length ? `<ul class="items">${r.items.slice(0, 12).map(i => `<li><span>${esc(i?.food)} · ${num(i?.grams)} g</span><b>${num(i?.kcal)} kcal</b></li>`).join('')}</ul>` : ''}<p>${esc(r.reason)}</p>${S.profile.diet.trim() ? '<p class="note warn">Alergia ou restrição? Confira sempre o rótulo: o app pode errar.</p>' : ''}<p class="note">${esc(r.source)}</p>${NOTE}
       <div class="card form"><p class="muted">A IA errou? Ajuste antes de salvar.</p>
         <div class="portions">${[[.5, 'Metade'], [1, 'Normal'], [1.5, '1,5x'], [2, 'Dobro']].map(([k, n]) => `<button class="${k === 1 ? 'on' : ''}" data-act="portion" data-v="${k}">${n}</button>`).join('')}</div>
         <label>Calorias que vou salvar<input id="fix" type="number" inputmode="numeric" min="0" max="5000" value="${result.kcal}"></label></div>
@@ -190,7 +190,7 @@
         if (food) return judge(food);
       }
       if (!hasAI()) throw new Error(kind === 'product' ? 'Não achei um código de barras. Digite o número ou ative a IA no Perfil.' : 'Para analisar o prato, ative a IA no Perfil.');
-      const a = await ask(`${context()} ${kind === 'plate' ? 'Estime a porção e os nutrientes do prato de comida da foto.' : 'Identifique o produto alimentício da foto; use o rótulo se estiver legível e informe a porção.'} ${SHAPE}`, shot.data);
+      const a = await ask(`${context()} ${kind === 'plate' ? 'Analise o prato de comida da foto. Identifique cada alimento separadamente, considerando a culinária brasileira. Estime o peso de cada um usando o tamanho do prato e dos talheres como referência, considere óleo, molhos e modo de preparo, e calcule os nutrientes por item. kcal, protein, carbs e fat são a soma dos itens. Inclua também no JSON "items":[{"food":string,"grams":number,"kcal":number}].' : 'Identifique o produto alimentício da foto; use o rótulo se estiver legível e informe a porção.'} ${SHAPE}`, shot.data);
       if (!a.found) throw new Error('Não consegui identificar. Tente outra foto, com boa luz.');
       return { ...a, source: kind === 'plate' ? 'Estimativa por IA a partir da foto' : 'Estimativa por IA, sem consulta à internet' };
     }, kind === 'product');
