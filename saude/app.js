@@ -79,7 +79,7 @@
   const fail = status => new Error(status === 429 ? 'Limite gratuito da IA atingido. Tente mais tarde.' : !PROXY && [400, 401, 403].includes(status) ? 'A IA recusou o pedido. Confira sua chave no Perfil.' : 'A IA não respondeu. Tente de novo.');
   const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   const ask = async (prompt, image) => {
-    if (PROXY && !key) {
+    if (PROXY) {
       const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000), body: JSON.stringify({ prompt, image: image?.split(',')[1] }) });
       if (!r.ok) throw fail(r.status);
       return answer(r);
