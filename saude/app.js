@@ -134,8 +134,8 @@
     return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
   };
   const fail = status => new Error(status === 429 ? 'Limite gratuito da IA atingido. Tente mais tarde.' : !PROXY && [400, 401, 403].includes(status) ? 'A IA recusou o pedido. Confira sua chave no Perfil.' : 'A IA não respondeu. Tente de novo.');
-  const MODELS = [['gemini-3.8-flash', 'low'], ['gemini-3.5-flash-lite', 'low']];
-  const ask = async (prompt, image, ms = 15000) => {
+  const MODELS = [['gemini-3.5-flash-lite', 'minimal'], ['gemini-3.8-flash', 'low']];
+  const ask = async (prompt, image, ms = 40000) => {
     if (PROXY) {
       const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(ms), body: JSON.stringify({ prompt, image: image?.split(',')[1] }) });
       if (!r.ok) throw fail(r.status);
@@ -194,10 +194,10 @@
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      const small = document.createElement('canvas'), f = Math.min(1, 1024 / Math.max(c.width, c.height));
+      const small = document.createElement('canvas'), f = Math.min(1, 768 / Math.max(c.width, c.height));
       small.width = Math.round(c.width * f); small.height = Math.round(c.height * f);
       small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
-      ok({ canvas: c, data: small.toDataURL('image/jpeg', .82) });
+      ok({ canvas: c, data: small.toDataURL('image/jpeg', .75) });
     };
     img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('Não consegui abrir essa foto.')); };
     img.src = url;
@@ -236,7 +236,7 @@
       suggest(r.name);
     } catch (e) {
       if (id !== run) return;
-      sheet(`<h2>Não deu certo</h2><p class="muted">${esc(e.name === 'TimeoutError' ? 'A análise passou de 15 segundos. Tente de novo.' : e instanceof TypeError ? 'Sem conexão. Confira a internet.' : e instanceof SyntaxError ? 'A IA respondeu de um jeito estranho. Tente de novo.' : e.message)}</p>`);
+      sheet(`<h2>Não deu certo</h2><p class="muted">${esc(e.name === 'TimeoutError' ? 'A IA demorou demais. Tente de novo.' : e instanceof TypeError ? 'Sem conexão. Confira a internet.' : e instanceof SyntaxError ? 'A IA respondeu de um jeito estranho. Tente de novo.' : e.message)}</p>`);
     }
   };
   const onPhoto = async file => {
