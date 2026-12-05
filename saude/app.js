@@ -66,20 +66,24 @@
     cooking--;
     if (tab === 'receitas') render();
   };
-  // foto ilustrativa da Wikimedia Commons, com o crédito do autor
+  // foto ilustrativa: a imagem principal do artigo da Wikipédia, só se o artigo for de comida ou bebida
+  const FOOD = /\b(food|dish|drink|beverage|dessert|cake|soup|bread|salad|sauce|pasta|snack|meal|stew|pastry|sandwich|porridge|pancakes?|omelett?e|cuisine|confection|rice|meat|fruit|vegetable|cheese|noodles?|pie|pudding|smoothie|cereal|cocktail|juice|milk|chocolate|chicken|beef|pork|fish|egg|beans?|cookie|biscuit|candy|sweet)s?\b/i;
+  const plain = v => new DOMParser().parseFromString(String(v || ''), 'text/html').body.textContent.trim().slice(0, 60);
+  const wiki = async params => {
+    const q = new URLSearchParams({ action: 'query', format: 'json', origin: '*', redirects: '1', ...params });
+    const res = await fetch(`https://en.wikipedia.org/w/api.php?${q}`, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error('sem foto');
+    return Object.values((await res.json()).query?.pages || {})[0];
+  };
   const findPhoto = async r => {
-    const words = String(r.photo || '').split(/\s+/).filter(Boolean);
-    const terms = [r.photo, words.slice(-2).join(' '), words[words.length - 1], r.name, String(r.name).split(/\s+/)[0], r.from];
+    const words = String(r.photo || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = [words.join(' '), words.slice(-2).join(' '), words[words.length - 1]];
     for (const term of [...new Set(terms.filter(Boolean))]) {
-      const q = new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6', gsrlimit: '5', gsrsearch: `filetype:bitmap ${term}`, prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '500' });
-      const res = await fetch(`https://commons.wikimedia.org/w/api.php?${q}`, { signal: AbortSignal.timeout(8000) });
-      if (!res.ok) throw new Error('sem foto');
-      const info = Object.values((await res.json()).query?.pages || {}).sort((x, y) => x.index - y.index).map(p => p.imageinfo?.[0])
-        .find(i => /^https:\/\/(upload|thumb)\.wikimedia\.org\/.*\.jpe?g/i.test(i?.thumburl || ''));
-      if (info) {
-        const plain = v => new DOMParser().parseFromString(String(v || ''), 'text/html').body.textContent.trim().slice(0, 60);
-        return { src: info.thumburl, page: String(info.descriptionurl || ''), by: plain(info.extmetadata?.Artist?.value), license: plain(info.extmetadata?.LicenseShortName?.value) };
-      }
+      const page = await wiki({ titles: term[0].toUpperCase() + term.slice(1), prop: 'pageimages|description', piprop: 'thumbnail|name', pithumbsize: '500' });
+      const src = page?.thumbnail?.source || '';
+      if (!FOOD.test(page?.description || '') || !/^https:\/\/(upload|thumb)\.wikimedia\.org\/.*\.jpe?g/i.test(src)) continue;
+      const info = (await wiki({ titles: `File:${page.pageimage}`, prop: 'imageinfo', iiprop: 'url|extmetadata' }))?.imageinfo?.[0];
+      return { src, page: String(info?.descriptionurl || ''), by: plain(info?.extmetadata?.Artist?.value), license: plain(info?.extmetadata?.LicenseShortName?.value) };
     }
     return null;
   };
@@ -93,14 +97,14 @@
       <h3>Ingredientes</h3><ul class="steps">${r.ingredients.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>Modo de preparo</h3><ol class="steps">${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
       <a class="btn primary block" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent(`receita ${r.name}`)}">Ver essa receita na internet</a>
       <button class="btn ghost block" data-act="shopAdd">Pôr ingredientes na lista de compras</button><p class="note">Ingredientes e preparo criados por IA.</p>${NOTE}`);
-    let pic = r.pic;
-    if (!pic) try { pic = await findPhoto(r); if (pic) { r.pic = pic; save(); } } catch { /* sem internet */ }
+    let pic = r.food;
+    if (!pic) try { pic = await findPhoto(r); if (pic) { r.food = pic; save(); } } catch { /* sem internet */ }
     const box = $(`#r-photo[data-id="${id}"]`);
     if (!box) return;
     const none = () => { box.innerHTML = '<span class="muted">Não achei foto para essa receita.</span>'; };
     if (!pic) return none();
-    box.innerHTML = `<img src="${esc(pic.src)}" alt="Foto de exemplo"><a target="_blank" rel="noopener noreferrer" href="${esc(pic.page.startsWith('https://commons.wikimedia.org/') ? pic.page : 'https://commons.wikimedia.org')}">Foto ilustrativa · ${esc([pic.by, pic.license, 'Wikimedia Commons'].filter(Boolean).join(' · '))}</a>`;
-    box.querySelector('img').onerror = () => { delete r.pic; save(); none(); };
+    box.innerHTML = `<img src="${esc(pic.src)}" alt="Foto de exemplo"><a target="_blank" rel="noopener noreferrer" href="${esc(/^https:\/\/(commons\.wikimedia|en\.wikipedia)\.org\//.test(pic.page) ? pic.page : 'https://commons.wikimedia.org')}">Foto ilustrativa · ${esc([pic.by, pic.license, 'Wikimedia'].filter(Boolean).join(' · '))}</a>`;
+    box.querySelector('img').onerror = () => { delete r.food; save(); none(); };
   };
   const fit = r => {
     const p = plan();
