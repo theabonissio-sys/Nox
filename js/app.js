@@ -788,13 +788,17 @@
   /* ---------- primeiro acesso ---------- */
   /* Apresentação: telas que passam arrastando. A do centro fica grande; as vizinhas giram e encolhem. */
   const SLIDES = [
-    ['Bem-vindo ao VitaHub', 'Entenda o seu sono. Sem login: os registros ficam neste aparelho.',
+    ['Bem-vindo ao VitaHub', 'Um lugar para entender o seu sono e evoluir, uma noite de cada vez.',
       () => `<div class="t-moon"><i></i><i></i><i></i><span>${icon('moon')}</span></div>`],
     ['Toque em “Vou dormir”', 'O cronômetro conta a sua noite. Se preferir, anote as horas quando acordar.',
       () => `<div class="art-card t-timer"><small>Exemplo · Vou dormir</small><b>07:42:10</b><div class="bar"><i></i></div></div>`],
-    ['Evolução e conquistas', 'Veja sua média e suas noites na meta, ganhe XP e desbloqueie medalhas.',
+    ['Veja sua evolução', 'Gráficos animados mostram sua média, seus horários e as noites na meta.',
       () => `<div class="art-card t-chart"><small>Exemplo · sua semana</small><svg viewBox="0 0 240 110" aria-hidden="true"><defs><linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="240" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#818cf8"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
         <path pathLength="1" fill="none" stroke="url(#tg)" stroke-width="5" stroke-linecap="round" d="M10 85C30 85 30 60 50 60S75 75 95 75 120 35 140 35 165 55 185 55 210 20 228 20"/><g transform="translate(228 20)"><polygon points="${star(13)}" fill="#fde047"/></g></svg></div>`],
+    ['Colecione conquistas', 'Cumpra missões, ganhe XP, suba de nível e desbloqueie medalhas.',
+      () => `<div class="art-medals">${[L.MEDALS[3], L.MEDALS[0], L.MEDALS[4]].map(m => medal(m, true)).join('')}</div>`],
+    ['Só seu', 'Sem login e sem cadastro. Os registros ficam neste aparelho e só saem se você compartilhar ou exportar.',
+      () => `<div class="t-moon safe"><span>${icon('shield')}</span></div>`],
   ];
   let step = 'tour', slide = 0, setup = { name: '', age: 'a', goal: 480 };
 

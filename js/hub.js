@@ -8,8 +8,7 @@
   ICONS.food = 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4';
   // abertura: os arcos da logo chegam um a um e o V aparece no meio (uma vez por entrada no app)
   const splash = () => {
-    // só na primeira abertura de cada dia: depois disso o app abre direto
-    try { if (localStorage.getItem('vitahub-aberto') === Logic.today()) return; localStorage.setItem('vitahub-aberto', Logic.today()); } catch { /* anima assim mesmo */ }
+    try { if (sessionStorage.getItem('vitahub-aberto')) return; sessionStorage.setItem('vitahub-aberto', '1'); } catch { /* anima assim mesmo */ }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = document.createElement('div');
     el.id = 'opening';
@@ -58,21 +57,43 @@
     tile('saude/index.html', 'food', 'food', 'Saúde', eaten ? `${pt(eaten)} kcal` : '—', kcalGoal ? `Meta: ${pt(kcalGoal)} kcal` : 'Calorias e comida', kcalGoal ? eaten / kcalGoal : null),
   ].join('');
 
-  /* apresentação: uma tela só, explicando cada área */
+  /* apresentação: uma tela para cada área, deslizando ou tocando */
   const showIntro = () => {
-    const rows = [['sono', 'moon', 'Sono', 'Registre suas noites e acompanhe gráficos, missões e conquistas.'], ['water', 'drop', 'Água', 'Anote o que bebeu em um toque e bata a meta do dia.'], ['gym', 'dumbbell', 'Academia', 'Aprenda os aparelhos, monte a rotina e conte seus passos.'], ['food', 'food', 'Saúde', 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.']];
+    const slides = [
+      ['', 'sparkle', 'Bem-vindo ao VitaHub', 'Sono, água, treino e comida em um só lugar, com o seu dia à vista.'],
+      ['sono', 'moon', 'Sono', 'Toque em “Vou dormir” ou anote suas horas. Acompanhe gráficos, missões e conquistas.'],
+      ['water', 'drop', 'Água', 'Registre o que bebeu em um toque e acompanhe a meta do dia.'],
+      ['gym', 'dumbbell', 'Academia', 'Veja como usar os aparelhos, monte sua rotina, abra o treino do dia e conte seus passos.'],
+      ['food', 'food', 'Saúde', 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.'],
+    ];
     const el = document.createElement('section');
     el.id = 'intro';
     document.body.append(el);
     document.body.classList.add('locked');
-    el.innerHTML = `<div class="intro-top"><span class="brand">VITAHUB</span><button class="link" data-go="x">Pular</button></div>
-      <div class="slide left"><h1>Seu dia em um só lugar</h1><div class="areas">${rows.map(([cls, ic, t, p]) => `<div class="area ${cls}"><span class="ti">${icon(ic)}</span><div><b>${t}</b><p>${p}</p></div></div>`).join('')}</div></div>
-      <button class="btn primary block" data-go="x">ENTRAR</button>`;
-    el.addEventListener('click', e => {
-      if (!e.target.closest('[data-go]')) return;
+    let i = 0, x = null;
+    const close = () => {
       try { localStorage.setItem('vitahub-intro-2', '1'); } catch { /* sem armazenamento */ }
       el.remove(); document.body.classList.remove('locked');
+    };
+    const go = n => { if (n >= slides.length) return close(); i = Math.max(0, n); paint(); };
+    const paint = () => {
+      const [cls, ic, title, text] = slides[i];
+      el.innerHTML = `<div class="intro-top"><span class="brand">VITAHUB</span><button class="link" data-go="skip">Pular</button></div>
+        <div class="slide ${cls}"><span class="hub-ico">${icon(ic)}</span><h1>${title}</h1><p>${text}</p></div>
+        <div class="dots">${slides.map((_, n) => `<button tabindex="-1" class="${n === i ? 'on' : ''}"><i></i></button>`).join('')}</div>
+        <div class="intro-btns">${i ? `<button class="btn ghost" data-go="back" aria-label="Voltar">${icon('left')}</button>` : ''}<button class="btn primary grow" data-go="next">${i === slides.length - 1 ? 'ENTRAR' : 'CONTINUAR'}</button></div>`;
+    };
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-go]')?.dataset.go;
+      if (a === 'skip') close(); else if (a) go(a === 'next' ? i + 1 : i - 1);
     });
+    el.addEventListener('pointerdown', e => { x = e.target.closest('button') ? null : e.clientX; });
+    el.addEventListener('pointerup', e => {
+      if (x === null) return;
+      const d = e.clientX - x; x = null;
+      if (d < -60 && i < slides.length - 1) go(i + 1); else if (d > 60) go(i - 1);
+    });
+    paint();
   };
   const h = new Date().getHours();
   document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu dia</h1></div><img class="mark" src="icons/logo.svg" alt="VitaHub" width="44" height="44"></header>
