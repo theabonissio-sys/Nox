@@ -47,3 +47,33 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 #opening .g3{background:radial-gradient(90% 55% at 0 8%,rgba(235,110,50,.35),transparent 70%);animation-delay:.95s}
 @keyframes glow-in{from{opacity:0;transform:scale(1.35)}}
 @keyframes ringh{from{stroke-dashoffset:var(--len)}}
+
+/* ilustrações da apresentação */
+.hub-art{width:240px;height:240px;display:grid;place-items:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.art{width:100%;height:100%;overflow:visible;color:var(--text)}
+.art .arc{transform-origin:110px 110px;animation:artarc .9s var(--d) cubic-bezier(.2,1.3,.4,1) backwards,artspin 14s linear infinite}
+@keyframes artarc{from{opacity:0;transform:rotate(-140deg) scale(.5)}}@keyframes artspin{to{transform:rotate(360deg)}}
+.art .vee{transform-origin:110px 110px;animation:artpop .5s .9s cubic-bezier(.2,1.8,.4,1) backwards}
+@keyframes artpop{from{opacity:0;transform:scale(0)}}
+.art .moon{transform-origin:110px 110px;animation:artsway 4s ease-in-out infinite alternate}
+@keyframes artsway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.art .star{transform-box:fill-box;transform-origin:center;animation:arttw 2.2s var(--d) ease-in-out infinite}
+@keyframes arttw{0%,100%{opacity:.2;transform:scale(.5)}50%{opacity:1;transform:scale(1.2)}}
+.art .z{animation:artz 2.4s var(--d) ease-out infinite;opacity:0}
+@keyframes artz{0%{opacity:0;transform:translate(-8px,12px)}25%{opacity:1}100%{opacity:0;transform:translate(10px,-18px)}}
+.art .level{animation:artfill 3.2s ease-in-out infinite alternate}
+@keyframes artfill{from{transform:translateY(112px)}to{transform:translateY(0)}}
+.art .wave{animation:artwave 1.6s linear infinite}
+@keyframes artwave{to{transform:translateX(60px)}}
+.art .drop{animation:artdrop 3.2s ease-in infinite}
+@keyframes artdrop{0%{transform:translateY(-6px);opacity:0}10%{opacity:1}35%{transform:translateY(60px);opacity:1}40%,100%{transform:translateY(64px);opacity:0}}
+.art .forearm{transform-origin:96px 136px;animation:artcurl 2.2s ease-in-out infinite alternate}
+@keyframes artcurl{from{transform:rotate(0)}to{transform:rotate(-142deg)}}
+.art .bicep{transform-box:fill-box;transform-origin:center;animation:artflex 2.2s ease-in-out infinite alternate}
+@keyframes artflex{from{transform:scale(1)}to{transform:scale(1.35,1.2)}}
+.art .spark{animation:artspark 2.2s ease-in-out infinite alternate}
+@keyframes artspark{0%,60%{opacity:0}100%{opacity:1}}
+.art .beam{animation:artscan 2.4s ease-in-out infinite}
+@keyframes artscan{0%,100%{transform:translateY(48px)}50%{transform:translateY(190px)}}
+.art .kcal{animation:artkcal 2.4s ease-in-out infinite}
+@keyframes artkcal{0%,45%{opacity:0;transform:translateY(8px)}60%,90%{opacity:1;transform:none}100%{opacity:0}}
