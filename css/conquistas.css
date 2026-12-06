@@ -1,0 +1,28 @@
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}.sec .muted{font-size:.9rem;font-weight:500}
+.streak{gap:16px}
+.streak .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.streak .big b{font-size:5.6rem;font-weight:800;letter-spacing:-.06em;line-height:.9;color:var(--acc)}
+.streak .big small{font-size:1.05rem;font-weight:700;color:var(--muted)}
+.streak .fl{align-self:flex-start;color:#ff9442}.streak .fl .ico{width:30px;height:30px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.wk span{display:flex;flex-direction:column;align-items:center;gap:6px}
+.wk i{width:100%;aspect-ratio:1;border-radius:6px;background:var(--soft)}
+.wk .on i{background:var(--acc)}.wk .today i{outline:2px solid var(--text);outline-offset:2px}
+.wk small{font-size:.8rem;color:var(--muted);font-weight:600}
+.lvl h2{font-size:1.6rem;letter-spacing:-.03em}.xpn{font-size:1.1rem;color:var(--acc)}
+.lvl .bar,.next .bar{height:10px;border-radius:3px}.lvl .bar i{border-radius:3px}.next .bar i{background:var(--c,var(--acc));border-radius:3px}
+.medal{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;width:auto;height:auto;border-radius:0;background:none;box-shadow:none;margin:0}
+.medal::before,.medal::after{display:none}
+.medal .disc{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;border:3px dashed color-mix(in srgb,var(--text) 22%,transparent);color:color-mix(in srgb,var(--text) 40%,transparent)}
+.medal .disc b{font-size:1.9rem;font-weight:800;letter-spacing:-.04em}
+.medal.on .disc{border:0;background:var(--t);color:#14161c;box-shadow:inset 0 0 0 5px color-mix(in srgb,#000 14%,transparent)}
+.medal.big .disc{width:96px;height:96px;border:3px solid var(--t);color:var(--t)}
+.medal small{font-size:.86rem;font-weight:700;line-height:1.2;color:var(--text)}
+.medal em{font-style:normal;font-size:.8rem;color:var(--muted);font-weight:600}
+.medal:not(.on) small{color:var(--muted)}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 8px}
+.next .row{align-items:center;gap:16px}.next h3{font-size:1.2rem}
+.wsum .rows{display:flex;flex-direction:column}
+.wsum .rows div{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
+.wsum .rows small{font-size:.95rem;color:var(--muted)}.week .rows b{font-size:1.3rem;letter-spacing:-.02em}
+.medal.big small{display:none}

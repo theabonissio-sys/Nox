@@ -3,6 +3,7 @@
   'use strict';
   // convites e atalhos antigos apontavam para cá: seguem para o Sono
   if (location.hash || location.search) return location.replace('sono.html' + location.search + location.hash);
+  ICONS.flame = ICONS.flame || 'M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-6 1 2 2 2 2 2s1-4 1-7z';
   ICONS.drop = ICONS.drop || 'M12 3s-7 7.500-7 12a7 7 0 0014 0c0-4.500-7-12-7-12z';
   ICONS.dumbbell = ICONS.dumbbell || 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12';
   ICONS.food = 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4';
@@ -30,10 +31,11 @@
   const health = read('saude');
   const eaten = (health.log?.[Logic.today()] || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
   const kcalGoal = Calc.valid(health.profile) ? Calc.plan(health.profile, Calc.gym(gymData, new Date().getDay())).kcal : 0;
-  let sleep = null;
+  let sleep = null, records = [];
   try {
     await DB.open();
     const data = await DB.load();
+    records = data.records;
     const last = [...data.records].sort((a, b) => a.date.localeCompare(b.date)).pop();
     if (last) sleep = { minutes: last.minutes, goal: last.goal || data.settings?.goal || 480, date: last.date };
   } catch { /* o resumo segue sem o sono */ }
@@ -58,6 +60,17 @@
   ].join('');
 
   /* apresentação: uma tela para cada área, deslizando ou tocando */
+  const H = Hub.compute(records);
+  const risk = H.streak.now > 0 && !H.streak.today;
+  const strip = `<a class="strip ${risk ? 'risk' : ''}" href="conquistas.html"><span class="fl">${icon('flame')}</span><div class="grow"><b>${H.streak.now} ${H.streak.now === 1 ? 'dia seguido' : 'dias seguidos'}</b><small>${risk ? `Registre algo hoje para manter a sequência` : `Nível ${H.level.n} · ${H.level.title}`}</small></div><div class="lv"><span><i style="width:${H.level.pct * 100}%"></i></span><small>${H.level.xp} XP</small></div>${icon('right')}</a>`;
+  // medalha nova: avisa uma vez (na primeira vez só guarda o que já existia)
+  let toastMedal = null;
+  try {
+    const key = 'vitahub-medalhas', had = localStorage.getItem(key), seen = new Set(had ? JSON.parse(had) : []), got = H.medals.filter(m => m.done);
+    toastMedal = had ? got.find(m => !seen.has(m.id)) : null;
+    localStorage.setItem(key, JSON.stringify(got.map(m => m.id)));
+  } catch { /* sem aviso */ }
+
   /* apresentação: cada área mostra um número que conta e barras que enchem, no mesmo sistema de movimento */
   const showIntro = () => {
     const fmt = { int: v => String(Math.round(v)).padStart(2, '0'), time: v => `${Math.floor(v / 60)}h${String(Math.round(v % 60)).padStart(2, '0')}`, liters: v => (v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), plain: v => String(Math.round(v)), kcal: v => Math.round(v).toLocaleString('pt-BR') };
@@ -124,11 +137,19 @@
   const h = new Date().getHours();
   document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu dia</h1></div><img class="mark" src="icons/logo.svg" alt="VitaHub" width="44" height="44"></header>
     <section class="card today"><div class="rings">${ring('sono', recent ? `${Math.floor(sleep.minutes / 60)}h${String(sleep.minutes % 60).padStart(2, '0')}` : '—', 'Sono', recent ? sleep.minutes / sleep.goal : 0)}${ring('water', water.ok ? `${(water.total / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L` : '—', 'Água', water.ok ? water.total / water.goal : 0)}${ring('food', eaten ? pt(eaten) : '—', 'kcal', kcalGoal ? eaten / kcalGoal : 0)}</div><p class="gap">${gap}</p></section>
-    <div class="tiles">${tiles}</div><button class="link" id="tour">Ver apresentação</button>`;
+    ${strip}<div class="tiles">${tiles}</div><button class="link" id="tour">Ver apresentação</button>`;
   document.getElementById('tour').onclick = showIntro;
   let seen = false;
   try { seen = !!localStorage.getItem('vitahub-intro-2'); } catch { seen = true; }
   if (!seen) showIntro();
+  else if (toastMedal) {
+    const m = toastMedal, el = document.createElement('div');
+    el.className = 'newmedal';
+    el.innerHTML = `<div class="box" style="--t:${m.color}"><small>NOVA MEDALHA</small><span class="disc"><b>${m.target}</b></span><h2>${clean(m.name)}</h2><p>${clean(m.desc)}</p><a class="btn primary block" href="conquistas.html">Ver conquistas</a><button class="link" data-x>Fechar</button></div>`;
+    el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
+    document.body.append(el);
+    navigator.vibrate?.([40, 60, 40]);
+  }
   // no hub não há nada sendo digitado: versão nova entra na hora, sem botão
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller;

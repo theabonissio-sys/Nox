@@ -81,3 +81,14 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 @keyframes vgrow{from{transform:scaleY(0)}}
 @keyframes vfill{from{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.vrows i,.vbars i,.vcells i::after,.rail i::after{animation:none!important}}
+
+.strip{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none}
+.strip .fl{color:#ff9442;display:grid}.strip .fl .ico{width:28px;height:28px}
+.strip b{display:block;font-size:1.1rem;letter-spacing:-.02em}.strip small{color:var(--muted);font-size:.86rem}
+.strip.risk{border-color:#ff9442}.strip.risk small{color:#ffb27a}
+.strip .lv{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:64px}.strip .lv span{width:64px;height:6px;border-radius:2px;background:var(--soft);overflow:hidden}.strip .lv i{display:block;height:100%;background:var(--acc)}
+.newmedal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:24px;animation:fade .3s}
+.newmedal .box{width:100%;max-width:340px;background:var(--solid);border:1px solid var(--line);border-radius:26px;padding:28px 22px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.newmedal small{letter-spacing:.16em;font-weight:700;color:var(--t)}
+.newmedal .disc{width:110px;height:110px;border-radius:50%;background:var(--t);color:#14161c;display:grid;place-items:center;box-shadow:inset 0 0 0 6px rgba(0,0,0,.14);animation:spin .8s cubic-bezier(.2,.9,.3,1.2)}.newmedal .disc b{font-size:2.8rem;font-weight:800;letter-spacing:-.04em}
+.newmedal p{color:var(--muted)}
