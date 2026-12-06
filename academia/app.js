@@ -25,7 +25,8 @@
     const now = new Date(), d = now.getDay(), p = plan(d), date = iso(now), log = S.log[date] || {};
     const sub = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     if (!p.items.length) {
-      return header(p.name ? esc(p.name) : 'Sem treino hoje', sub) + `<section class="card"><h3>${DAYS[d]} está livre</h3><p class="muted">Dia de descanso, ou monte o treino deste dia.</p><button class="btn primary block" data-act="build" data-v="${d}">${icon('plus')} Montar treino</button></section>`;
+      return header(p.name ? esc(p.name) : 'Sem treino hoje', sub) + `<section class="card empty">${icon('dumbbell')}<h3>${DAYS[d]} está livre</h3><p>Descanse, ou monte o treino deste dia em poucos toques.</p><button class="btn primary block" data-act="build" data-v="${d}">${icon('plus')} Montar treino</button></section>
+        <section class="card"><div class="row between"><div><h3>Prefere se mexer?</h3><p class="muted">Registre uma caminhada com distância e mapa.</p></div><button class="btn ghost small" data-act="go" data-v="caminhada">${icon('walk')} Caminhar</button></div></section>`;
     }
     const done = p.items.filter(it => log[it.key]?.done).length;
     return header(esc(p.name || `Treino de ${DAYS[d].toLowerCase()}`), sub) +
@@ -91,6 +92,7 @@
     close,
     day: v => { day = +v; render(); },
     group: v => { group = v; render(); },
+    go: v => { tab = v; render(); },
     build: v => { day = +v; tab = 'rotina'; render(); },
     add: addSheet,
     pick: id => { $('#q').value = EX.find(e => e.id === id).name; suggest(); },

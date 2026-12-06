@@ -105,33 +105,31 @@ function share(){const c=document.createElement('canvas');c.width=c.height=1080;
 
 // ---- introdução e tutorial ----
 let tour=false;
-const LAST=7;
+const LAST=5;
 const chip=(i,t,n)=>`<span class="tchip" style="--i:${n}">${icon(i)}${t}</span>`;
 const SLIDES=[
 ['drop','Água no VitaHub','Acompanhe sua hidratação, um dia de cada vez.',''],
-['glass','Registre em um toque','No Início, toque no copo ou na garrafa.',chip('glass','250 ml',0)+chip('bottle','500 ml',1)+chip('edit','Edite',2)],
-['target','Cumpra missões','Missões e metas dão XP e níveis.',chip('target','Missões',0)+chip('bolt','XP',1)],
-['flame','Mantenha a sequência','Cada dia na meta conta. O Cristal recupera um dia perdido.',chip('flame','Sequência',0)+chip('gem','Cristal',1)+chip('trophy','Medalhas',2)],
-['right','Navegue','Arraste a barra de baixo para trocar de aba.','']];
-function next(){if(step===5)S.goal=Math.max(1000,Math.min(3500,Math.round(+$('#goal').value)||2000));
-if(tour&&step===4){tour=false;S.ok=true}else if(step===LAST)S.ok=true;else step++;save();render()}
+['glass','Registre em um toque','No Início, toque no copo ou na garrafa e bata a meta do dia.',chip('glass','250 ml',0)+chip('bottle','500 ml',1)+chip('edit','Edite',2)],
+['flame','Missões e sequência','Cada dia na meta soma XP, nível e sequência. O Cristal recupera um dia perdido.',chip('target','Missões',0)+chip('flame','Sequência',1)+chip('gem','Cristal',2)]];
+function next(){if(step===3)S.goal=Math.max(1000,Math.min(3500,Math.round(+$('#goal').value)||2000));
+if(tour&&step===2){tour=false;S.ok=true}else if(step===LAST)S.ok=true;else step++;save();render()}
 function back(){if(step>0){step--;render()}}
-function skip(){if(tour){tour=false;S.ok=true}else step=5;save();render()}
+function skip(){if(tour){tour=false;S.ok=true}else step=3;save();render()}
 function replayTour(){tour=true;step=0;S.ok=false;render()}
 function suggest(w){if(w>=40&&w<=200)$('#goal').value=Math.max(1500,Math.min(3500,Math.round(w*35/50)*50))}
 function renderIntro(){const el=$('#intro');let body;
-if(step<5){const [i,t,p,c]=SLIDES[step];body=`<span class="intro-ico">${icon(i)}</span><h1>${t}</h1><p>${p}</p><div class="tchips">${c}</div>`}
+if(step<3){const [i,t,p,c]=SLIDES[step];body=`<span class="intro-ico">${icon(i)}</span><h1>${t}</h1><p>${p}</p><div class="tchips">${c}</div>`}
 else body=[`<h1>Sua meta</h1><label>Peso em kg (opcional)<input type="number" oninput="suggest(+this.value)"></label><label>Meta diária em ml<input id="goal" type="number" value="${S.goal}"></label><p class="note">É só uma estimativa. Com problema nos rins ou no coração, gravidez, amamentação ou orientação médica, siga seu médico.</p>`,
 `<h1>Quer que eu te lembre?</h1>${reminderFields()}`,
-'<h1>Tudo pronto!</h1><p>Vamos registrar o primeiro gole?</p>'][step-5];
-const total=tour?5:LAST+1,end=tour?step===4:step===LAST;
-el.innerHTML=`<div class="intro-top"><span class="brand">ÁGUA</span>${tour||step<5?'<button class="link" onclick="skip()">Pular</button>':''}</div>
+'<h1>Tudo pronto!</h1><p>Vamos registrar o primeiro gole?</p>'][step-3];
+const total=tour?3:LAST+1,end=tour?step===2:step===LAST;
+el.innerHTML=`<div class="intro-top"><span class="brand">ÁGUA</span>${tour||step<3?'<button class="link" onclick="skip()">Pular</button>':''}</div>
 <div class="say" aria-live="polite">${body}</div><div class="dots">${Array.from({length:total},(_,i)=>`<button class="${i===step?'on':''}" tabindex="-1"><i></i></button>`).join('')}</div>
 <div class="intro-btns">${step?'<button class="btn ghost" aria-label="Voltar" onclick="back()">'+icon('left')+'</button>':''}<button class="btn primary grow" onclick="next()">${end?(tour?'FECHAR':'ENTRAR'):'CONTINUAR'}</button></div>`}
 function endIntro(){$('#intro').innerHTML=''}
 let ix=null;
 $('#intro').addEventListener('pointerdown',e=>ix=e.target.closest('input,select,button')?null:e.clientX);
-$('#intro').addEventListener('pointerup',e=>{if(ix===null)return;const dx=e.clientX-ix;ix=null;if(dx<-60&&step<(tour?4:5))next();else if(dx>60)back()});
+$('#intro').addEventListener('pointerup',e=>{if(ix===null)return;const dx=e.clientX-ix;ix=null;if(dx<-60&&step<(tour?2:3))next();else if(dx>60)back()});
 
 const TABS=[['0','Início','home'],['1','Missões','target'],['2','Registrar','plus'],['3','Conquistas','trophy'],['4','Perfil','user']];
 let wheel,shown;

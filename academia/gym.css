@@ -1,4 +1,3 @@
-:root,:root[data-theme="dark"]{--grad:linear-gradient(120deg,#e0562f,#f08a2b 55%,#e8a92c);--cyan:#ffb057;--cyan-t:#ffc078;--violet:#f08a2b;--lilac:#ffd3a1}
 a.brand{text-decoration:none;padding:6px 0}
 .ex{display:flex;flex-direction:column;gap:12px}.ex.done{border-color:#ffb057}
 .ex-head{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:none;border:0;padding:0;color:inherit}

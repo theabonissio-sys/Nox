@@ -3,9 +3,13 @@
   'use strict';
   // convites e atalhos antigos apontavam para cá: seguem para o Sono
   if (location.hash || location.search) return location.replace('sono.html' + location.search + location.hash);
+  ICONS.drop = ICONS.drop || 'M12 3s-7 7.500-7 12a7 7 0 0014 0c0-4.500-7-12-7-12z';
+  ICONS.dumbbell = ICONS.dumbbell || 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12';
+  ICONS.food = 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4';
   // abertura: os arcos da logo chegam um a um e o V aparece no meio (uma vez por entrada no app)
   const splash = () => {
-    try { if (sessionStorage.getItem('vitahub-aberto')) return; sessionStorage.setItem('vitahub-aberto', '1'); } catch { /* anima assim mesmo */ }
+    // só na primeira abertura de cada dia: depois disso o app abre direto
+    try { if (localStorage.getItem('vitahub-aberto') === Logic.today()) return; localStorage.setItem('vitahub-aberto', Logic.today()); } catch { /* anima assim mesmo */ }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = document.createElement('div');
     el.id = 'opening';
@@ -16,79 +20,64 @@
     setTimeout(bye, 2300);
   };
   splash();
-  const card = (href, cls, ic, name, value, note, pct) => `<a class="card module ${cls}" href="${href}"><span class="stat-ico">${icon(ic)}</span><div class="grow"><small>${name}</small><b>${value}</b><small>${note}</small>${pct === null ? '' : `<div class="bar"><i style="width:${Math.min(100, pct * 100)}%"></i></div>`}</div>${icon('right')}</a>`;
-  const water = () => {
-    let s = {};
-    try { s = JSON.parse(localStorage.getItem('aqua') || '{}'); } catch { /* sem dados */ }
-    const day = s.days?.[Logic.today()], goal = Number(day?.goal || s.goal) || 2000;
-    const total = (day?.log || []).reduce((a, l) => a + (Number(l.ml) || 0), 0);
-    ICONS.drop = ICONS.drop || 'M12 3s-7 7.500-7 12a7 7 0 0014 0c0-4.500-7-12-7-12z';
-    return card('agua/index.html', 'water', 'drop', 'Água', s.ok ? `${total} ml` : 'Começar', s.ok ? `Meta de hoje: ${goal} ml` : 'Comece a registrar', s.ok ? total / goal : null);
-  };
-  const gym = () => {
-    let s = {};
-    try { s = JSON.parse(localStorage.getItem('academia') || '{}'); } catch { /* sem dados */ }
-    const p = s.week?.[new Date().getDay()], n = p?.items?.length || 0;
-    const name = String(p?.name || (n ? 'Treino de hoje' : 'Sem treino')).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-    ICONS.dumbbell = ICONS.dumbbell || 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12';
-    return card('academia/index.html', 'gym', 'dumbbell', 'Academia', name, n ? `${n} exercícios hoje` : 'Monte sua rotina', null);
-  };
-  const health = () => {
-    ICONS.food = 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4';
-    let s = {}, gymData = {};
-    try { s = JSON.parse(localStorage.getItem('saude')) || {}; gymData = JSON.parse(localStorage.getItem('academia')) || {}; } catch { /* sem dados */ }
-    const eaten = (s.log?.[Logic.today()] || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
-    const goal = Calc.valid(s.profile) ? Calc.plan(s.profile, Calc.gym(gymData, new Date().getDay())).kcal : 0;
-    return card('saude/index.html', 'food', 'food', 'Saúde', eaten ? `${eaten} kcal` : 'Começar', goal ? `Meta de hoje: ${goal} kcal` : 'Calorias e comida', goal ? eaten / goal : null);
-  };
-  let sleep = card('sono.html', '', 'moon', 'Sono', 'Abrir', 'Registre sua noite', null);
+  const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+  const clean = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const local = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const pt = n => Math.round(n).toLocaleString('pt-BR');
+
+  const aqua = read('aqua'), day = aqua.days?.[Logic.today()];
+  const water = { goal: Number(day?.goal || aqua.goal) || 2000, total: (day?.log || []).reduce((a, l) => a + (Number(l.ml) || 0), 0), ok: !!aqua.ok };
+  const gymData = read('academia'), plan = gymData.week?.[new Date().getDay()], n = plan?.items?.length || 0;
+  const health = read('saude');
+  const eaten = (health.log?.[Logic.today()] || []).reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+  const kcalGoal = Calc.valid(health.profile) ? Calc.plan(health.profile, Calc.gym(gymData, new Date().getDay())).kcal : 0;
+  let sleep = null;
   try {
     await DB.open();
     const data = await DB.load();
     const last = [...data.records].sort((a, b) => a.date.localeCompare(b.date)).pop();
-    if (last) sleep = card('sono.html', '', 'moon', 'Sono', Logic.fmtDur(last.minutes), `Último registro: ${last.date.slice(8)}/${last.date.slice(5, 7)}`, last.minutes / (last.goal || data.settings?.goal || 480));
-  } catch { /* o cartão simples continua funcionando */ }
-  /* apresentação: explica cada setor na primeira visita */
+    if (last) sleep = { minutes: last.minutes, goal: last.goal || data.settings?.goal || 480, date: last.date };
+  } catch { /* o resumo segue sem o sono */ }
+  // só conta como "hoje" a noite de ontem ou de hoje
+  const recent = sleep && sleep.date >= local(new Date(Date.now() - 864e5));
+
+  const ring = (cls, value, label, pct) => {
+    const c = 2 * Math.PI * 26;
+    return `<div class="r ${cls}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="26"/><circle class="f" cx="32" cy="32" r="26" style="--len:${c.toFixed(1)};stroke-dasharray:${c.toFixed(1)};stroke-dashoffset:${(c * (1 - Math.max(0, Math.min(1, pct || 0)))).toFixed(1)}"/></svg><b>${value}</b><small>${label}</small></div>`;
+  };
+  const left = [];
+  if (water.ok && water.total < water.goal) left.push(water.goal - water.total >= 1000 ? `${((water.goal - water.total) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L de água` : `${pt(water.goal - water.total)} ml de água`);
+  if (kcalGoal && eaten < kcalGoal) left.push(`${pt(kcalGoal - eaten)} kcal`);
+  const gap = !recent && !water.ok && !eaten ? 'Registre uma noite, um copo d’água ou uma refeição e seu dia aparece aqui.' : left.length ? `Para fechar o dia: ${left.join(' · ')}` : 'Metas de hoje em dia. Bom trabalho!';
+
+  const tile = (href, cls, ic, name, value, note, pct) => `<a class="tile ${cls}" href="${href}"><span class="ti">${icon(ic)}</span><small>${name}</small><b class="${value === '—' ? 'none' : ''}">${value}</b><small class="note">${note}</small>${pct === null ? '' : `<div class="bar"><i style="width:${Math.min(100, pct * 100)}%"></i></div>`}</a>`;
+  const tiles = [
+    tile('sono.html', 'sono', 'moon', 'Sono', sleep ? Logic.fmtDur(sleep.minutes) : '—', sleep ? `Última noite: ${sleep.date.slice(8)}/${sleep.date.slice(5, 7)}` : 'Registrar sua noite', sleep ? sleep.minutes / sleep.goal : null),
+    tile('agua/index.html', 'water', 'drop', 'Água', water.ok ? `${pt(water.total)} ml` : '—', water.ok ? `Meta: ${pt(water.goal)} ml` : 'Registrar agora', water.ok ? water.total / water.goal : null),
+    tile('academia/index.html', 'gym', 'dumbbell', 'Academia', n ? clean(plan?.name || 'Treino de hoje') : '—', n ? `${n} exercícios hoje` : 'Montar treino', null),
+    tile('saude/index.html', 'food', 'food', 'Saúde', eaten ? `${pt(eaten)} kcal` : '—', kcalGoal ? `Meta: ${pt(kcalGoal)} kcal` : 'Calorias e comida', kcalGoal ? eaten / kcalGoal : null),
+  ].join('');
+
+  /* apresentação: uma tela só, explicando cada área */
   const showIntro = () => {
-    ICONS.food = 'M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 9h4';
-    const slides = [
-      ['', 'sparkle', 'Bem-vindo ao VitaHub', 'Seus hábitos em um só lugar.'],
-      ['', 'moon', 'Sono', 'Toque em “Vou dormir” ou anote suas horas. Acompanhe gráficos, missões e conquistas.'],
-      ['water', 'drop', 'Água', 'Registre o que bebeu em um toque e acompanhe a meta do dia.'],
-      ['gym', 'dumbbell', 'Academia', 'Veja como usar os aparelhos, monte sua rotina e abra o treino do dia.'],
-      ['food', 'food', 'Saúde', 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.'],
-    ];
+    const rows = [['sono', 'moon', 'Sono', 'Registre suas noites e acompanhe gráficos, missões e conquistas.'], ['water', 'drop', 'Água', 'Anote o que bebeu em um toque e bata a meta do dia.'], ['gym', 'dumbbell', 'Academia', 'Aprenda os aparelhos, monte a rotina e conte seus passos.'], ['food', 'food', 'Saúde', 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.']];
     const el = document.createElement('section');
     el.id = 'intro';
     document.body.append(el);
     document.body.classList.add('locked');
-    let i = 0, x = null;
-    const close = () => {
+    el.innerHTML = `<div class="intro-top"><span class="brand">VITAHUB</span><button class="link" data-go="x">Pular</button></div>
+      <div class="slide left"><h1>Seu dia em um só lugar</h1><div class="areas">${rows.map(([cls, ic, t, p]) => `<div class="area ${cls}"><span class="ti">${icon(ic)}</span><div><b>${t}</b><p>${p}</p></div></div>`).join('')}</div></div>
+      <button class="btn primary block" data-go="x">ENTRAR</button>`;
+    el.addEventListener('click', e => {
+      if (!e.target.closest('[data-go]')) return;
       try { localStorage.setItem('vitahub-intro-2', '1'); } catch { /* sem armazenamento */ }
       el.remove(); document.body.classList.remove('locked');
-    };
-    const go = n => { if (n >= slides.length) return close(); i = Math.max(0, n); paint(); };
-    const paint = () => {
-      const [cls, ic, title, text, tag] = slides[i];
-      el.innerHTML = `<div class="intro-top"><span class="brand">VITAHUB</span><button class="link" data-go="skip">Pular</button></div>
-        <div class="slide ${cls}"><span class="hub-ico">${icon(ic)}</span>${tag ? `<span class="chip">${tag}</span>` : ''}<h1>${title}</h1><p>${text}</p></div>
-        <div class="dots">${slides.map((_, n) => `<button tabindex="-1" class="${n === i ? 'on' : ''}"><i></i></button>`).join('')}</div>
-        <div class="intro-btns">${i ? `<button class="btn ghost" data-go="back" aria-label="Voltar">${icon('left')}</button>` : ''}<button class="btn primary grow" data-go="next">${i === slides.length - 1 ? 'ENTRAR' : 'CONTINUAR'}</button></div>`;
-    };
-    el.addEventListener('click', e => {
-      const a = e.target.closest('[data-go]')?.dataset.go;
-      if (a === 'skip') close(); else if (a) go(a === 'next' ? i + 1 : i - 1);
     });
-    el.addEventListener('pointerdown', e => { x = e.target.closest('button') ? null : e.clientX; });
-    el.addEventListener('pointerup', e => {
-      if (x === null) return;
-      const d = e.clientX - x; x = null;
-      if (d < -60 && i < slides.length - 1) go(i + 1); else if (d > 60) go(i - 1);
-    });
-    paint();
   };
   const h = new Date().getHours();
-  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu hub</h1></div><span class="brand">VITAHUB</span></header><div class="logo"><img src="icons/logo.svg" alt="Logo VitaHub"></div>${sleep}${water()}${gym()}${health()}<button class="link" id="tour">Ver apresentação</button>`;
+  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu dia</h1></div><img class="mark" src="icons/logo.svg" alt="VitaHub" width="44" height="44"></header>
+    <section class="card today"><div class="rings">${ring('sono', recent ? `${Math.floor(sleep.minutes / 60)}h${String(sleep.minutes % 60).padStart(2, '0')}` : '—', 'Sono', recent ? sleep.minutes / sleep.goal : 0)}${ring('water', water.ok ? `${(water.total / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L` : '—', 'Água', water.ok ? water.total / water.goal : 0)}${ring('food', eaten ? pt(eaten) : '—', 'kcal', kcalGoal ? eaten / kcalGoal : 0)}</div><p class="gap">${gap}</p></section>
+    <div class="tiles">${tiles}</div><button class="link" id="tour">Ver apresentação</button>`;
   document.getElementById('tour').onclick = showIntro;
   let seen = false;
   try { seen = !!localStorage.getItem('vitahub-intro-2'); } catch { seen = true; }

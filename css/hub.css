@@ -1,14 +1,28 @@
-.module{flex-direction:row;align-items:center;gap:16px;text-decoration:none;color:inherit;min-height:120px;transition:transform .14s;animation:rise .4s backwards}
-.module:active{transform:scale(.97)}.module .stat-ico{width:60px;height:60px;border-radius:20px}.module .stat-ico .ico{width:30px;height:30px}
-.module b{display:block;font-size:1.5rem;letter-spacing:-.03em}.module small{color:var(--muted)}
-.water .stat-ico{background:linear-gradient(135deg,#247ba0,#2fae9a)}.module .bar{margin-top:8px}.water .bar i{background:linear-gradient(90deg,#247ba0,#76dcc5)}
-.gym .stat-ico{background:linear-gradient(135deg,#e0562f,#e8a92c)}
-.logo{display:flex;justify-content:center;flex-shrink:0}.logo img{width:112px;height:112px;animation:rise .6s backwards;filter:drop-shadow(0 8px 22px rgba(110,120,255,.35))}
-#intro{touch-action:pan-y}.intro-btns{display:flex;gap:10px}
-.hub-ico{width:120px;height:120px;border-radius:40px;display:grid;place-items:center;color:#fff;background:var(--grad);animation:pop .6s cubic-bezier(.2,1.5,.4,1)}.hub-ico .ico{width:58px;height:58px}
-.water .hub-ico{background:linear-gradient(135deg,#247ba0,#2fae9a)}.gym .hub-ico{background:linear-gradient(135deg,#e0562f,#e8a92c)}.food .hub-ico{background:linear-gradient(135deg,#2f9e44,#94c11f)}
-.slide .chip{align-self:center}
-.food .stat-ico{background:linear-gradient(135deg,#2f9e44,#94c11f)}
+.top .mark{width:44px;height:44px;flex:none}
+.today{gap:16px;padding:22px 18px 18px}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.r{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;--c:#9a96ff}
+.r.sono{--c:#9a96ff}.r.water{--c:#38d6bb}.r.food{--c:#6ccd76}
+.r svg{width:92px;height:92px;transform:rotate(-90deg);margin-bottom:6px}
+.r circle{fill:none;stroke-width:6;stroke-linecap:round}.r .t{stroke:var(--soft)}.r .f{stroke:var(--c);animation:ringh .8s cubic-bezier(.2,.8,.2,1) backwards}
+.r b{position:absolute;top:34px;left:0;right:0;text-align:center;font-size:1.05rem;font-weight:700;letter-spacing:-.02em}
+.r small{color:var(--muted);font-size:.86rem;font-weight:600}
+.gap{text-align:center;color:var(--muted);font-size:.92rem;padding-top:14px;border-top:1px solid var(--line)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile,.area{--c:#9a96ff}.sono{--c:#9a96ff}.water{--c:#38d6bb}.gym{--c:#ff9442}.food{--c:#6ccd76}
+html[data-theme="light"] .tile,html[data-theme="light"] .area,html[data-theme="light"] .r{--c:#5148d8}
+html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c0520b}html[data-theme="light"] .food{--c:#2b7a36}
+.tile{display:flex;flex-direction:column;gap:2px;min-height:158px;padding:16px;border-radius:22px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .14s;animation:rise .4s backwards}
+.tile:active{transform:scale(.97)}
+.ti{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}.ti .ico{width:22px;height:22px}
+.tile .ti{margin-bottom:auto}
+.tile small{color:var(--muted);font-size:.88rem;font-weight:600}
+.tile b{font-size:1.45rem;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}.tile b.none{color:var(--muted);font-weight:500}
+.tile .note{font-weight:500}.tile .bar{margin-top:8px;height:6px}.tile .bar i{background:var(--c)}
+.areas{display:flex;flex-direction:column;gap:12px;width:100%}
+.area{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.area b{display:block;font-size:1.05rem}.area p{color:var(--muted);font-size:.92rem;margin-top:2px}
+#intro{touch-action:pan-y}
 #opening{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#070a18;color:#fff;transition:opacity .4s}
 #opening.bye{opacity:0;pointer-events:none}
 #opening svg{width:min(190px,50vw);height:auto;overflow:visible;filter:drop-shadow(0 10px 30px rgba(110,120,255,.4))}
@@ -25,3 +39,4 @@
 #opening .g2{background:radial-gradient(120% 45% at 50% 105%,rgba(46,160,190,.4),transparent 70%);animation-delay:.7s}
 #opening .g3{background:radial-gradient(90% 55% at 0 8%,rgba(235,110,50,.35),transparent 70%);animation-delay:.95s}
 @keyframes glow-in{from{opacity:0;transform:scale(1.35)}}
+@keyframes ringh{from{stroke-dashoffset:var(--len)}}

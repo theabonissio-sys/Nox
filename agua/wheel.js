@@ -9,7 +9,7 @@ const Wheel = ({ nav, items, onPick, onStep }) => {
 
   const paint = () => {
     // a aba destacada ganha mais espaço; a soma sempre cabe dentro da barra
-    const weights = focus.map(f => 1 + clamp(f, 0, 1) * .35);
+    const weights = focus.map(() => 1);
     const unit = (nav.clientWidth - 12) / weights.reduce((a, b) => a + b, 0);
     let left = 6;
     buttons.forEach((b, i) => {

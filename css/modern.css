@@ -1,0 +1,81 @@
+/* Visual atual do VitaHub: superfícies planas, uma cor de destaque por área, texto maior.
+   Vem depois de styles.css e usa só as variáveis dele; a cor de cada área vem de data-mod no <html>. */
+@font-face{font-family:"DM Sans";src:url(../fonts/dmsans.woff) format("woff");font-weight:400 800;font-style:normal;font-display:swap}
+
+:root{--a:#9a96ff;--al:#5148d8;--bgd:#0b0b15;--bgl:#f4f4fb}
+:root[data-mod="hub"]{--a:#8fb4ff;--al:#2f5fd0;--bgd:#0a0c12;--bgl:#f3f5fa}
+:root[data-mod="agua"]{--a:#38d6bb;--al:#0b8a77;--bgd:#07141a;--bgl:#eef7f8}
+:root[data-mod="gym"]{--a:#ff9442;--al:#c0520b;--bgd:#140e09;--bgl:#faf4ef}
+:root[data-mod="food"]{--a:#6ccd76;--al:#2b7a36;--bgd:#09130c;--bgl:#f1f7f1}
+
+html:root,html:root[data-theme="dark"]{
+  --acc:var(--a);--on:#0a0c10;
+  --bg:var(--bgd);--bg2:color-mix(in srgb,var(--bgd) 94%,#fff);
+  --card:color-mix(in srgb,var(--bgd) 91%,#fff);--solid:color-mix(in srgb,var(--bgd) 87%,#fff);
+  --line:rgba(255,255,255,.09);--text:#f4f5f8;--muted:#aab1c1;--soft:rgba(255,255,255,.06);--shadow:none;
+  --cyan:var(--a);--cyan-t:var(--a);--blue:var(--a);--violet:var(--a);--lilac:var(--a);
+  --grad:linear-gradient(var(--a),var(--a));
+}
+html:root[data-theme="light"]{
+  --acc:var(--al);--on:#fff;
+  --bg:var(--bgl);--bg2:var(--bgl);--card:#fff;--solid:#fff;
+  --line:rgba(15,20,40,.1);--text:#10131c;--muted:#566074;--soft:rgba(15,20,40,.05);--shadow:none;
+  --cyan:var(--al);--cyan-t:var(--al);--blue:var(--al);--violet:var(--al);--lilac:var(--al);
+  --grad:linear-gradient(var(--al),var(--al));
+}
+
+html{font-size:106.25%;background:var(--bg)}
+body{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+body::before{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 9%,transparent),transparent 300px)}
+
+/* superfícies */
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hero,.sleep,.chart-card,.install,.mission.done{background:var(--card);border-color:var(--line)}
+.panel,.party-box{background:var(--solid);box-shadow:none}
+.scrim{background:rgba(0,0,0,.6)}
+.btn.primary{background:var(--acc);color:var(--on);box-shadow:none;letter-spacing:0;font-weight:700}
+.btn{border-radius:16px;font-size:.95rem}
+.btn.small{font-size:.85rem}
+.lvl-badge,.stat-ico,.app-ico,.hub-ico,.intro-ico,.seg button.on,.quality button.on,.quality button.on small{color:var(--on)!important;box-shadow:none!important}
+.seg button.on,.quality button.on{background:var(--acc)}
+.bar i,.done .bar i,.xpbar i{background:var(--acc)}
+.dots button.on i{background:var(--acc)}
+.check{border-radius:10px}.done .check{background:var(--acc);color:var(--on)}
+#intro{background:var(--bg)}
+.t-moon span{box-shadow:none}
+.party-box{box-shadow:none}
+
+/* texto: maior, com contraste e sem degradê */
+h1{font-size:2rem;font-weight:700;letter-spacing:-.035em;line-height:1.15}
+h2{font-size:1.25rem;font-weight:700}
+h3{font-size:1.05rem;font-weight:650}
+.top p,.muted{font-size:.95rem;color:var(--muted)}
+.note{font-size:.86rem}
+.brand{background:none;-webkit-text-fill-color:currentColor;color:var(--muted);letter-spacing:.22em;font-size:.76rem;font-weight:700}
+.eyebrow{font-size:.76rem;letter-spacing:.14em;color:var(--acc)}
+.link{color:var(--acc);font-size:.92rem}
+label,legend,.goal>span{font-size:.86rem}
+.stat small,.period small,.record-row small,.mini small,.legend,.quality small,.goal small,.state{font-size:.84rem}
+.week small,.cal-head span,.medal-card p,.medal-card small,.readout{font-size:.8rem}
+.ring-in span{font-size:.9rem}
+.period b.big{background:none;-webkit-text-fill-color:currentColor;color:var(--text)}
+.chip{font-size:.8rem}
+.empty{padding:36px 20px;gap:12px}
+.empty>.ico{box-sizing:content-box;width:30px;height:30px;padding:17px;border-radius:50%;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
+.empty h3{font-size:1.15rem}.empty p{font-size:.95rem}
+input,select{background:var(--soft);border-radius:14px}
+
+/* barra de baixo: abas iguais, a atual com destaque na cor da área */
+#nav{height:68px;border-radius:24px;background:color-mix(in srgb,var(--solid) 92%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:none}
+#nav button{top:0;height:100%;justify-content:center;gap:3px;font-size:.74rem;color:color-mix(in srgb,var(--acc) calc(var(--f)*100%),var(--muted))}
+#nav .orbit{width:58px;height:32px;transform:none;color:inherit}
+#nav .orbit::before{inset:0;border-radius:16px;background:var(--acc);box-shadow:none;opacity:calc(var(--f)*.17)}
+#nav .orbit .ico{transform:none}
+#nav .halo{display:none}
+#nav .label{transform:none;font-size:.74rem}
+#nav button .label{font-weight:calc(500 + var(--f)*200)}
+
+@media (prefers-reduced-motion:reduce){body::before{display:block}}
+
+.t-moon span{background:var(--acc);color:var(--on)}
