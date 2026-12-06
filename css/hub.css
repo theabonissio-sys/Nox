@@ -20,12 +20,6 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 .tile b{font-size:1.45rem;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}.tile b.none{color:var(--muted);font-weight:500}
 .tile .note{font-weight:500}.tile .bar{margin-top:8px;height:6px}.tile .bar i{background:var(--c)}
 .intro-btns{display:flex;gap:10px}
-.hub-ico{width:132px;height:132px;border-radius:44px;display:grid;place-items:center;color:var(--on);background:var(--c,var(--acc));animation:pop .6s cubic-bezier(.2,1.5,.4,1);box-shadow:0 18px 60px color-mix(in srgb,var(--c,var(--acc)) 35%,transparent)}.hub-ico .ico{width:64px;height:64px}
-.slide{--c:#8fb4ff}.slide.sono{--c:#9a96ff}.slide.water{--c:#38d6bb}.slide.gym{--c:#ff9442}.slide.food{--c:#6ccd76}
-#intro:has(.slide.sono){--acc:#9a96ff;background:radial-gradient(80% 45% at 50% 28%,rgba(154,150,255,.2),transparent 70%),var(--bg)}
-#intro:has(.slide.water){--acc:#38d6bb;background:radial-gradient(80% 45% at 50% 28%,rgba(56,214,187,.2),transparent 70%),var(--bg)}
-#intro:has(.slide.gym){--acc:#ff9442;background:radial-gradient(80% 45% at 50% 28%,rgba(255,148,66,.2),transparent 70%),var(--bg)}
-#intro:has(.slide.food){--acc:#6ccd76;background:radial-gradient(80% 45% at 50% 28%,rgba(108,205,118,.2),transparent 70%),var(--bg)}
 .areas{display:flex;flex-direction:column;gap:12px;width:100%}
 .area{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .area b{display:block;font-size:1.05rem}.area p{color:var(--muted);font-size:.92rem;margin-top:2px}
@@ -48,32 +42,42 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 @keyframes glow-in{from{opacity:0;transform:scale(1.35)}}
 @keyframes ringh{from{stroke-dashoffset:var(--len)}}
 
-/* ilustrações da apresentação */
-.hub-art{width:240px;height:240px;display:grid;place-items:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
-.art{width:100%;height:100%;overflow:visible;color:var(--text)}
-.art .arc{transform-origin:110px 110px;animation:artarc .9s var(--d) cubic-bezier(.2,1.3,.4,1) backwards,artspin 14s linear infinite}
-@keyframes artarc{from{opacity:0;transform:rotate(-140deg) scale(.5)}}@keyframes artspin{to{transform:rotate(360deg)}}
-.art .vee{transform-origin:110px 110px;animation:artpop .5s .9s cubic-bezier(.2,1.8,.4,1) backwards}
-@keyframes artpop{from{opacity:0;transform:scale(0)}}
-.art .moon{transform-origin:110px 110px;animation:artsway 4s ease-in-out infinite alternate}
-@keyframes artsway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
-.art .star{transform-box:fill-box;transform-origin:center;animation:arttw 2.2s var(--d) ease-in-out infinite}
-@keyframes arttw{0%,100%{opacity:.2;transform:scale(.5)}50%{opacity:1;transform:scale(1.2)}}
-.art .z{animation:artz 2.4s var(--d) ease-out infinite;opacity:0}
-@keyframes artz{0%{opacity:0;transform:translate(-8px,12px)}25%{opacity:1}100%{opacity:0;transform:translate(10px,-18px)}}
-.art .level{animation:artfill 3.2s ease-in-out infinite alternate}
-@keyframes artfill{from{transform:translateY(112px)}to{transform:translateY(0)}}
-.art .wave{animation:artwave 1.6s linear infinite}
-@keyframes artwave{to{transform:translateX(60px)}}
-.art .drop{animation:artdrop 3.2s ease-in infinite}
-@keyframes artdrop{0%{transform:translateY(-6px);opacity:0}10%{opacity:1}35%{transform:translateY(60px);opacity:1}40%,100%{transform:translateY(64px);opacity:0}}
-.art .forearm{transform-origin:96px 136px;animation:artcurl 2.2s ease-in-out infinite alternate}
-@keyframes artcurl{from{transform:rotate(0)}to{transform:rotate(-142deg)}}
-.art .bicep{transform-box:fill-box;transform-origin:center;animation:artflex 2.2s ease-in-out infinite alternate}
-@keyframes artflex{from{transform:scale(1)}to{transform:scale(1.35,1.2)}}
-.art .spark{animation:artspark 2.2s ease-in-out infinite alternate}
-@keyframes artspark{0%,60%{opacity:0}100%{opacity:1}}
-.art .beam{animation:artscan 2.4s ease-in-out infinite}
-@keyframes artscan{0%,100%{transform:translateY(48px)}50%{transform:translateY(190px)}}
-.art .kcal{animation:artkcal 2.4s ease-in-out infinite}
-@keyframes artkcal{0%,45%{opacity:0;transform:translateY(8px)}60%,90%{opacity:1;transform:none}100%{opacity:0}}
+
+/* apresentação: um sistema só (número que conta, barras que enchem, trilho de progresso) */
+#intro.vh{--bgc:#0d1220;--ac:#8fb4ff;--ink:#f4f5f8;background:var(--bgc);color:var(--ink);gap:0;padding:calc(16px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));transition:background .5s;justify-content:flex-start}
+#intro.vh[data-k=sono]{--bgc:#15123a;--ac:#aaa6ff}#intro.vh[data-k=water]{--bgc:#06302d;--ac:#3fe0c4}#intro.vh[data-k=gym]{--bgc:#381806;--ac:#ff9a4a}#intro.vh[data-k=food]{--bgc:#0b2c12;--ac:#7ee08a}
+#intro.vh .brand,#intro.vh .idx{color:color-mix(in srgb,var(--ink) 65%,transparent)}
+#intro.vh .link{color:var(--ac)}
+.vtop{display:flex;align-items:center;gap:14px;min-height:40px}.vtop .idx{margin-left:auto;font-size:.8rem;font-weight:600;letter-spacing:.1em}
+.vnum{margin-top:7vh;display:flex;flex-direction:column;text-align:left}
+.vnum b{font-size:clamp(4.6rem,22vw,6.4rem);font-weight:800;letter-spacing:-.06em;line-height:.95;color:var(--ac);font-variant-numeric:tabular-nums}
+.vnum small{margin-top:6px;font-size:.82rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--ink) 70%,transparent)}
+.vrows,.vbars,.vcells{margin-top:7vh;min-height:200px}
+.vrows{display:flex;flex-direction:column;gap:14px}
+.vrows div{display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:12px;animation:vin .5s calc(var(--i)*.12s + .2s) backwards}
+.vrows small{font-size:.85rem;font-weight:600;color:color-mix(in srgb,var(--ink) 70%,transparent)}
+.vrows span{height:10px;background:color-mix(in srgb,var(--ink) 14%,transparent);border-radius:2px;overflow:hidden}
+.vrows i{display:block;height:100%;background:var(--ac);border-radius:2px;transform-origin:left;animation:vfill 1s calc(var(--i)*.12s + .4s) cubic-bezier(.2,.8,.2,1) backwards;width:calc(var(--p)*100%)}
+.vrows b{font-size:.9rem;font-weight:700;min-width:70px;text-align:right}
+.vbars{position:relative;display:flex;align-items:flex-end;gap:10px;height:210px}
+.vbars span{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;align-items:stretch}
+.vbars i{display:block;height:calc(var(--h)*.82);background:var(--ac);border-radius:2px;transform-origin:bottom;animation:vgrow .8s calc(var(--i)*.07s + .3s) cubic-bezier(.2,.8,.2,1) backwards}
+.vbars small{text-align:center;font-size:.78rem;font-weight:600;color:color-mix(in srgb,var(--ink) 65%,transparent)}
+.vbars u{position:absolute;left:0;right:0;border-top:2px dashed color-mix(in srgb,var(--ink) 55%,transparent);animation:vin .5s 1s backwards}
+.vcells{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end;height:210px}
+.vcells i{height:100%;border-radius:2px;background:color-mix(in srgb,var(--ink) 14%,transparent);position:relative;overflow:hidden}
+.vcells i.on::after{content:"";position:absolute;inset:0;background:var(--ac);transform-origin:bottom;animation:vgrow .7s calc(var(--i)*.12s + .3s) cubic-bezier(.2,.8,.2,1) backwards}
+.vtext{margin-top:auto;padding-top:24px;text-align:left;animation:vin .5s .1s backwards}
+.vtext h1{font-size:2.3rem;letter-spacing:-.04em;font-weight:800}
+.vtext p{margin-top:8px;color:color-mix(in srgb,var(--ink) 75%,transparent);font-size:1rem;max-width:34ch}
+.rail{display:flex;gap:6px;margin:22px 0 16px}
+.rail i{flex:1;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative;overflow:hidden}
+.rail i.full::after,.rail i.now::after{content:"";position:absolute;inset:0;background:var(--ac)}
+.rail i.now::after{transform-origin:left;animation:vfill 1.4s linear backwards}
+#intro.vh .btn.primary{background:var(--ac);color:#0a0c10;border-radius:12px}
+#intro.vh .btn.ghost{background:color-mix(in srgb,var(--ink) 10%,transparent);border:0;color:var(--ink);border-radius:12px}
+#intro.vh>*{max-width:none;width:100%}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}}
+@keyframes vgrow{from{transform:scaleY(0)}}
+@keyframes vfill{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.vrows i,.vbars i,.vcells i::after,.rail i::after{animation:none!important}}

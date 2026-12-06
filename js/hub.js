@@ -58,38 +58,56 @@
   ].join('');
 
   /* apresentação: uma tela para cada área, deslizando ou tocando */
-  // ilustrações animadas da apresentação (recomeçam a cada tela)
-  const ART = {
-    '': () => `<svg class="art" viewBox="0 0 220 220" aria-hidden="true">${[['#9a96ff', -71, 0], ['#38d6bb', 49, 1], ['#ff9442', 169, 2]].map(([c, r, i]) => `<g class="arc" style="--d:${i * .25}s"><circle cx="110" cy="110" r="76" fill="none" stroke="${c}" stroke-width="18" stroke-linecap="round" pathLength="360" stroke-dasharray="82 278" transform="rotate(${r} 110 110)"/></g>`).join('')}<path class="vee" d="M78 84L110 142L142 84" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    sono: () => `<svg class="art" viewBox="0 0 220 220" aria-hidden="true"><g class="moon"><path d="M148 38A74 74 0 1 0 186 142A60 60 0 0 1 148 38Z" fill="var(--c)"/></g>${[[46, 56], [186, 70], [32, 132], [180, 186], [90, 28]].map(([x, y], i) => `<path class="star" style="--d:${i * .45}s" d="M${x} ${y - 7}L${x + 2} ${y - 2}L${x + 7} ${y}L${x + 2} ${y + 2}L${x} ${y + 7}L${x - 2} ${y + 2}L${x - 7} ${y}L${x - 2} ${y - 2}Z" fill="var(--text)"/>`).join('')}<g fill="var(--c)" font-weight="800"><text class="z" style="--d:0s" x="128" y="150" font-size="26">z</text><text class="z" style="--d:.8s" x="146" y="128" font-size="34">z</text><text class="z" style="--d:1.6s" x="168" y="100" font-size="44">Z</text></g></svg>`,
-    water: () => `<svg class="art" viewBox="0 0 220 220" aria-hidden="true"><defs><clipPath id="hub-glass"><path d="M64 62H156L146 188Q145 196 136 196H84Q75 196 74 188Z"/></clipPath></defs><g clip-path="url(#hub-glass)"><g class="level"><rect x="20" y="86" width="180" height="140" fill="var(--c)" opacity=".9"/><path class="wave" d="M-40 86q15 -10 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V96H-40Z" fill="var(--c)"/></g></g><path d="M64 62H156L146 188Q145 196 136 196H84Q75 196 74 188Z" fill="none" stroke="var(--text)" stroke-opacity=".85" stroke-width="5" stroke-linejoin="round"/><path class="drop" d="M110 4C110 4 96 22 96 34a14 14 0 0 0 28 0C124 22 110 4 110 4Z" fill="var(--c)"/></svg>`,
-    gym: () => `<svg class="art" viewBox="0 0 220 220" aria-hidden="true"><ellipse cx="96" cy="206" rx="62" ry="7" fill="var(--text)" opacity=".1"/><g stroke-linecap="round" stroke-linejoin="round"><path d="M96 56L96 136" stroke="var(--c)" stroke-width="30" fill="none"/><ellipse class="bicep" cx="108" cy="98" rx="15" ry="20" fill="var(--c)"/><g class="forearm"><path d="M96 136L96 200" stroke="var(--c)" stroke-width="24" fill="none"/><g fill="var(--text)"><rect x="66" y="196" width="60" height="9" rx="4"/><rect x="58" y="180" width="12" height="42" rx="5"/><rect x="122" y="180" width="12" height="42" rx="5"/></g></g></g><circle cx="96" cy="136" r="15" fill="var(--c)"/><circle cx="96" cy="58" r="22" fill="var(--c)"/><g class="spark" fill="none" stroke="var(--text)" stroke-width="4" stroke-linecap="round"><path d="M158 56l12 -12M170 78l16 -4M148 38l2 -14"/></g></svg>`,
-    food: () => `<svg class="art" viewBox="0 0 220 220" aria-hidden="true"><ellipse cx="110" cy="120" rx="82" ry="82" fill="var(--text)" opacity=".1"/><circle cx="110" cy="120" r="64" fill="none" stroke="var(--text)" stroke-opacity=".7" stroke-width="5"/><circle cx="86" cy="104" r="22" fill="#6ccd76"/><circle cx="128" cy="96" r="18" fill="#ff9442"/><circle cx="118" cy="140" r="24" fill="#ff6b6b"/><circle cx="82" cy="142" r="14" fill="#ffd166"/><g fill="none" stroke="var(--c)" stroke-width="7" stroke-linecap="round"><path d="M22 46V24H44M198 46V24H176M22 194V216H44M198 194V216H176"/></g><rect class="beam" x="26" y="0" width="168" height="5" rx="3" fill="var(--c)"/><g class="kcal"><rect x="62" y="2" width="96" height="34" rx="17" fill="var(--c)"/><text x="110" y="25" text-anchor="middle" font-size="17" font-weight="800" fill="var(--on)">≈ 520 kcal</text></g></svg>`,
-  };
+  /* apresentação: cada área mostra um número que conta e barras que enchem, no mesmo sistema de movimento */
   const showIntro = () => {
+    const fmt = { int: v => String(Math.round(v)).padStart(2, '0'), time: v => `${Math.floor(v / 60)}h${String(Math.round(v % 60)).padStart(2, '0')}`, liters: v => (v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), plain: v => String(Math.round(v)), kcal: v => Math.round(v).toLocaleString('pt-BR') };
     const slides = [
-      ['', 'sparkle', 'Bem-vindo ao VitaHub', 'Sono, água, treino e comida em um só lugar, com o seu dia à vista.'],
-      ['sono', 'moon', 'Sono', 'Toque em “Vou dormir” ou anote suas horas. Acompanhe gráficos, missões e conquistas.'],
-      ['water', 'drop', 'Água', 'Registre o que bebeu em um toque e acompanhe a meta do dia.'],
-      ['gym', 'dumbbell', 'Academia', 'Veja como usar os aparelhos, monte sua rotina, abra o treino do dia e conte seus passos.'],
-      ['food', 'food', 'Saúde', 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.'],
+      { k: 'hub', n: '01', title: 'Seu dia em um só lugar', text: 'Sono, água, treino e comida juntos, com tudo o que importa à vista.', to: 4, f: 'int', unit: 'áreas',
+        rows: [['Sono', '7h42', .92], ['Água', '1,8 L', .75], ['Treino', '3 séries', .6], ['Comida', '2.320 kcal', .8]] },
+      { k: 'sono', n: '02', title: 'Sono', text: 'Toque em “Vou dormir” ou anote suas horas. Veja gráficos, missões e conquistas.', to: 462, f: 'time', unit: 'por noite',
+        bars: [.78, .9, .62, 1, .84, .94, .88], goal: .85, cap: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] },
+      { k: 'water', n: '03', title: 'Água', text: 'Registre o que bebeu em um toque e acompanhe a meta do dia.', to: 1800, f: 'liters', unit: 'litros hoje', cells: 8, filled: 7 },
+      { k: 'gym', n: '04', title: 'Academia', text: 'Aprenda os aparelhos, monte a rotina, abra o treino do dia e conte seus passos.', to: 12, f: 'plain', unit: 'repetições',
+        rows: [['Série 1', '12 × 40 kg', 1], ['Série 2', '12 × 40 kg', 1], ['Série 3', '10 × 40 kg', .83], ['Série 4', '—', 0]] },
+      { k: 'food', n: '05', title: 'Saúde', text: 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.', to: 2320, f: 'kcal', unit: 'kcal por dia',
+        rows: [['Proteína', '122 g', .62], ['Carbo', '321 g', .8], ['Gordura', '61 g', .45]] },
     ];
     const el = document.createElement('section');
     el.id = 'intro';
+    el.className = 'vh';
     document.body.append(el);
     document.body.classList.add('locked');
-    let i = 0, x = null;
+    let i = 0, x = null, raf = 0;
     const close = () => {
+      cancelAnimationFrame(raf);
       try { localStorage.setItem('vitahub-intro-2', '1'); } catch { /* sem armazenamento */ }
       el.remove(); document.body.classList.remove('locked');
     };
     const go = n => { if (n >= slides.length) return close(); i = Math.max(0, n); paint(); };
+    const visual = d => {
+      if (d.bars) return `<div class="vbars">${d.bars.map((v, n) => `<span style="--h:${v * 100}%;--i:${n}"><i></i><small>${d.cap[n]}</small></span>`).join('')}<u style="bottom:calc(${d.goal * 100}% * .82 + 22px)"></u></div>`;
+      if (d.cells) return `<div class="vcells">${Array.from({ length: d.cells }, (_, n) => `<i class="${n < d.filled ? 'on' : ''}" style="--i:${n}"></i>`).join('')}</div>`;
+      return `<div class="vrows">${d.rows.map(([l, v, p], n) => `<div style="--i:${n}"><small>${l}</small><span><i style="--p:${p}"></i></span><b>${v}</b></div>`).join('')}</div>`;
+    };
     const paint = () => {
-      const [cls, ic, title, text] = slides[i];
-      el.innerHTML = `<div class="intro-top"><span class="brand">VITAHUB</span><button class="link" data-go="skip">Pular</button></div>
-        <div class="slide ${cls}"><div class="hub-art">${ART[cls]()}</div><h1>${title}</h1><p>${text}</p></div>
-        <div class="dots">${slides.map((_, n) => `<button tabindex="-1" class="${n === i ? 'on' : ''}"><i></i></button>`).join('')}</div>
+      const d = slides[i];
+      el.dataset.k = d.k;
+      el.innerHTML = `<div class="vtop"><span class="brand">VITAHUB</span><span class="idx">${d.n} / 05</span><button class="link" data-go="skip">Pular</button></div>
+        <div class="vnum"><b data-to="${d.to}">${fmt[d.f](0)}</b><small>${d.unit}</small></div>
+        ${visual(d)}
+        <div class="vtext"><h1>${d.title}</h1><p>${d.text}</p></div>
+        <div class="rail">${slides.map((_, n) => `<i class="${n < i ? 'full' : n === i ? 'now' : ''}"></i>`).join('')}</div>
         <div class="intro-btns">${i ? `<button class="btn ghost" data-go="back" aria-label="Voltar">${icon('left')}</button>` : ''}<button class="btn primary grow" data-go="next">${i === slides.length - 1 ? 'ENTRAR' : 'CONTINUAR'}</button></div>`;
+      // o número sobe com a mesma curva em todas as telas
+      cancelAnimationFrame(raf);
+      const out = el.querySelector('.vnum b'), end = d.to, t0 = performance.now();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { out.textContent = fmt[d.f](end); return; }
+      const tick = now => {
+        const t = Math.min(1, (now - t0 - 150) / 1300), e = 1 - Math.pow(1 - Math.max(0, t), 3);
+        out.textContent = fmt[d.f](end * e);
+        if (t < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
     };
     el.addEventListener('click', e => {
       const a = e.target.closest('[data-go]')?.dataset.go;
