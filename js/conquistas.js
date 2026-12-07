@@ -17,7 +17,7 @@
   const risk = H.streak.now > 0 && !H.streak.today;
   const lv = H.level, nx = H.next;
   v.innerHTML = `<header class="top"><div><p>Seu progresso</p><h1>Conquistas</h1></div><a class="brand" href="index.html">‹ VITAHUB</a></header>
-    <section class="card streak"><div class="big"><span class="fl">${icon('flame')}</span><b>${H.streak.now}</b><small>${H.streak.now === 1 ? 'dia seguido' : 'dias seguidos'}</small></div>
+    <section class="card streak"><div class="big"><span class="fl">${Hub.flame(H.streak.now > 0)}</span><b>${H.streak.now}</b><small>${H.streak.now === 1 ? 'dia seguido' : 'dias seguidos'}</small></div>
       <div class="wk">${H.week.map(d => `<span class="${d.sono || d.agua || d.treino || d.comida ? 'on' : ''} ${d.date === Hub.back(0) ? 'today' : ''}"><i></i><small>${L[new Date(`${d.date}T12:00:00`).getDay()]}</small></span>`).join('')}</div>
       <p class="note">${risk ? `Registre qualquer coisa hoje para manter sua sequência de ${H.streak.now} dias.` : H.streak.now ? 'Sequência em dia. Volte amanhã.' : 'Registre algo hoje para começar uma sequência.'} Melhor sequência: ${H.streak.best}.</p></section>
     <section class="card lvl"><div class="row between"><div><small class="muted">Nível ${lv.n}</small><h2>${lv.title}</h2></div><b class="xpn">${lv.xp} XP</b></div><div class="bar"><i style="width:${lv.pct * 100}%"></i></div><p class="note">Faltam ${lv.to - lv.xp} XP para o nível ${lv.n + 1}. Registrar rende 5 XP por área; bater a meta rende mais 20; usar as 4 áreas no mesmo dia, mais 20.</p></section>

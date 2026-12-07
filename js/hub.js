@@ -62,7 +62,7 @@
   /* apresentação: uma tela para cada área, deslizando ou tocando */
   const H = Hub.compute(records);
   const risk = H.streak.now > 0 && !H.streak.today;
-  const strip = `<a class="strip ${risk ? 'risk' : ''}" href="conquistas.html"><span class="fl">${icon('flame')}</span><div class="grow"><b>${H.streak.now} ${H.streak.now === 1 ? 'dia seguido' : 'dias seguidos'}</b><small>${risk ? `Registre algo hoje para manter a sequência` : `Nível ${H.level.n} · ${H.level.title}`}</small></div><div class="lv"><span><i style="width:${H.level.pct * 100}%"></i></span><small>${H.level.xp} XP</small></div>${icon('right')}</a>`;
+  const strip = `<a class="strip ${risk ? 'risk' : ''}" href="conquistas.html"><span class="fl">${Hub.flame(H.streak.now > 0)}</span><div class="grow"><b>${H.streak.now} ${H.streak.now === 1 ? 'dia seguido' : 'dias seguidos'}</b><small>${risk ? `Registre algo hoje para manter a sequência` : `Nível ${H.level.n} · ${H.level.title}`}</small></div><div class="lv"><span><i style="width:${H.level.pct * 100}%"></i></span><small>${H.level.xp} XP</small></div>${icon('right')}</a>`;
   // medalha nova: avisa uma vez (na primeira vez só guarda o que já existia)
   let toastMedal = null;
   try {

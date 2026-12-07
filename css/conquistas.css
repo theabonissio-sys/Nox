@@ -3,7 +3,7 @@
 .streak .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .streak .big b{font-size:5.6rem;font-weight:800;letter-spacing:-.06em;line-height:.9;color:var(--acc)}
 .streak .big small{font-size:1.05rem;font-weight:700;color:var(--muted)}
-.streak .fl{align-self:flex-start;color:#ff9442}.streak .fl .ico{width:30px;height:30px}
+.streak .fl{align-self:flex-start}.streak .fire{--w:58px}
 .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
 .wk span{display:flex;flex-direction:column;align-items:center;gap:6px}
 .wk i{width:100%;aspect-ratio:1;border-radius:6px;background:var(--soft)}
