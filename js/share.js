@@ -55,13 +55,17 @@ const Share = (() => {
       ctx.lineTo(cx + S * (b - .5) - S * .55, cy + S * .6); ctx.lineTo(cx + S * (a - .5) - S * .55, cy + S * .6); ctx.closePath(); ctx.fill();
     });
     ctx.restore();
-    ctx.fillStyle = '#0a0c10';
-    for (let i = 0; i < tier; i++) { ctx.beginPath(); ctx.arc(cx + (i - (tier - 1) / 2) * 38, cy + S * .36, 11, 0, 7); ctx.fill(); }
     const star = (x, y, r) => {
       ctx.beginPath();
       [[0, -1], [.24, -.24], [1, 0], [.24, .24], [0, 1], [-.24, .24], [-1, 0], [-.24, -.24]].forEach(([dx, dy], i) => ctx[i ? 'lineTo' : 'moveTo'](x + dx * r, y + dy * r));
       ctx.closePath(); ctx.fillStyle = col; ctx.fill();
     };
+    const pip = (x, y, r) => {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * .45 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * k, y + Math.sin(a) * k); }
+      ctx.closePath(); ctx.fillStyle = '#0a0c10'; ctx.fill();
+    };
+    for (let i = 0; i < tier; i++) pip(cx + (i - (tier - 1) / 2) * 50, cy + S * .35, 22);
     if (tier >= 3) star(cx + S * .4, cy - S * .4, 48);
     if (tier >= 4) star(cx - S * .4, cy + S * .3, 28);
     ctx.save(); ctx.translate(cx - 108, cy - 128); ctx.scale(9, 9);
