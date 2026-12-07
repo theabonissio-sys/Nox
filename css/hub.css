@@ -95,13 +95,13 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 
 /* fogo da sequência */
 .fire{--w:30px;position:relative;display:inline-block;width:var(--w);height:calc(var(--w)*1.33);flex:none}
-.fire svg{width:100%;height:100%;overflow:visible;transform-origin:50% 95%;animation:fire-sway 1.7s ease-in-out infinite;filter:drop-shadow(0 0 calc(var(--w)*.28) rgba(255,140,40,.55))}
-.fire .f1{fill:#ff7a1a;transform-origin:50% 95%;animation:fire-flick .9s ease-in-out infinite alternate}
-.fire .f2{fill:#ffd23f;transform-origin:50% 95%;animation:fire-flick .65s .1s ease-in-out infinite alternate}
+.fire svg{width:100%;height:100%;overflow:visible;transform-origin:50% 95%;animation:fire-sway .9s ease-in-out infinite;filter:drop-shadow(0 0 calc(var(--w)*.28) rgba(255,140,40,.55))}
+.fire .f1{fill:#ff7a1a;transform-origin:50% 95%;animation:fire-flick .45s ease-in-out infinite alternate}
+.fire .f2{fill:#ffd23f;transform-origin:50% 95%;animation:fire-flick .33s .05s ease-in-out infinite alternate}
 .fire.off svg{animation:none;filter:none}.fire.off .f1{fill:var(--soft);animation:none}.fire.off .f2{fill:var(--line);animation:none}
-.fire .sp{position:absolute;left:calc(var(--x)*var(--w)/44);top:20%;width:calc(var(--w)*.13);height:calc(var(--w)*.13);min-width:4px;min-height:4px;border-radius:50%;background:#ffc23f;opacity:0;box-shadow:0 0 6px #ff9a2a;animation:fire-spark 2.4s var(--t) ease-out infinite}
+.fire .sp{position:absolute;left:calc(var(--x)*var(--w)/44);top:18%;margin-left:calc(var(--w)*-.065);width:calc(var(--w)*.13);height:calc(var(--w)*.13);min-width:4px;min-height:4px;border-radius:50%;background:#ffc23f;opacity:0;box-shadow:0 0 6px #ff9a2a;animation:fire-spark 1.3s var(--t) ease-out infinite}
 .fire .sp:nth-of-type(3n+2){background:#ff7a1a}
 @keyframes fire-sway{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.06)}}
 @keyframes fire-flick{from{transform:scale(1,1) skewX(-2deg)}to{transform:scale(.93,1.1) skewX(3deg)}}
-@keyframes fire-spark{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}100%{opacity:0;transform:translate(calc((var(--k) - 1)*calc(var(--w)*.5) + var(--s)*calc(var(--w)*.2)),calc(var(--w)*-1.1)) scale(.2)}}
+@keyframes fire-spark{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}100%{opacity:0;transform:translate(calc((var(--k) - 1)*var(--w)*.14 + var(--s)*var(--w)*.1),calc(var(--w)*-1.05)) scale(.2)}}
 @media (prefers-reduced-motion:reduce){.fire svg,.fire .f1,.fire .f2,.fire .sp{animation:none!important}.fire .sp{display:none}}
