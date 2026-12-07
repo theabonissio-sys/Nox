@@ -18,7 +18,7 @@
 .medal .disc::before{content:"";position:absolute;inset:5px;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:var(--card)}
 .medal .disc b{position:relative;font-size:1.7rem;font-weight:800;letter-spacing:-.04em}
 .medal.on .disc{background:var(--t);color:#0a0c10}
-.medal.on .disc::before{background:color-mix(in srgb,var(--t) 84%,#fff)}
+.medal.on .disc::before{background:linear-gradient(150deg,color-mix(in srgb,var(--t) 70%,#fff) 50%,color-mix(in srgb,var(--t) 90%,#fff) 50%)}
 .medal.big .disc{width:96px;height:96px}
 .medal small{font-size:.86rem;font-weight:700;line-height:1.2;color:var(--text)}
 .medal em{font-style:normal;font-size:.8rem;color:var(--muted);font-weight:600}

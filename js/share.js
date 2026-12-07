@@ -15,42 +15,51 @@ const Share = (() => {
     return y;
   };
 
-  const glow = (ctx, x, y, r, color) => {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const HEX = [[50, 0], [93, 25], [93, 75], [50, 100], [7, 75], [7, 25]];
+  const hex = (ctx, cx, cy, size) => {
+    ctx.beginPath();
+    HEX.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](cx + (x - 50) / 100 * size, cy + (y - 50) / 100 * size));
+    ctx.closePath();
+  };
+  const mix = (hexColor, p) => {
+    const n = parseInt(hexColor.slice(1, 7), 16);
+    return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * p)).join(',')})`;
   };
 
-  /* Minimalista: preto, um clarão de cor, um anel fino e muito respiro. */
+  /* Chapado: fundo liso, medalha hexagonal em duas faces, sem brilho nem degradê de cor. */
   const render = ({ kicker, title, desc, date, iconName, colors }) => {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    glow(ctx, W / 2, 470, 620, colors[1] + '59');
-    glow(ctx, W * .95, H, 760, colors[0] + '33');
+    const col = colors[0], cx = W / 2, cy = 500, S = 440;
+    ctx.fillStyle = '#0b0e17'; ctx.fillRect(0, 0, W, H);
+    ctx.lineWidth = 4;
+    [[1.3, .18], [1.56, .09]].forEach(([k, al]) => {
+      ctx.globalAlpha = al; ctx.strokeStyle = col; hex(ctx, cx, cy, S * k); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#fff'; ctx.font = `600 30px ${FONT}`;
-    ctx.fillText('N  O  X', W / 2, 130);
+    ctx.fillStyle = '#fff'; ctx.font = `700 30px ${FONT}`;
+    ctx.fillText('V I T A H U B', W / 2, 130);
 
-    const cx = W / 2, cy = 470;
-    const ring = ctx.createLinearGradient(cx - 190, cy - 190, cx + 190, cy + 190);
-    ring.addColorStop(0, colors[0]); ring.addColorStop(1, colors[1]);
-    ctx.save(); ctx.shadowColor = colors[1]; ctx.shadowBlur = 60;
-    ctx.strokeStyle = ring; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(cx, cy, 180, 0, 7); ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.translate(cx - 108, cy - 108); ctx.scale(9, 9);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.fillStyle = col; hex(ctx, cx, cy, S); ctx.fill();
+    const d = S * .43, v = [.5, .866];
+    const g = ctx.createLinearGradient(cx - d * v[0], cy - d * v[1], cx + d * v[0], cy + d * v[1]);
+    g.addColorStop(0, mix(col, .3)); g.addColorStop(.5, mix(col, .3)); g.addColorStop(.5, mix(col, .1)); g.addColorStop(1, mix(col, .1));
+    ctx.fillStyle = g; hex(ctx, cx, cy, S * .875); ctx.fill();
+    ctx.save(); ctx.translate(cx - 120, cy - 120); ctx.scale(10, 10);
+    ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.stroke(new Path2D(ICONS[iconName])); ctx.restore();
 
-    ctx.fillStyle = ring; ctx.font = `600 28px ${FONT}`;
-    ctx.fillText(kicker.toUpperCase().split('').join('\u200a'), W / 2, 790);
-    ctx.fillStyle = '#fff'; ctx.font = `700 84px ${FONT}`;
-    const y = wrap(ctx, title, 890, 900, 96);
-    ctx.fillStyle = '#9a9caf'; ctx.font = `400 38px ${FONT}`;
+    ctx.fillStyle = col; ctx.font = `700 28px ${FONT}`;
+    ctx.fillText(kicker.toUpperCase().split('').join('\u200a'), W / 2, 860);
+    ctx.fillStyle = '#fff'; ctx.font = `800 88px ${FONT}`;
+    const y = wrap(ctx, title, 960, 900, 98);
+    ctx.fillStyle = '#9aa1b3'; ctx.font = `400 38px ${FONT}`;
     wrap(ctx, desc, y + 76, 760, 54);
-    ctx.fillStyle = ring; ctx.fillRect(W / 2 - 30, 1190, 60, 4);
-    ctx.fillStyle = '#6d6f82'; ctx.font = `400 28px ${FONT}`;
-    ctx.fillText(date, W / 2, 1250);
+    ctx.fillStyle = col; ctx.fillRect(W / 2 - 30, 1230, 60, 6);
+    ctx.fillStyle = '#6d7488'; ctx.font = `400 28px ${FONT}`;
+    ctx.fillText(date, W / 2, 1290);
     return c;
   };
 
