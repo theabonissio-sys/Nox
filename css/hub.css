@@ -24,7 +24,7 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 .area{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .area b{display:block;font-size:1.05rem}.area p{color:var(--muted);font-size:.92rem;margin-top:2px}
 #intro{touch-action:pan-y}
-#opening{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#b6f23a;color:#0b0e17;transition:opacity .4s}
+#opening{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0b0e17;color:#fff;transition:opacity .4s}
 #opening.bye{opacity:0;pointer-events:none}
 #opening svg{width:min(190px,50vw);height:auto;overflow:visible;}
 #opening .part{stroke-dasharray:1 1;animation:draw .45s cubic-bezier(.3,.8,.3,1) backwards}
@@ -107,3 +107,9 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 @keyframes fire-flick{from{transform:scale(1,1) skewX(-2deg)}to{transform:scale(.93,1.1) skewX(3deg)}}
 @keyframes fire-spark{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}100%{opacity:0;transform:translate(calc((var(--k) - 1)*var(--w)*.14 + var(--s)*var(--w)*.1),calc(var(--w)*-1.05)) scale(.2)}}
 @media (prefers-reduced-motion:reduce){.fire svg,.fire .f1,.fire .f2,.fire .sp{animation:none!important}.fire .sp{display:none}}
+
+#opening .gl{position:absolute;inset:0;pointer-events:none;opacity:0}
+#opening .gg{background:radial-gradient(70% 45% at 50% 62%,rgba(182,242,58,.34),transparent 72%);animation:glg 1.9s .1s ease-out forwards}
+#opening .go{background:radial-gradient(85% 55% at 50% 40%,rgba(255,90,31,.5),transparent 72%);animation:glo 1.8s 1.4s ease-out forwards}
+@keyframes glg{0%{opacity:0}35%{opacity:1}75%{opacity:1}100%{opacity:0}}
+@keyframes glo{0%{opacity:0;transform:scale(.6)}18%{opacity:1}100%{opacity:.0;transform:scale(1.25)}}
