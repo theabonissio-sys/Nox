@@ -83,6 +83,6 @@ const Hub = (() => {
     return { map, streak: st, level: level(xp), medals, week, next: medals.filter(m => !m.done).sort((a, b) => b.have / b.target - a.have / a.target)[0] || null };
   };
   /* fogo da sequência: chama que balança sem parar e faíscas subindo (apagado quando não há sequência) */
-  const flame = (on = true) => `<span class="fire ${on ? '' : 'off'}" aria-hidden="true"><svg viewBox="0 0 48 64"><path class="f1" d="M24 2C26 14 42 22 42 40a18 18 0 01-36 0C6 30 12 24 16 18c2 6 5 8 7 8-1-8-1-16 1-24z"/><path class="f2" d="M24 26c1 7 10 11 10 20a10 10 0 01-20 0c0-5 3-8 5-11 1 3 3 4 4 4-1-4-1-8 1-13z"/></svg>${on ? [[19, 0, 0], [25, 1, .3], [21, -1, .6], [27, 0, .9], [18, 1, 1.2], [23, -1, .15]].map(([x, s, t], i) => `<i class="sp" style="--x:${x}px;--s:${s};--t:${t}s;--k:${i % 3}"></i>`).join('') : ''}</span>`;
+  const flame = (on = true) => `<span class="fire ${on ? '' : 'off'}" aria-hidden="true"><svg viewBox="0 0 48 64"><path class="f1" d="M24 2C26 14 42 22 42 40a18 18 0 01-36 0C6 30 12 24 16 18c2 6 5 8 7 8-1-8-1-16 1-24z"/><path class="f2" d="M24 26c1 7 10 11 10 20a10 10 0 01-20 0c0-5 3-8 5-11 1 3 3 4 4 4-1-4-1-8 1-13z"/></svg>${on ? [[19, 0, 0], [25, 1, .3], [21, -1, .6], [27, 0, .9], [18, 1, 1.2], [23, -1, .15]].map(([x, s, t], i) => `<i class="sp" style="--x:${x};--s:${s};--t:${t}s;--k:${i % 3}"></i>`).join('') : ''}</span>`;
   return { compute, AREAS, iso, back, flame };
 })();
