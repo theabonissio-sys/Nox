@@ -13,7 +13,7 @@
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = document.createElement('div');
     el.id = 'opening';
-    el.innerHTML = `<i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><svg viewBox="0 0 512 512" aria-hidden="true"><g transform="translate(256 270) scale(.9) translate(-256 -270)"><path class="part p1" fill="#b6f23a" d="M256 440C128 404 66 252 108 98C240 126 304 296 256 440Z"/><path class="part p2" fill="#b6f23a" d="M256 440C384 404 446 252 404 98C272 126 208 296 256 440Z"/><path class="vee" d="M180 190L256 330L332 190" fill="none" stroke="#0b0e17" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/></g></svg><b>VITAHUB</b>`;
+    el.innerHTML = `<i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><svg viewBox="0 0 512 512" aria-hidden="true"><g fill="none" stroke="#b6f23a" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"><path class="part p1" d="M112 212L256 336"/><path class="part p2" d="M400 212L256 336"/><path class="part p2" d="M256 336L256 428"/></g><circle class="vee" cx="256" cy="116" r="56" fill="#ff5a1f"/></svg><b>VITAHUB</b>`;
     document.body.append(el);
     const bye = () => { el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
     el.onclick = bye;
