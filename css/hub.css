@@ -27,12 +27,18 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 #opening{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0b0e17;color:#fff;transition:opacity .4s}
 #opening.bye{opacity:0;pointer-events:none}
 #opening svg{width:min(190px,50vw);height:auto;overflow:visible;}
-#opening .part,#opening .vee{transform-origin:256px 256px;animation:arrive .7s cubic-bezier(.2,1.35,.4,1) backwards}
-#opening .p1{--x:-260px;--y:0px;animation-delay:.1s}#opening .p2{--x:260px;--y:0px;animation-delay:.3s}
-@keyframes arrive{from{opacity:0;transform:translate(var(--x),var(--y)) rotate(-120deg) scale(.6)}}
-#opening .vee{animation:vee .6s 1.2s cubic-bezier(.2,1.8,.4,1) backwards}
-@keyframes vee{from{opacity:0;transform:scale(0)}}
-#opening b{letter-spacing:.5em;padding-left:.5em;animation:rise .5s 1.55s backwards}
+#opening .part{stroke-dasharray:1 1;animation:draw .45s cubic-bezier(.3,.8,.3,1) backwards}
+#opening .st{animation-delay:.15s}#opening .a1{animation-delay:.5s}#opening .a2{animation-delay:.62s}
+@keyframes draw{from{stroke-dashoffset:1}}
+#opening .vee{transform-box:fill-box;transform-origin:center;animation:headdrop .75s 1s cubic-bezier(.3,0,.4,1) backwards}
+@keyframes headdrop{0%{opacity:0;transform:translateY(-300px) scale(.8)}55%{opacity:1;transform:translateY(0) scale(1.18,.8)}75%{transform:translateY(-22px) scale(.92,1.08)}100%{transform:none}}
+#opening .ring{transform-box:fill-box;transform-origin:center;opacity:0;animation:ringout .7s 1.55s ease-out}
+@keyframes ringout{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(3.2)}}
+#opening .body{transform-box:fill-box;transform-origin:50% 100%;animation:jump .9s 1.95s cubic-bezier(.3,0,.3,1) both}
+@keyframes jump{0%{transform:none}18%{transform:scale(1.07,.9)}55%{transform:translateY(-46px) scale(.96,1.06)}85%{transform:scale(1.05,.93)}100%{transform:none}}
+#opening .shadow{transform-box:fill-box;transform-origin:center;opacity:.22;animation:shd .9s 1.95s ease-in-out both}
+@keyframes shd{55%{transform:scale(.6);opacity:.1}}
+#opening b{letter-spacing:.5em;padding-left:.5em;animation:rise .5s 1.7s backwards}
 /* cada arco que encaixa acende a sua cor na borda */
 #opening{overflow:hidden}#opening>svg,#opening>b{position:relative}
 #opening .glow{position:absolute;inset:0;pointer-events:none;animation:glow-in .8s ease-out backwards}
