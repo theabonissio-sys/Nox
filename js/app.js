@@ -1032,7 +1032,7 @@
       if (fresh.length) { await DB.commit({ rewards: fresh }); S.rewards = S.rewards.concat(fresh); }
     } catch {
       $('#view').innerHTML = '<div class="card empty"><h3>Não foi possível abrir seus dados</h3><p>O armazenamento do navegador está bloqueado. Saia do modo anônimo ou libere o armazenamento e abra o VitaHub novamente.</p></div>';
-      $('#nav').hidden = true; $('#splash').remove();
+      $('#nav').hidden = true; $('#splash')?.remove();
       return;
     }
     const hash = location.hash.slice(1);
@@ -1042,7 +1042,7 @@
     // quem já usava vê a apresentação uma vez, sem interromper um cronômetro ligado
     if (!S.settings.onboarded || (!S.settings.tour && !S.session)) onboard();
     if (S.settings.onboarded) navigator.storage?.persist?.().catch(() => {});
-    setTimeout(() => { const s = $('#splash'); s.classList.add('bye'); setTimeout(() => s.remove(), 250); }, 200);
+    $('#splash')?.remove();
     if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').then(watchUpdates).catch(() => {});
     setTimeout(attend, 600);
   };
