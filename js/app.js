@@ -418,7 +418,8 @@
     };
   };
 
-  const medal = (m, on) => `<span class="medal ${on ? 'on' : ''}" style="--a:${m.colors[0]};--b:${m.colors[1]}">${icon(m.icon)}${on ? '' : `<span class="lock">${icon('lock')}</span>`}</span>`;
+  const tierOf = m => m.xp >= 300 ? 4 : m.xp >= 100 ? 3 : m.xp >= 50 ? 2 : 1;
+  const medal = (m, on) => `<span class="medal ${on ? 'on' : ''} k${tierOf(m)}" style="--a:${m.colors[0]};--b:${m.colors[1]}"><i class="hx"></i><i class="hf"></i>${icon(m.icon)}<i class="rk"></i><i class="sp"></i>${on ? '' : `<span class="lock">${icon('lock')}</span>`}</span>`;
 
   const personalRecords = () => {
     const g = L.stats(S.records);
@@ -746,7 +747,7 @@
   const shareMedal = id => {
     const m = L.MEDALS.find(x => x.id === id), r = reward(`a:${id}`);
     if (!r) return;
-    openShare({ kicker: 'Conquista desbloqueada', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: m.icon, colors: m.colors },
+    openShare({ kicker: 'Conquista desbloqueada', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: m.icon, colors: m.colors, tier: tierOf(m) },
       `Desbloqueei a medalha "${m.name}" no VitaHub: ${m.desc}`);
   };
 

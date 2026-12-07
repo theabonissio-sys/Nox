@@ -57,7 +57,7 @@ const bar=(p,c='')=>`<div class="bar ${c}"><i style="width:${Math.max(0,Math.min
 const header=(t,s,b='‹ VITAHUB')=>`<header class="top"><div>${s?`<p class="muted">${s}</p>`:''}<h1>${t}</h1></div><a class="brand" href="../index.html">${b}</a></header>`;
 const stat=(i,l,v)=>`<div class="card stat">${icon(i)}<small>${l}</small><b>${v}</b></div>`;
 const colors=[['#76DCC5','#247BA0'],['#6fd3ff','#4a63d9'],['#c3a6ff','#7440c9'],['#ffd67a','#e0762f']];
-const medal=(m,on)=>`<span class="medal ${on?'on':''}" style="--a:${colors[m[4]][0]};--b:${colors[m[4]][1]}">${icon(m[0])}${on?'':`<span class="lock">${icon('lock')}</span>`}</span>`;
+const medal=(m,on)=>`<span class="medal ${on?'on':''} k${m[4]+1}" style="--a:${colors[m[4]][0]};--b:${colors[m[4]][1]}"><i class="hx"></i><i class="hf"></i>${icon(m[0])}<i class="rk"></i><i class="sp"></i>${on?'':`<span class="lock">${icon('lock')}</span>`}</span>`;
 const shut=()=>$('#dlg').close();
 const open=h=>{const d=$('#dlg');document.body.append($('#toast'));d.innerHTML=h+'<button class="btn ghost block" onclick="shut()">Fechar</button>';if(!d.open)d.showModal()};
 const other=()=>open(`<h2>Outra quantidade</h2><label>Quantidade em ml<input id="custom" type="number" inputmode="numeric" placeholder="Ex.: 200"></label><button class="btn primary block" onclick="add(Math.round(+$('#custom').value))">Adicionar</button>`);
@@ -101,7 +101,15 @@ function clean(d){const date=/^\d{4}-\d\d-\d\d$/,time=/^([01]\d|2[0-3]):[0-5]\d$
 for(const[k,v]of Object.entries(d.days)){if(!date.test(k)||!(v.goal>=1000&&v.goal<=3500))throw 0;s.days[k]={goal:+v.goal,log:v.log.map(l=>{if(!(l.ml>=50&&l.ml<=1000)||!time.test(l.time))throw 0;return{ml:+l.ml,time:l.time}})}}
 s.ok=true;s.goal=Math.max(1000,Math.min(3500,+d.goal||2000));s.frozen=(d.frozen||[]).filter(k=>date.test(k));for(const k of['w','m','c'])s.seen[k]=d.seen?.[k]?1:0;s.light=!!d.light;s.remind=[60,120,180].includes(d.remind)?d.remind:0;if(time.test(d.from))s.from=d.from;if(time.test(d.to))s.to=d.to;return s}
 async function restore(f){try{S=clean(JSON.parse(await f.text()));save();render();toast('Restaurado')}catch(e){toast('Arquivo inválido')}}
-function share(){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#102C46');g.addColorStop(1,'#247BA0');x.fillStyle=g;x.fillRect(0,0,1080,1080);x.textAlign='center';x.fillStyle='#A9E7F5';x.font='60px sans-serif';x.fillText('ÁGUA 💧',540,190);x.fillStyle='#F5FBFF';x.font='bold 300px sans-serif';x.fillText(streak(),540,600);x.font='56px sans-serif';x.fillText('dias de sequência',540,730);x.fillStyle='#76DCC5';x.fillText(`Nível ${level()} · ${count(medals(),m=>m[3])} medalhas`,540,870);c.toBlob(async b=>{const f=new File([b],'aqua.png',{type:'image/png'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else download(b,f.name)})}
+function share(){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),A='#38d6bb',F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',P=[[50,0],[93,25],[93,75],[50,100],[7,75],[7,25]],hx=(cx,cy,s)=>{x.beginPath();P.forEach(([u,v],k)=>x[k?'lineTo':'moveTo'](cx+(u-50)/100*s,cy+(v-50)/100*s));x.closePath()};
+x.fillStyle='#07141a';x.fillRect(0,0,W,H);x.textAlign='center';x.lineWidth=4;[[1.3,.18],[1.56,.09]].forEach(([k,al])=>{x.globalAlpha=al;x.strokeStyle=A;hx(540,520,440*k);x.stroke()});x.globalAlpha=1;
+x.fillStyle='#fff';x.font='700 30px '+F;x.fillText('V I T A H U B',540,130);
+x.fillStyle=A;hx(540,520,440);x.fill();const g=x.createLinearGradient(540-190,520-330,540+190,520+330);g.addColorStop(0,'#72e3cf');g.addColorStop(.5,'#72e3cf');g.addColorStop(.5,'#4bdcc3');g.addColorStop(1,'#4bdcc3');x.fillStyle=g;hx(540,520,385);x.fill();
+x.fillStyle='#04201b';x.font='800 220px '+F;x.fillText(streak(),540,556);x.font='700 28px '+F;x.fillText('DIAS SEGUIDOS',540,636);
+x.fillStyle=A;x.font='700 28px '+F;x.fillText('S E Q U Ê N C I A   D E   Á G U A',540,860);
+x.fillStyle='#fff';x.font='800 84px '+F;x.fillText(`Nível ${level()}`,540,965);x.fillStyle='#9aa1b3';x.font='400 38px '+F;x.fillText(`${count(medals(),m=>m[3])} medalhas conquistadas`,540,1040);
+x.fillStyle=A;x.fillRect(510,1230,60,6);
+c.toBlob(async b=>{const f=new File([b],'agua.png',{type:'image/png'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else download(b,f.name)})}
 
 // ---- introdução e tutorial ----
 let tour=false;

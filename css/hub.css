@@ -95,7 +95,7 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 .newmedal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:24px;animation:fade .3s}
 .newmedal .box{width:100%;max-width:340px;background:var(--solid);border:1px solid var(--line);border-radius:26px;padding:28px 22px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
 .newmedal small{letter-spacing:.16em;font-weight:700;color:var(--t)}
-.newmedal .disc{width:110px;height:110px;border-radius:50%;background:var(--t);color:#14161c;display:grid;place-items:center;box-shadow:inset 0 0 0 6px rgba(0,0,0,.14);animation:spin .8s cubic-bezier(.2,.9,.3,1.2)}.newmedal .disc b{font-size:2.8rem;font-weight:800;letter-spacing:-.04em}
+.newmedal .medal{--u:1.31px;width:110px;height:110px;margin:4px 0;animation:spin .8s cubic-bezier(.2,.9,.3,1.2)}.newmedal .disc{position:relative;width:110px;height:110px;display:grid;place-items:center}.newmedal .disc b{position:relative;z-index:2;font-size:2.4rem;font-weight:800;letter-spacing:-.04em;margin-top:-6px}
 .newmedal p{color:var(--muted)}
 
 /* fogo da sequência */

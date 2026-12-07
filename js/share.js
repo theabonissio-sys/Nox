@@ -27,7 +27,7 @@ const Share = (() => {
   };
 
   /* Chapado: fundo liso, medalha hexagonal em duas faces, sem brilho nem degradê de cor. */
-  const render = ({ kicker, title, desc, date, iconName, colors }) => {
+  const render = ({ kicker, title, desc, date, iconName, colors, tier = 1 }) => {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
@@ -47,7 +47,24 @@ const Share = (() => {
     const g = ctx.createLinearGradient(cx - d * v[0], cy - d * v[1], cx + d * v[0], cy + d * v[1]);
     g.addColorStop(0, mix(col, .3)); g.addColorStop(.5, mix(col, .3)); g.addColorStop(.5, mix(col, .1)); g.addColorStop(1, mix(col, .1));
     ctx.fillStyle = g; hex(ctx, cx, cy, S * .875); ctx.fill();
-    ctx.save(); ctx.translate(cx - 120, cy - 120); ctx.scale(10, 10);
+    ctx.save(); hex(ctx, cx, cy, S * .875); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,.3)';
+    [[.52, .60, .3], [.66, .70, .18]].forEach(([a, b, al]) => {
+      ctx.fillStyle = `rgba(255,255,255,${al})`;
+      ctx.beginPath(); ctx.moveTo(cx + S * (a - .5) + S * .45, cy - S * .6); ctx.lineTo(cx + S * (b - .5) + S * .45, cy - S * .6);
+      ctx.lineTo(cx + S * (b - .5) - S * .55, cy + S * .6); ctx.lineTo(cx + S * (a - .5) - S * .55, cy + S * .6); ctx.closePath(); ctx.fill();
+    });
+    ctx.restore();
+    ctx.fillStyle = '#0a0c10';
+    for (let i = 0; i < tier; i++) { ctx.beginPath(); ctx.arc(cx + (i - (tier - 1) / 2) * 38, cy + S * .36, 11, 0, 7); ctx.fill(); }
+    const star = (x, y, r) => {
+      ctx.beginPath();
+      [[0, -1], [.24, -.24], [1, 0], [.24, .24], [0, 1], [-.24, .24], [-1, 0], [-.24, -.24]].forEach(([dx, dy], i) => ctx[i ? 'lineTo' : 'moveTo'](x + dx * r, y + dy * r));
+      ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    };
+    if (tier >= 3) star(cx + S * .4, cy - S * .4, 48);
+    if (tier >= 4) star(cx - S * .4, cy + S * .3, 28);
+    ctx.save(); ctx.translate(cx - 108, cy - 128); ctx.scale(9, 9);
     ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.stroke(new Path2D(ICONS[iconName])); ctx.restore();
 
