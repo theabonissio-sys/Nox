@@ -419,7 +419,7 @@
   };
 
   const tierOf = m => m.xp >= 300 ? 4 : m.xp >= 100 ? 3 : m.xp >= 50 ? 2 : 1;
-  const medal = (m, on) => `<span class="medal ${on ? 'on' : ''} k${tierOf(m)}" style="--a:${m.colors[0]};--b:${m.colors[1]}"><i class="hx"></i><i class="hf"></i>${icon(m.icon)}<i class="rk"></i><i class="sp"></i>${on ? '' : `<span class="lock">${icon('lock')}</span>`}</span>`;
+  const medal = (m, on) => `<span class="medal ${on ? 'on' : ''}">${Medal.svg({ tier: tierOf(m), num: m.target, on, band: Medal.NAMES[tierOf(m)] })}${on ? '' : `<span class="lock">${icon('lock')}</span>`}</span>`;
 
   const personalRecords = () => {
     const g = L.stats(S.records);
@@ -747,7 +747,7 @@
   const shareMedal = id => {
     const m = L.MEDALS.find(x => x.id === id), r = reward(`a:${id}`);
     if (!r) return;
-    openShare({ kicker: 'Conquista desbloqueada', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: m.icon, colors: m.colors, tier: tierOf(m) },
+    openShare({ kicker: 'Conquista desbloqueada', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: m.icon, colors: m.colors, tier: tierOf(m), num: m.target },
       `Desbloqueei a medalha "${m.name}" no VitaHub: ${m.desc}`);
   };
 
@@ -872,11 +872,11 @@
       let r = reward(v);
       if (!r) return;
       const m = L.MISSIONS[r.type].find(x => x.id === r.ref);
-      openShare({ kicker: 'Missão concluída', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: 'target', colors: ['#22d3ee', '#6366f1'] }, `Concluí a missão "${m.name}" no VitaHub: ${m.desc}`);
+      openShare({ kicker: 'Missão concluída', title: m.name, desc: m.desc, date: fmtDate(r.date), iconName: 'target', colors: ['#22d3ee', '#6366f1'], tier: 2, color: '#22d3ee', band: 'MISSÃO' }, `Concluí a missão "${m.name}" no VitaHub: ${m.desc}`);
     },
     'share-record': v => {
       const r = personalRecords()[Number(v)];
-      openShare({ kicker: 'Recorde pessoal', title: r.value, desc: r.title, date: fmtDate(r.date), iconName: r.iconName, colors: ['#8b5cf6', '#d946ef'] }, `Meu recorde no VitaHub. ${r.title}: ${r.value}.`);
+      openShare({ kicker: 'Recorde pessoal', title: r.value, desc: r.title, date: fmtDate(r.date), iconName: r.iconName, colors: ['#8b5cf6', '#d946ef'], tier: 3, color: '#a78bfa', band: 'RECORDE' }, `Meu recorde no VitaHub. ${r.title}: ${r.value}.`);
     },
     'party-next': () => { celebrations.shift(); nextCelebration(); },
     'sleep-start': startSleep,

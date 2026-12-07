@@ -14,10 +14,9 @@
 .medal{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;width:auto;height:auto;border-radius:0;background:none;box-shadow:none;margin:0}
 .medal,.medal.on{background:none;color:inherit;width:auto;height:auto;margin:0}
 .medal::before,.medal::after{display:none}
-.medal .disc{position:relative;width:84px;height:84px;display:grid;place-items:center;color:var(--muted)}
-.medal.on .disc{color:color-mix(in srgb,var(--t) 22%,#fff)}
-.medal .disc b{position:relative;z-index:2;font-size:1.7rem;font-weight:800;letter-spacing:-.04em;margin-top:-9px}
-.medal.big .disc{--u:1.14px;width:96px;height:96px}
+.medal .disc{display:block;width:84px;height:84px}
+.medal .disc svg.mdl{width:100%;height:100%;display:block;overflow:visible}
+.medal.big .disc{width:100px;height:100px}
 .medal small{font-size:.86rem;font-weight:700;line-height:1.2;color:var(--text)}
 .medal em{font-style:normal;font-size:.8rem;color:var(--muted);font-weight:600}
 .medal:not(.on) small{color:var(--muted)}

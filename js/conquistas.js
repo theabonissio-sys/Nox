@@ -9,7 +9,7 @@
   const H = Hub.compute(records), v = document.getElementById('view');
   const L = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
   const TIERN = { bronze: 1, prata: 2, ouro: 3 };
-  const medal = (m, big) => `<div class="medal ${m.done ? 'on' : ''} ${big ? 'big' : ''} k${TIERN[m.tier]}" style="--t:${m.color}" title="${esc(m.desc)}"><span class="disc"><i class="hx"></i><i class="hf"></i><b>${m.target}</b><i class="rk"></i><i class="sp"></i></span><small>${esc(m.name)}</small>${big ? '' : `<em>${m.done ? 'Conquistada' : `${m.have}/${m.target}`}</em>`}</div>`;
+  const medal = (m, big) => `<div class="medal ${m.done ? 'on' : ''} ${big ? 'big' : ''}" title="${esc(m.desc)}"><span class="disc">${Medal.svg({ tier: TIERN[m.tier], num: m.target, on: m.done, band: Medal.NAMES[TIERN[m.tier]] })}</span><small>${esc(m.name)}</small>${big ? '' : `<em>${m.done ? 'Conquistada' : `${m.have}/${m.target}`}</em>`}</div>`;
   const kcalAvg = (() => { const d = H.week.filter(x => x.kcal); return d.length ? Math.round(d.reduce((a, x) => a + x.kcal, 0) / d.length) : 0; })();
   const sum = {
     noites: H.week.filter(x => x.sono).length, metaSono: H.week.filter(x => x.sonoHit).length,

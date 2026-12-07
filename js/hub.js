@@ -145,7 +145,7 @@
   else if (toastMedal) {
     const m = toastMedal, el = document.createElement('div');
     el.className = 'newmedal';
-    el.innerHTML = `<div class="box" style="--t:${m.color}"><small>NOVA MEDALHA</small><span class="medal on k${({ bronze: 1, prata: 2, ouro: 3 })[m.tier]}" style="--a:${m.color}"><span class="disc"><i class="hx"></i><i class="hf"></i><b>${m.target}</b><i class="rk"></i><i class="sp"></i></span></span><h2>${clean(m.name)}</h2><p>${clean(m.desc)}</p><a class="btn primary block" href="conquistas.html">Ver conquistas</a><button class="link" data-x>Fechar</button></div>`;
+    el.innerHTML = `<div class="box" style="--t:${m.color}"><small>NOVA MEDALHA</small><span class="medal on">${Medal.svg({ tier: ({ bronze: 1, prata: 2, ouro: 3 })[m.tier], num: m.target, band: Medal.NAMES[({ bronze: 1, prata: 2, ouro: 3 })[m.tier]] })}</span><h2>${clean(m.name)}</h2><p>${clean(m.desc)}</p><a class="btn primary block" href="conquistas.html">Ver conquistas</a><button class="link" data-x>Fechar</button></div>`;
     el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
     document.body.append(el);
     navigator.vibrate?.([40, 60, 40]);
