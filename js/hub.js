@@ -13,7 +13,7 @@
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = document.createElement('div');
     el.id = 'opening';
-    el.innerHTML = `<i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><svg viewBox="0 0 512 512" aria-hidden="true"><ellipse class="shadow" cx="256" cy="470" rx="92" ry="12" fill="#b6f23a"/><g class="body"><g fill="none" stroke="#b6f23a" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"><path class="part st" pathLength="1" d="M256 336L256 428"/><path class="part a1" pathLength="1" d="M256 336L112 212"/><path class="part a2" pathLength="1" d="M256 336L400 212"/></g><circle class="ring" cx="256" cy="116" r="56" fill="none" stroke="#ff5a1f" stroke-width="10"/><circle class="vee" cx="256" cy="116" r="56" fill="#ff5a1f"/></g></svg><b>VITAHUB</b>`;
+    el.innerHTML = `<svg viewBox="0 0 512 512" aria-hidden="true"><ellipse class="shadow" cx="256" cy="470" rx="92" ry="12" fill="#0b0e17"/><g class="body"><g fill="none" stroke="#0b0e17" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"><path class="part st" pathLength="1" d="M256 336L256 428"/><path class="part a1" pathLength="1" d="M256 336L112 212"/><path class="part a2" pathLength="1" d="M256 336L400 212"/></g><circle class="ring" cx="256" cy="116" r="56" fill="none" stroke="#ff5a1f" stroke-width="10"/><circle class="vee" cx="256" cy="116" r="56" fill="#ff5a1f"/></g></svg><b>VITAHUB</b>`;
     document.body.append(el);
     const bye = () => { el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
     el.onclick = bye;
