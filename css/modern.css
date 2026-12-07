@@ -79,3 +79,13 @@ input,select{background:var(--soft);border-radius:14px}
 @media (prefers-reduced-motion:reduce){body::before{display:block}}
 
 .t-moon span{background:var(--acc);color:var(--on)}
+
+/* medalhas: hexágono chapado, sem degradê nem brilho */
+.medal{width:80px;height:80px;border-radius:0;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:color-mix(in srgb,var(--text) 16%,var(--card));color:var(--muted);box-shadow:none;margin:4px auto 8px}
+.medal::after{inset:5px;border:0;border-radius:0;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:var(--card);z-index:0}
+.medal>.ico{position:relative;z-index:1;width:32px;height:32px;stroke-width:2.2}
+.medal.on{background:var(--a);color:#0a0c10;box-shadow:none}
+.medal.on::before{display:none}
+.medal.on::after{background:color-mix(in srgb,var(--a) 84%,#fff)}
+.medal .lock{right:6px;bottom:4px;width:24px;height:24px;z-index:2;background:var(--bg);border-color:var(--line)}
+.party-box .medal{width:130px;height:130px}.party-box .medal>.ico{width:56px;height:56px}

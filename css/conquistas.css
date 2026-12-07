@@ -12,11 +12,14 @@
 .lvl h2{font-size:1.6rem;letter-spacing:-.03em}.xpn{font-size:1.1rem;color:var(--acc)}
 .lvl .bar,.next .bar{height:10px;border-radius:3px}.lvl .bar i{border-radius:3px}.next .bar i{background:var(--c,var(--acc));border-radius:3px}
 .medal{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;width:auto;height:auto;border-radius:0;background:none;box-shadow:none;margin:0}
+.medal,.medal.on{background:none;color:inherit;clip-path:none}
 .medal::before,.medal::after{display:none}
-.medal .disc{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;border:3px dashed color-mix(in srgb,var(--text) 22%,transparent);color:color-mix(in srgb,var(--text) 40%,transparent)}
-.medal .disc b{font-size:1.9rem;font-weight:800;letter-spacing:-.04em}
-.medal.on .disc{border:0;background:var(--t);color:#14161c;box-shadow:inset 0 0 0 5px color-mix(in srgb,#000 14%,transparent)}
-.medal.big .disc{width:96px;height:96px;border:3px solid var(--t);color:var(--t)}
+.medal .disc{position:relative;width:80px;height:80px;display:grid;place-items:center;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:color-mix(in srgb,var(--text) 16%,var(--card));color:var(--muted)}
+.medal .disc::before{content:"";position:absolute;inset:5px;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:var(--card)}
+.medal .disc b{position:relative;font-size:1.7rem;font-weight:800;letter-spacing:-.04em}
+.medal.on .disc{background:var(--t);color:#0a0c10}
+.medal.on .disc::before{background:color-mix(in srgb,var(--t) 84%,#fff)}
+.medal.big .disc{width:96px;height:96px}
 .medal small{font-size:.86rem;font-weight:700;line-height:1.2;color:var(--text)}
 .medal em{font-style:normal;font-size:.8rem;color:var(--muted);font-weight:600}
 .medal:not(.on) small{color:var(--muted)}
