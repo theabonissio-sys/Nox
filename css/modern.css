@@ -3,7 +3,7 @@
 @font-face{font-family:"DM Sans";src:url(../fonts/dmsans.woff) format("woff");font-weight:400 800;font-style:normal;font-display:swap}
 
 :root{--a:#9a96ff;--al:#5148d8;--bgd:#0b0b15;--bgl:#f4f4fb}
-:root[data-mod="hub"]{--a:#8fb4ff;--al:#2f5fd0;--bgd:#0a0c12;--bgl:#f3f5fa}
+:root[data-mod="hub"]{--a:#b6f23a;--al:#4f7d00;--bgd:#0a0c12;--bgl:#f3f5fa}
 :root[data-mod="agua"]{--a:#38d6bb;--al:#0b8a77;--bgd:#07141a;--bgl:#eef7f8}
 :root[data-mod="gym"]{--a:#ff9442;--al:#c0520b;--bgd:#140e09;--bgl:#faf4ef}
 :root[data-mod="food"]{--a:#6ccd76;--al:#2b7a36;--bgd:#09130c;--bgl:#f1f7f1}

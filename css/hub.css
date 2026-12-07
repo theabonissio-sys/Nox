@@ -44,7 +44,7 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 
 
 /* apresentação: um sistema só (número que conta, barras que enchem, trilho de progresso) */
-#intro.vh{--bgc:#0d1220;--ac:#8fb4ff;--ink:#f4f5f8;background:var(--bgc);color:var(--ink);gap:0;padding:calc(16px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));transition:background .5s;justify-content:flex-start}
+#intro.vh{--bgc:#0d1220;--ac:#b6f23a;--ink:#f4f5f8;background:var(--bgc);color:var(--ink);gap:0;padding:calc(16px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));transition:background .5s;justify-content:flex-start}
 #intro.vh[data-k=sono]{--bgc:#15123a;--ac:#aaa6ff}#intro.vh[data-k=water]{--bgc:#06302d;--ac:#3fe0c4}#intro.vh[data-k=gym]{--bgc:#381806;--ac:#ff9a4a}#intro.vh[data-k=food]{--bgc:#0b2c12;--ac:#7ee08a}
 #intro.vh .brand,#intro.vh .idx{color:color-mix(in srgb,var(--ink) 65%,transparent)}
 #intro.vh .link{color:var(--ac)}
