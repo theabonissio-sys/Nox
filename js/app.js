@@ -1004,6 +1004,7 @@
   let updating = false;
   const offerUpdate = reg => {
     if (!reg.waiting || !navigator.serviceWorker.controller || $('#update')) return;
+    if ($('#sheet')?.hidden !== false) { updating = true; reg.waiting.postMessage('nox-update'); return; } // sem nada aberto: atualiza na hora
     const b = document.createElement('button');
     b.id = 'update'; b.className = 'btn primary'; b.textContent = 'Nova versão disponível · Atualizar';
     b.onclick = () => { updating = true; b.disabled = true; reg.waiting?.postMessage('nox-update'); };

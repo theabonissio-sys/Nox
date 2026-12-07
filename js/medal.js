@@ -38,10 +38,13 @@ const Medal = (() => {
     out.forEach((v, i) => { const j = (i + 1) % 6; add([v, out[j], inn[j], inn[i]], tone(base, rim[(i + 5) % 6] * k)); });
     const dark = on ? '#0b0e17' : '#14171f', face = [-.5, -.58, -.7, -.66, -.56, -.46];
     inn.forEach((v, i) => add([[50, 50], v, inn[(i + 1) % 6]], tone(base, on ? face[i] : face[i] * .6)));
+    const bev = hexAt(50, 50, 37.5);
+    inn.forEach((v, i) => { const j = (i + 1) % 6; add([v, inn[j], bev[j], bev[i]], tone(base, (on ? face[i] + .16 : face[i] * .6 + .05) * (on ? 1 : 1))); });
     const cy = on && band ? 41 : 48, g = hexAt(50, cy, 25), c = [50, cy];
-    add([g[5], g[0], g[1], c], tone(base, .5 * k));
-    add([g[1], g[2], g[3], c], tone(base, .02 * k));
-    add([g[3], g[4], g[5], c], tone(base, .26 * k));
+    const f = (a, b, t) => add([g[a], g[b], c], tone(base, t * k));
+    f(5, 0, .62); f(0, 1, .44);
+    f(1, 2, .06); f(2, 3, -.08);
+    f(3, 4, .32); f(4, 5, .2);
     if (on && band) {
       const bandP = clip(strip(19, 40, 50, 50), inn), fold = clip(strip(34, 40, 50, 50), inn);
       add(bandP, tone(base, .06));

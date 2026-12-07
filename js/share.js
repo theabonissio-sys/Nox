@@ -20,18 +20,18 @@ const Share = (() => {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
-    const col = color || Medal.METAL[tier], cx = W / 2, cy = 500, S = 520;
+    const col = color || Medal.METAL[tier], cx = W / 2, cy = 480, S = 540;
     const year = (String(date).match(/20\d\d/) || [new Date().getFullYear()])[0];
     ctx.fillStyle = '#0b0e17'; ctx.fillRect(0, 0, W, H);
     ctx.lineWidth = 4;
-    [[1.3, .18], [1.56, .09]].forEach(([k, al]) => {
+    [[1.28, .2]].forEach(([k, al]) => {
       ctx.globalAlpha = al; ctx.strokeStyle = col;
       ctx.beginPath(); Medal.hexAt(cx, cy, S * .5 * k).forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y)); ctx.closePath(); ctx.stroke();
     });
     ctx.globalAlpha = 1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#fff'; ctx.font = `700 30px ${FONT}`;
-    ctx.fillText('V I T A H U B', W / 2, 130);
+    ctx.fillText('V I T A H U B', W / 2, 96);
     Medal.draw(ctx, cx, cy, S, { tier, num, on: true, color, band: band || `${Medal.NAMES[tier]} · ${year}` }, FONT);
 
     ctx.fillStyle = col; ctx.font = `700 28px ${FONT}`;

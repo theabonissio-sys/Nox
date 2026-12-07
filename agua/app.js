@@ -102,9 +102,9 @@ for(const[k,v]of Object.entries(d.days)){if(!date.test(k)||!(v.goal>=1000&&v.goa
 s.ok=true;s.goal=Math.max(1000,Math.min(3500,+d.goal||2000));s.frozen=(d.frozen||[]).filter(k=>date.test(k));for(const k of['w','m','c'])s.seen[k]=d.seen?.[k]?1:0;s.light=!!d.light;s.remind=[60,120,180].includes(d.remind)?d.remind:0;if(time.test(d.from))s.from=d.from;if(time.test(d.to))s.to=d.to;return s}
 async function restore(f){try{S=clean(JSON.parse(await f.text()));save();render();toast('Restaurado')}catch(e){toast('Arquivo inválido')}}
 function share(){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),A='#38d6bb',F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-x.fillStyle='#07141a';x.fillRect(0,0,W,H);x.lineWidth=4;[[1.3,.18],[1.56,.09]].forEach(([k,al])=>{x.globalAlpha=al;x.strokeStyle=A;x.beginPath();Medal.hexAt(540,520,260*k).forEach(([u,v],i)=>x[i?'lineTo':'moveTo'](u,v));x.closePath();x.stroke()});x.globalAlpha=1;
-x.textAlign='center';x.fillStyle='#fff';x.font='700 30px '+F;x.fillText('V I T A H U B',540,130);
-Medal.draw(x,540,520,520,{tier:3,num:streak(),on:true,color:A,band:'DIAS SEGUIDOS'},F);
+x.fillStyle='#07141a';x.fillRect(0,0,W,H);x.lineWidth=4;[[1.28,.2]].forEach(([k,al])=>{x.globalAlpha=al;x.strokeStyle=A;x.beginPath();Medal.hexAt(540,480,270*k).forEach(([u,v],i)=>x[i?'lineTo':'moveTo'](u,v));x.closePath();x.stroke()});x.globalAlpha=1;
+x.textAlign='center';x.fillStyle='#fff';x.font='700 30px '+F;x.fillText('V I T A H U B',540,96);
+Medal.draw(x,540,480,540,{tier:3,num:streak(),on:true,color:A,band:'SEQUÊNCIA'},F);
 x.fillStyle=A;x.font='700 28px '+F;x.fillText('S E Q U Ê N C I A   D E   Á G U A',540,860);
 x.fillStyle='#fff';x.font='800 84px '+F;x.fillText(`Nível ${level()}`,540,965);x.fillStyle='#9aa1b3';x.font='400 38px '+F;x.fillText(`${count(medals(),m=>m[3])} medalhas conquistadas`,540,1040);
 x.fillStyle=A;x.fillRect(510,1230,60,6);
