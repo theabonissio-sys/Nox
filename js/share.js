@@ -42,19 +42,24 @@ const Share = (() => {
     ctx.fillStyle = '#fff'; ctx.font = `700 30px ${FONT}`;
     ctx.fillText('V I T A H U B', W / 2, 130);
 
-    ctx.fillStyle = col; hex(ctx, cx, cy, S); ctx.fill();
-    const d = S * .43, v = [.5, .866];
-    const g = ctx.createLinearGradient(cx - d * v[0], cy - d * v[1], cx + d * v[0], cy + d * v[1]);
-    g.addColorStop(0, mix(col, .3)); g.addColorStop(.5, mix(col, .3)); g.addColorStop(.5, mix(col, .1)); g.addColorStop(1, mix(col, .1));
-    ctx.fillStyle = g; hex(ctx, cx, cy, S * .875); ctx.fill();
-    ctx.save(); hex(ctx, cx, cy, S * .875); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,.3)';
-    [[.52, .60, .3], [.66, .70, .18]].forEach(([a, b, al]) => {
-      ctx.fillStyle = `rgba(255,255,255,${al})`;
-      ctx.beginPath(); ctx.moveTo(cx + S * (a - .5) + S * .45, cy - S * .6); ctx.lineTo(cx + S * (b - .5) + S * .45, cy - S * .6);
-      ctx.lineTo(cx + S * (b - .5) - S * .55, cy + S * .6); ctx.lineTo(cx + S * (a - .5) - S * .55, cy + S * .6); ctx.closePath(); ctx.fill();
-    });
+    const dark = p => { const n = parseInt(col.slice(1, 7), 16); return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * p + 14 * (1 - p))).join(',')})`; };
+    const light = mix(col, .78);
+    ctx.fillStyle = mix(col, .2); hex(ctx, cx, cy, S); ctx.fill();
+    const f = S * .875;
+    const g = ctx.createLinearGradient(cx - f * .25, cy - f * .43, cx + f * .25, cy + f * .43);
+    g.addColorStop(0, dark(.44)); g.addColorStop(.5, dark(.44)); g.addColorStop(.5, dark(.36)); g.addColorStop(1, dark(.36));
+    ctx.fillStyle = g; hex(ctx, cx, cy, f); ctx.fill();
+    ctx.save(); hex(ctx, cx, cy, f); ctx.clip();
+    // faixa diagonal (a mesma do app): 30 graus, do lado esquerdo até a ponta de baixo
+    const band = (t0, t1) => {
+      const dx = Math.cos(Math.PI / 6), dy = Math.sin(Math.PI / 6), nx = -dy, ny = dx, L = S * 1.2;
+      const p = t => [cx + nx * t * f, cy + ny * t * f];
+      const [ax, ay] = p(t0), [bx, by] = p(t1);
+      ctx.beginPath(); ctx.moveTo(ax - dx * L, ay - dy * L); ctx.lineTo(ax + dx * L, ay + dy * L); ctx.lineTo(bx + dx * L, by + dy * L); ctx.lineTo(bx - dx * L, by - dy * L); ctx.closePath(); ctx.fill();
+    };
+    ctx.fillStyle = col; band(.24, .6);
     ctx.restore();
+    const bc = [cx + (-Math.sin(Math.PI / 6)) * .42 * f + 34, cy + Math.cos(Math.PI / 6) * .42 * f - 14];
     const star = (x, y, r) => {
       ctx.beginPath();
       [[0, -1], [.24, -.24], [1, 0], [.24, .24], [0, 1], [-.24, .24], [-1, 0], [-.24, -.24]].forEach(([dx, dy], i) => ctx[i ? 'lineTo' : 'moveTo'](x + dx * r, y + dy * r));
@@ -65,11 +70,11 @@ const Share = (() => {
       for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * .45 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * k, y + Math.sin(a) * k); }
       ctx.closePath(); ctx.fillStyle = '#0a0c10'; ctx.fill();
     };
-    for (let i = 0; i < tier; i++) pip(cx + (i - (tier - 1) / 2) * 50, cy + S * .35, 22);
+    for (let i = 0; i < tier; i++) { const o = (i - (tier - 1) / 2) * 56; pip(bc[0] + Math.cos(Math.PI / 6) * o, bc[1] + Math.sin(Math.PI / 6) * o, 24); }
     if (tier >= 3) star(cx + S * .4, cy - S * .4, 48);
     if (tier >= 4) star(cx - S * .4, cy + S * .3, 28);
-    ctx.save(); ctx.translate(cx - 108, cy - 128); ctx.scale(9, 9);
-    ctx.strokeStyle = '#0a0c10'; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(cx - 108, cy - 150); ctx.scale(9, 9);
+    ctx.strokeStyle = light; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.stroke(new Path2D(ICONS[iconName])); ctx.restore();
 
     ctx.fillStyle = col; ctx.font = `700 28px ${FONT}`;

@@ -104,8 +104,8 @@ async function restore(f){try{S=clean(JSON.parse(await f.text()));save();render(
 function share(){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),A='#38d6bb',F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',P=[[50,0],[93,25],[93,75],[50,100],[7,75],[7,25]],hx=(cx,cy,s)=>{x.beginPath();P.forEach(([u,v],k)=>x[k?'lineTo':'moveTo'](cx+(u-50)/100*s,cy+(v-50)/100*s));x.closePath()};
 x.fillStyle='#07141a';x.fillRect(0,0,W,H);x.textAlign='center';x.lineWidth=4;[[1.3,.18],[1.56,.09]].forEach(([k,al])=>{x.globalAlpha=al;x.strokeStyle=A;hx(540,520,440*k);x.stroke()});x.globalAlpha=1;
 x.fillStyle='#fff';x.font='700 30px '+F;x.fillText('V I T A H U B',540,130);
-x.fillStyle=A;hx(540,520,440);x.fill();const g=x.createLinearGradient(540-190,520-330,540+190,520+330);g.addColorStop(0,'#72e3cf');g.addColorStop(.5,'#72e3cf');g.addColorStop(.5,'#4bdcc3');g.addColorStop(1,'#4bdcc3');x.fillStyle=g;hx(540,520,385);x.fill();
-x.fillStyle='#04201b';x.font='800 220px '+F;x.fillText(streak(),540,556);x.font='700 28px '+F;x.fillText('DIAS SEGUIDOS',540,636);
+x.fillStyle='#8fe9d9';hx(540,520,440);x.fill();const g=x.createLinearGradient(540-96,520-165,540+96,520+165);g.addColorStop(0,'#1b6b60');g.addColorStop(.5,'#1b6b60');g.addColorStop(.5,'#175a51');g.addColorStop(1,'#175a51');x.fillStyle=g;hx(540,520,385);x.fill();x.save();hx(540,520,385);x.clip();x.fillStyle=A;x.beginPath();x.moveTo(300,470);x.lineTo(780,747);x.lineTo(780,900);x.lineTo(300,623);x.closePath();x.fill();x.restore();
+x.fillStyle='#d6faf3';x.font='800 200px '+F;x.fillText(streak(),540,535);x.fillStyle='#04201b';x.font='700 24px '+F;x.save();x.translate(480,640);x.rotate(Math.PI/6);x.textAlign='center';x.fillText('DIAS SEGUIDOS',0,0);x.restore();
 x.fillStyle=A;x.font='700 28px '+F;x.fillText('S E Q U Ê N C I A   D E   Á G U A',540,860);
 x.fillStyle='#fff';x.font='800 84px '+F;x.fillText(`Nível ${level()}`,540,965);x.fillStyle='#9aa1b3';x.font='400 38px '+F;x.fillText(`${count(medals(),m=>m[3])} medalhas conquistadas`,540,1040);
 x.fillStyle=A;x.fillRect(510,1230,60,6);
