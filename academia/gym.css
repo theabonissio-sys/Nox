@@ -54,3 +54,12 @@ a.brand{text-decoration:none;padding:6px 0}
 .code{font-size:56px;font-weight:800;letter-spacing:.18em;text-align:center;margin:14px 0;color:var(--acc)}
 #cam .cam-n.mine::before{content:'VOCÊ';display:block;font-size:14px;letter-spacing:.16em;color:#fff;opacity:.8;margin-top:14px;font-weight:400;line-height:1.2;text-shadow:none}
 #cam .cam-opp span{line-height:1.2}
+
+.mini3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px;text-align:center}
+.mini3 b{display:block;font-size:1.3rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mini3 small{color:var(--muted);font-size:.74rem}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:110px;margin:14px 0 6px;align-items:end}
+.wk>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.wk i{display:block;width:100%;max-width:30px;border-radius:8px;background:var(--soft)}
+.wk i.hit{background:var(--acc)}.wk .now i:not(.hit){background:color-mix(in srgb,var(--acc) 40%,var(--soft))}
+.wk span{font-size:.72rem;color:var(--muted)}.wk .now span{color:var(--text)}

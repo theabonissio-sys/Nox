@@ -142,6 +142,16 @@
   };
   const dist = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(2).replace('.', ',')} km`;
   const clock = ms => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600); return `${h ? `${h}:` : ''}${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+  /* números da caminhada: ritmo, calorias (MET por velocidade x peso) e passos (passada ~ 41,5% da altura) */
+  const body = () => { try { const p = JSON.parse(localStorage.getItem('saude') || '{}').profile || {}; return { kg: +p.weight || 70, cm: +p.height || 170 }; } catch (e) { return { kg: 70, cm: 170 }; } };
+  const stats = (m, ms) => {
+    const km = m / 1000, h = ms / 36e5, v = h > 0 ? km / h : 0, b = body();
+    const met = v < 3 ? 2.3 : v < 4 ? 2.9 : v < 5.5 ? 3.5 : v < 6.5 ? 4.5 : v < 8 ? 7 : 9;
+    return { v, kcal: Math.round(met * b.kg * h), steps: Math.round(m / (b.cm * .00415)), pace: km >= .05 ? ms / 6e4 / km : 0 };
+  };
+  const pace = p => p && p < 60 ? `${Math.floor(p)}:${String(Math.round((p % 1) * 60) % 60).padStart(2, '0')}` : '—';
+  const goalKm = () => S.walkGoal || 3;
+  const mini = (n, l, id) => `<div><b${id ? ` id="${id}"` : ''}>${n}</b><small>${l}</small></div>`;
   // mapa simples: quadros do OpenStreetMap e o trajeto desenhado por cima (null separa trechos)
   const drawMap = (box, path) => {
     if (!box) return;
@@ -177,6 +187,9 @@
     $('#w-dist').textContent = dist(S.walking.m);
     $('#w-time').textContent = clock(Date.now() - S.walking.start);
     $('#w-gps').textContent = gps;
+    const st = stats(S.walking.m, Date.now() - S.walking.start);
+    $('#w-pace').textContent = pace(st.pace); $('#w-kcal').textContent = st.kcal; $('#w-steps').textContent = st.steps.toLocaleString('pt-BR');
+    $('#w-goal').style.width = Math.min(100, S.walking.m / goalKm() / 10) + '%';
     liveMap();
   };
   const onFix = ({ coords, timestamp }) => {
@@ -205,16 +218,36 @@
     awake();
   };
   const unfollow = () => { navigator.geolocation.clearWatch(watch); clearInterval(walkT); lock?.release().catch(() => {}); watch = lock = null; };
+  const weekBars = () => {
+    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = iso(d); return { k, l: 'DSTQQSS'[d.getDay()], m: (S.walks || []).filter(w => w.date === k).reduce((a, w) => a + w.m, 0) }; });
+    const mx = Math.max(goalKm() * 1000, ...days.map(d => d.m));
+    const tot = days.reduce((a, d) => a + d.m, 0), ms = (S.walks || []).filter(w => days.some(d => d.k === w.date)).reduce((a, w) => a + w.ms, 0);
+    return `<section class="card"><div class="row between"><h3>Esta semana</h3><b>${dist(tot)}</b></div>
+      <div class="wk">${days.map(d => `<div class="${d.k === iso() ? 'now' : ''}"><i style="height:${Math.max(4, d.m / mx * 100)}%" class="${d.m >= goalKm() * 1000 ? 'hit' : ''}"></i><span>${d.l}</span></div>`).join('')}</div>
+      <p class="muted">${tot ? `Ritmo médio ${pace(ms / 6e4 / (tot / 1000))} min/km` : 'Sem caminhadas nos últimos 7 dias'}</p></section>`;
+  };
+  const recordsCard = () => {
+    const w = S.walks || []; if (!w.length) return '';
+    const far = Math.max(...w.map(x => x.m)), fast = Math.min(...w.filter(x => x.m >= 500).map(x => x.ms / 6e4 / (x.m / 1000)), 99);
+    return `<section class="card"><h3>Recordes</h3><div class="mini3">${mini(dist(far), 'mais longe')}${mini(pace(fast), 'melhor ritmo')}${mini(w.length, 'caminhadas')}</div></section>`;
+  };
   const walkView = () => header('Caminhada', 'Distância pelo GPS') + (S.walking
-    ? `<section class="card hero"><p class="eyebrow">VOCÊ ANDOU</p><strong class="walk-dist" id="w-dist">${dist(S.walking.m)}</strong><span class="muted" id="w-time">${clock(Date.now() - S.walking.start)}</span><p class="muted" id="w-gps">${gps}</p><button class="btn primary block" data-act="walkStop">Terminar caminhada</button></section><div class="map" id="w-map" hidden></div>`
-    : `<section class="card hero"><span class="stat-ico">${icon('walk')}</span><button class="btn primary block" data-act="walkStart">Começar caminhada</button></section>`) +
-    `<p class="muted">Deixe o app aberto e a tela ligada. O valor é aproximado. O mapa vem do OpenStreetMap e precisa de internet.</p>
-    <section class="card"><h3>Últimas caminhadas</h3>${(S.walks || []).map((w, i) => `<button class="row between walk-row" data-act="walkMap" data-v="${i}" ${w.path ? '' : 'disabled'}><span>${w.date.slice(8)}/${w.date.slice(5, 7)}</span><b>${dist(w.m)}</b><small class="muted">${clock(w.ms)}${w.path ? ' · ver mapa' : ''}</small></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
+    ? `<section class="card hero"><p class="eyebrow">VOCÊ ANDOU</p><strong class="walk-dist" id="w-dist">${dist(S.walking.m)}</strong><span class="muted" id="w-time">${clock(Date.now() - S.walking.start)}</span>
+      <div class="pbar" style="margin:14px 0 4px"><u id="w-goal" style="width:${Math.min(100, S.walking.m / goalKm() / 10)}%"></u></div><small class="muted">Meta de hoje: ${String(goalKm()).replace('.', ',')} km</small>
+      <div class="mini3">${mini('—', 'min/km', 'w-pace')}${mini(0, 'kcal', 'w-kcal')}${mini(0, 'passos', 'w-steps')}</div>
+      <p class="muted" id="w-gps">${gps}</p><button class="btn primary block" data-act="walkStop">Terminar caminhada</button></section><div class="map" id="w-map" hidden></div>`
+    : `<section class="card hero"><span class="stat-ico">${icon('walk')}</span><button class="btn primary block" data-act="walkStart">Começar caminhada</button><button class="btn ghost block" data-act="walkGoal">Meta: ${String(goalKm()).replace('.', ',')} km por dia</button></section>`) +
+    (S.walking ? '' : weekBars() + recordsCard()) +
+    `<p class="muted">Deixe o app aberto e a tela ligada. Os valores são aproximados. O mapa vem do OpenStreetMap e precisa de internet.</p>
+    <section class="card"><h3>Últimas caminhadas</h3>${(S.walks || []).slice(0, 15).map((w, i) => `<button class="row between walk-row" data-act="walkMap" data-v="${i}" ${w.path ? '' : 'disabled'}><span>${w.date.slice(8)}/${w.date.slice(5, 7)}</span><b>${dist(w.m)}</b><small class="muted">${clock(w.ms)} · ${pace(w.ms / 6e4 / (w.m / 1000))}/km${w.kcal ? ' · ' + w.kcal + ' kcal' : ''}</small></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
   Object.assign(acts, {
+    walkGoal: () => sheet(`<h2>Meta diária</h2><div class="cali-pick">${[1, 2, 3, 5, 8, 10].map(k => `<button data-act="walkGoalSet" data-v="${k}"><b>${k} km</b></button>`).join('')}</div>`),
+    walkGoalSet: k => { S.walkGoal = +k; save(); close(); render(); },
     walkMap: i => {
       const w = (S.walks || [])[+i];
       if (!w?.path) return;
-      sheet(`<h2>${dist(w.m)} em ${clock(w.ms)}</h2><div class="map" id="s-map"></div>`);
+      const st = stats(w.m, w.ms);
+      sheet(`<h2>${dist(w.m)} em ${clock(w.ms)}</h2><div class="mini3">${mini(pace(st.pace), 'min/km')}${mini(w.kcal || st.kcal, 'kcal')}${mini(st.steps.toLocaleString('pt-BR'), 'passos')}</div><div class="map" id="s-map"></div>`);
       drawMap($('#s-map'), w.path);
     },
     walkStart: () => {
@@ -224,7 +257,7 @@
     walkStop: () => {
       unfollow();
       const w = S.walking;
-      if (w.m >= 1) S.walks = [{ date: iso(), m: Math.round(w.m), ms: Date.now() - w.start, path: w.path }, ...(S.walks || [])].slice(0, 20);
+      if (w.m >= 1) S.walks = [{ date: iso(), m: Math.round(w.m), ms: Date.now() - w.start, path: w.path, kcal: stats(w.m, Date.now() - w.start).kcal }, ...(S.walks || [])].slice(0, 40);
       toast(`Você andou ${dist(w.m)}`);
       delete S.walking; save(); render();
       // ao terminar, já abre o trajeto feito
