@@ -115,17 +115,17 @@
       const si = (ic, l, v, sub = '') => `<div class="card si"><span class="ib">${icon(ic)}</span><div><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div></div>`;
       return `${header('Progresso', 'Sua evolução ao longo do tempo')}
       ${seg('period', [['7', '7 dias'], ['30', '30 dias'], ['mes', 'Mensal']], S.period)}
-      ${pr.length ? `<section class="card hero-p"><div class="hp-top"><div><small>Média de sono</small><div class="hp-num" id="avg" data-min="${ps.avg}">${L.fmtDur(ps.avg)}</div>${delta(days, ps)}</div>${donut(pct, 'na meta')}</div>
+      ${pr.length ? `<section class="card hero-p solid"><div class="hp-top"><div><small>Média de sono</small><div class="hp-num" id="avg" data-min="${ps.avg}">${L.fmtDur(ps.avg)}</div>${delta(days, ps)}</div>${donut(pct, 'na meta')}</div>
         <div class="hp-row"><div><small>Noites</small><b>${ps.count}</b></div><div><small>Na meta</small><b>${ps.metCount} de ${ps.count}</b></div><div><small>Maior noite</small><b>${L.fmtDur(ps.max.minutes)}</b></div></div></section>` : ''}
       <section class="card prog chart-card">
         <div class="ch-head">${S.period === 'mes' ? `<button class="icon-btn" data-act="prog-prev" aria-label="Mês anterior">${icon('left')}</button><h3>${label}</h3><button class="icon-btn" data-act="prog-next" aria-label="Próximo mês" ${S.progMonth >= L.monthKey(t) ? 'disabled' : ''}>${icon('right')}</button>` : `<h3>Horas por noite</h3><span class="goal-l">Meta ${L.fmtDur(S.settings.goal)}</span>`}</div>
-        ${pr.length ? `${chart(days)}<p class="readout" id="readout" aria-live="polite">Toque numa barra</p>`
+        ${pr.length ? `${chart(days)}<p class="readout" id="readout" aria-live="polite">Toque numa barra</p><hr class="sep">${timingCard(days)}`
           : '<div class="empty small"><p>Nenhum registro neste período.</p><button class="btn ghost" data-act="register">Registrar sono</button></div>'}
       </section>
-      ${timingCard(days)}
-      <h2>Estatísticas gerais</h2>
-      ${g.count ? `<section class="stats">${si('moon', 'Média de sono', L.fmtDur(g.avg))}${si('crown', 'Maior duração', L.fmtDur(g.max.minutes), fmtDate(g.max.date, { day: '2-digit', month: 'short' }))}
-        ${si('clock', 'Total dormido', L.fmtDur(g.total))}${si('calendar', 'Noites registradas', g.count)}${si('target', 'Dias na meta', `${g.metPct}%`, `${g.metCount} de ${plural(g.count, 'noite', 'noites')}`)}${si('bolt', 'Maior sequência', plural(g.streak, 'dia', 'dias'))}</section>`
+      <h2>Seu histórico</h2>
+      ${g.count ? `<section class="recs"><div class="rec"><small>Maior duração</small><b>${L.fmtDur(g.max.minutes)}</b><span>${fmtDate(g.max.date, { day: '2-digit', month: 'short' })}</span></div><div class="rec"><small>Maior sequência</small><b>${plural(g.streak, 'dia', 'dias')}</b><span>na meta</span></div></section>
+        <section class="card lst"><div class="ls"><span>Média de sono</span><b>${L.fmtDur(g.avg)}</b></div><div class="ls"><span>Total dormido</span><b>${L.fmtDur(g.total)}</b></div><div class="ls"><span>Noites registradas</span><b>${g.count}</b></div>
+          <div class="ls lsb"><div><span>Dias na meta</span><b>${g.metPct}%</b></div><i class="pbar"><u style="width:${g.metPct}%"></u></i></div></section>`
         : empty('chart', 'Ainda sem estatísticas', 'Elas aparecem assim que você registrar sua primeira noite.', false)}`;
     },
 
@@ -285,10 +285,12 @@
     const hi = Math.max(goal, ...values) * 1.1;
     const y = m => y0 + ph - m / hi * ph, step = pw / days.length, bw = Math.min(30, step * .56), rx = Math.min(8, bw / 2);
     let out = '', hits = '';
+    const best = values.filter(Boolean).length > 2 ? Math.max(...values) : -1;
     days.forEach((d, i) => {
       const r = record(d), cx = step * i + step / 2;
       if (r) {
         const top = y(r.minutes);
+        if (r.minutes === best) { out += `<polygon class="crown" transform="translate(${cx} ${top - 9})" points="${star(Math.min(6, bw / 2.4))}"/>`; }
         out += `<path class="bar ${L.met(r) ? 'met' : 'low'}" style="--i:${i}" d="M${cx - bw / 2} ${y(0)}V${top + rx}a${rx} ${rx} 0 0 1 ${rx} -${rx}h${bw - 2 * rx}a${rx} ${rx} 0 0 1 ${rx} ${rx}V${y(0)}Z" data-d="${d}"/>`;
       } else out += `<circle class="none" cx="${cx}" cy="${y(0) - 2}" r="${Math.min(2.5, bw / 3)}"/>`;
       const show = days.length <= 7 || i === 0 || i === days.length - 1 || (days.length - 1 - i) % 10 === 0 && i < days.length - 5;
@@ -328,15 +330,14 @@
 
   const timingCard = days => {
     const t = L.timing(days.map(record).filter(Boolean));
-    if (t.count < 3) return `<section class="card prog"><h3>Seus horários</h3><p class="muted">Registre horários em 3 noites para ver sua rotina.</p></section>`;
+    if (t.count < 3) return `<div class="sub-h"><h3>Seus horários</h3></div><p class="muted">Registre horários em 3 noites para ver sua rotina.</p>`;
     const mean = k => t.nights.reduce((s, n) => s + n[k], 0) / t.nights.length;
     const a = mean('from'), b = mean('to'), lo = Math.floor((a - 90) / 60) * 60, hi = Math.ceil((b + 90) / 60) * 60;
     const pos = m => ((m - lo) / (hi - lo) * 100).toFixed(1);
-    return `<section class="card prog"><h3>Seus horários</h3>
+    return `<div class="sub-h"><h3>Seus horários</h3></div>
       <div class="trio"><div class="mini"><small>Dormir</small><b>${t.bed}</b></div><div class="mini"><small>Acordar</small><b>${t.wake}</b></div><div class="mini"><small>Variação</small><b>${t.spread} min</b></div></div>
       <div class="track" role="img" aria-label="Noite típica: dorme às ${t.bed} e acorda às ${t.wake}"><span class="fill" style="left:${pos(a)}%;width:${(pos(b) - pos(a)).toFixed(1)}%"></span></div>
-      <div class="track-l"><span>${L.toClock(lo)}</span><span>${L.toClock(hi)}</span></div>
-      </section>`;
+      <div class="track-l"><span>${L.toClock(lo)}</span><span>${L.toClock(hi)}</span></div>`;
   };
 
   /* instalar: só aparece no navegador; depois de instalado, some */
