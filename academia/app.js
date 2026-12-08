@@ -53,7 +53,7 @@
     <div class="catalog">${EX.filter(e => group === 'Todos' || e.group === group).map(e => `<button data-act="info" data-v="${e.id}"><img src="img/${e.id}-0.jpg" alt="" loading="lazy"><b>${e.name}</b><small>${e.gear}</small></button>`).join('')}</div>`;
 
   const sheet = html => { const s = $('#sheet'); s.innerHTML = `<div class="panel">${html}<button class="btn ghost block" data-act="close">Fechar</button></div>`; s.hidden = false; };
-  const close = () => { $('#sheet').hidden = true; };
+  const close = () => { $('#sheet').hidden = true; if (tab === 'calistenia' && !$('#cam')) render(); };
   document.addEventListener('click', e => { if (e.target.closest?.('#sheet [data-act=close]')) { if (rcode) { rstop?.(); Room.remove(rcode); rcode = null; } if (typeof hosting !== 'undefined' && hosting) { hosting = null; stopPeer(); } } });
   const showInfo = id => {
     const e = EX.find(x => x.id === id);
@@ -284,6 +284,31 @@
 
   ICONS.cali = 'M12 3a2 2 0 100 4 2 2 0 000-4zM5 9h14M12 9v6M12 15l-4 6M12 15l4 6';
   const CEX = [['flexao', 'Flexão'], ['agachamento', 'Agachamento'], ['abdominal', 'Abdominal'], ['polichinelo', 'Polichinelo'], ['barra', 'Barra']];
+  /* ---------- amigos ---------- */
+  const FC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const me = () => { if (!S.me) { S.me = Array.from({ length: 6 }, () => FC[Math.random() * FC.length | 0]).join(''); save(); } return S.me; };
+  const meLink = () => `${location.origin}${location.pathname}?f=${me()}`;
+  const pushProfile = () => { if (Room.on) Room.profile(me(), S.nick || 'Amigo', Object.fromEntries(CEX.map(([id]) => [id, best(id)]))); };
+  const friendsCard = () => {
+    const f = Object.entries(S.friends || {});
+    return `<section class="card"><div class="row between"><h3>Amigos</h3><button class="btn ghost small" data-act="friendAdd">Adicionar</button></div>
+      ${f.map(([id, n]) => `<div class="row between"><b>${esc(n)}</b><button class="btn ghost small" data-act="friendCall" data-v="${id}">Chamar para batalha</button></div>`).join('') || '<p class="muted">Adicione um amigo e chame direto para uma batalha.</p>'}</section>`;
+  };
+  let callTo = null, shownInv = '';
+  const syncSocial = async () => {
+    if (!Room.on || document.hidden || !S.me) return;
+    const fr = await Room.friends(S.me);
+    if (fr) { const o = Object.fromEntries(Object.entries(fr).map(([k, v]) => [k, String(v.nick || 'Amigo').slice(0, 16)])); if (JSON.stringify(o) !== JSON.stringify(S.friends || {})) { S.friends = o; save(); if (tab === 'calistenia' && !$('#cam') && $('#sheet').hidden) render(); } }
+    if ($('#cam') || !$('#sheet').hidden) return;
+    const inv = await Room.inbox(S.me);
+    for (const [from, d] of Object.entries(inv || {})) {
+      if (!d || Date.now() - (d.at || 0) > 6e5) { Room.dropInvite(S.me, from); continue; }
+      if (shownInv === from + d.code) return;
+      shownInv = from + d.code;
+      sheet(`<p class="eyebrow">CONVITE</p><h2>${esc(String(d.nick || 'Amigo').slice(0, 16))} chamou você</h2><p class="muted">Batalha de ${esc(Reps.EXS[d.id]?.name.toLowerCase() || 'calistenia')} · ${+d.secs || 60}s</p><button class="btn primary block" data-act="inviteGo" data-v="${from}.${esc(d.code)}">Entrar na batalha</button><button class="btn ghost block" data-act="inviteNo" data-v="${from}">Agora não</button>`);
+      return;
+    }
+  };
   const best = id => Math.max(0, ...(S.cali || []).filter(x => x.id === id).map(x => x.reps));
   const caliView = () => {
     const l = S.cali || [], today = l.filter(x => x.date === iso()), d = S.duels || [], w = d.filter(x => x.mine > x.theirs).length;
@@ -291,6 +316,7 @@
       `<section class="card hero"><strong class="walk-dist">${today.reduce((a, x) => a + x.reps, 0)}</strong><span class="muted">repetições hoje</span></section>
       <div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${best(id) ? 'Recorde ' + best(id) : Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
       <section class="card form"><h3>Batalha ao vivo</h3><p class="muted">Dois celulares, dois placares, a câmera só conta as suas repetições.</p><button class="btn primary block" data-act="battleNew">Criar sala</button><label>Entrar com código<input id="bcode" maxlength="4" placeholder="ABCD" autocapitalize="characters"></label><button class="btn ghost block" data-act="battleJoin">Entrar</button></section>
+${Room.on ? friendsCard() : ''}
       <section class="card form"><h3>Desafios</h3><label>Seu nome<input id="nick" maxlength="16" placeholder="Como os amigos te veem" value="${esc(S.nick || '')}"></label>
       ${d.length ? `<p class="muted">${w} vitória${w === 1 ? '' : 's'} em ${d.length} duelo${d.length === 1 ? '' : 's'}</p>` + d.slice(0, 6).map(x => `<div class="row between"><span>${esc(x.who)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.mine} x ${x.theirs}</b></div>`).join('') : '<p class="muted">Termine uma série e mande o desafio para um amigo.</p>'}</section>
       <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.reps}x</b></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
@@ -330,7 +356,7 @@
       res = r.reps > chal.reps ? `<p class="eyebrow">VOCÊ VENCEU ${esc(chal.who.toUpperCase())}</p>` : r.reps === chal.reps ? '<p class="eyebrow">EMPATE</p>' : `<p class="eyebrow">${esc(chal.who.toUpperCase())} VENCEU</p>`;
       res += `<p class="muted">${r.reps} x ${chal.reps}</p>`;
     } else if (rec) res = '<p class="eyebrow">NOVO RECORDE</p>';
-    chal = null; last = { id, reps: r.reps, rec }; save(); render();
+    chal = null; last = { id, reps: r.reps, rec }; save(); pushProfile(); render();
     sheet(`${res}<h2>${r.reps} ${Reps.EXS[id].name.toLowerCase()}</h2><button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>`);
   }, opts);
   const battleEnd = r => {
@@ -353,6 +379,7 @@
     try {
       rstop?.(); const code = rcode = await Room.create(id, secs, S.nick || 'Amigo');
       sheet(`<p class="eyebrow">CÓDIGO DA SALA</p><div class="code">${code}</div><p class="muted">${Reps.EXS[id].name} · ${secs}s. A sala fica aberta, pode mandar o convite e voltar.</p><button class="btn primary block" data-act="battleInvite" data-v="${code}">Enviar convite</button><button class="btn ghost block" data-act="battleCopy" data-v="${code}">Copiar link</button>`);
+      if (callTo) { Room.invite(callTo, me(), { nick: S.nick || 'Amigo', id, secs, code, at: Date.now() }); toast('Convite enviado'); callTo = null; }
       rstop = Room.watchGuest(code, g => { bwho = String(g.nick || 'Amigo').slice(0, 16); rBattle(id, secs, code, 'host'); });
     } catch (e) { sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
   };
@@ -417,6 +444,12 @@
     });
   };
   Object.assign(acts, {
+    friendAdd: () => sheet(`<h2>Adicionar amigo</h2><label class="form">Seu nome<input id="nick2" maxlength="16" value="${esc(S.nick || '')}" placeholder="Como o amigo te vê"></label><p class="muted">Mande seu link. Quando ele abrir, vocês já viram amigos.</p><button class="btn primary block" data-act="friendShare">Enviar meu link</button><label class="form">Ou digite o código dele<input id="fcode" maxlength="6" autocapitalize="characters" placeholder="ABC123"></label><button class="btn ghost block" data-act="friendType">Adicionar pelo código</button><p class="muted">Seu código: <b>${me()}</b></p>`),
+    friendShare: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await Room.profile(me(), S.nick || 'Amigo', {}); pushProfile(); const url = meLink(); try { if (navigator.share) await navigator.share({ title: 'VitaHub', text: `${S.nick || 'Eu'} te chamou para ser amigo no VitaHub. Toque no link:`, url }); else { await navigator.clipboard.writeText(url); toast('Link copiado'); } } catch (e) {} },
+    friendType: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(($('#fcode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); },
+    friendCall: id => { callTo = id; acts.battleNew(); },
+    inviteGo: v => { const [from, code] = v.split('.'); Room.dropInvite(S.me, from); close(); joinRoom(code); },
+    inviteNo: from => { Room.dropInvite(S.me, from); close(); },
     caliGo: id => run(id),
     battleNew: () => sheet(`<h2>Batalha ao vivo</h2><p class="muted">Escolha o exercício e o tempo</p><div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="battlePick" data-v="${id}"><b>${n}</b></button>`).join('')}</div>`),
     battlePick: id => sheet(`<h2>${Reps.EXS[id].name}</h2><p class="muted">Quanto tempo?</p><div class="cali-pick">${[30, 60, 90].map(t => `<button data-act="battleHost" data-v="${id}.${t}"><b>${t} segundos</b></button>`).join('')}</div>`),
@@ -440,6 +473,19 @@
     const b = new URLSearchParams(location.search).get('b');
     if (b) { tab = 'calistenia'; history.replaceState(null, '', location.pathname); setTimeout(() => joinRoom(b), 300); }
   } catch (e) { /* link inválido */ }
+  const addFriend = async id => {
+    if (!Room.on || id.length !== 6 || id === me()) return toast('Código inválido');
+    pushProfile(); await Room.profile(me(), S.nick || 'Amigo', Object.fromEntries(CEX.map(([k]) => [k, best(k)])));
+    const o = await Room.friendUp(me(), S.nick || 'Amigo', id);
+    if (!o) return toast('Não achei esse amigo');
+    S.friends = { ...(S.friends || {}), [id]: String(o.nick || 'Amigo').slice(0, 16) }; save(); close(); render(); toast(`${S.friends[id]} é seu amigo agora`);
+  };
+  if (Room.on) {
+    pushProfile();
+    try { const f = new URLSearchParams(location.search).get('f'); if (f) { tab = 'calistenia'; history.replaceState(null, '', location.pathname); setTimeout(() => sheet(`<p class="eyebrow">CONVITE DE AMIZADE</p><h2>Adicionar este amigo?</h2><label class="form">Seu nome<input id="nick2" maxlength="16" value="${esc(S.nick || '')}" placeholder="Como o amigo te vê"></label><button class="btn primary block" data-act="friendLink" data-v="${esc(f.toUpperCase().slice(0, 6))}">Adicionar</button>`), 400); } } catch (e) {}
+    Object.assign(acts, { friendLink: async id => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(id); } });
+    setInterval(syncSocial, 6000); document.addEventListener('visibilitychange', syncSocial); setTimeout(syncSocial, 1500);
+  }
   const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali'], ['caminhada', 'Caminhada', 'walk']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {
