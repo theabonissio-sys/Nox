@@ -237,19 +237,68 @@
 
   ICONS.cali = 'M12 3a2 2 0 100 4 2 2 0 000-4zM5 9h14M12 9v6M12 15l-4 6M12 15l4 6';
   const CEX = [['flexao', 'Flexão'], ['agachamento', 'Agachamento'], ['abdominal', 'Abdominal'], ['polichinelo', 'Polichinelo'], ['barra', 'Barra']];
+  const best = id => Math.max(0, ...(S.cali || []).filter(x => x.id === id).map(x => x.reps));
   const caliView = () => {
-    const l = S.cali || [], today = l.filter(x => x.date === iso());
+    const l = S.cali || [], today = l.filter(x => x.date === iso()), d = S.duels || [], w = d.filter(x => x.mine > x.theirs).length;
     return header('Calistenia', 'A câmera conta por você') +
       `<section class="card hero"><strong class="walk-dist">${today.reduce((a, x) => a + x.reps, 0)}</strong><span class="muted">repetições hoje</span></section>
-      <div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
-      <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map(x => `<div class="row between"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.reps}x</b></div>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
+      <div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${best(id) ? 'Recorde ' + best(id) : Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
+      <section class="card form"><h3>Desafios</h3><label>Seu nome<input id="nick" maxlength="16" placeholder="Como os amigos te veem" value="${esc(S.nick || '')}"></label>
+      ${d.length ? `<p class="muted">${w} vitória${w === 1 ? '' : 's'} em ${d.length} duelo${d.length === 1 ? '' : 's'}</p>` + d.slice(0, 6).map(x => `<div class="row between"><span>${esc(x.who)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.mine} x ${x.theirs}</b></div>`).join('') : '<p class="muted">Termine uma série e mande o desafio para um amigo.</p>'}</section>
+      <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.reps}x</b></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
   };
-  Object.assign(acts, {
-    caliGo: id => Cali.start(id, r => {
-      if (r) { S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms }, ...(S.cali || [])].slice(0, 60); save(); toast(`${r.reps} repetições salvas`); }
-      render();
-    }),
+  const link = (id, reps) => `${location.origin}${location.pathname}?d=${id}.${reps}.${encodeURIComponent(S.nick || 'Amigo')}`;
+  const card = async (id, reps, rec) => {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d'), F = 'DM Sans, system-ui, sans-serif';
+    try { await document.fonts.load('800 100px "DM Sans"'); } catch (e) {}
+    x.fillStyle = '#0b0e17'; x.fillRect(0, 0, 1080, 1350);
+    x.fillStyle = '#b6f23a'; x.textAlign = 'center';
+    x.font = `700 34px ${F}`; x.fillText('V I T A H U B   ·   D E S A F I O', 540, 150);
+    x.font = `800 440px ${F}`; x.fillText(String(reps), 540, 700);
+    x.fillStyle = '#fff'; x.font = `800 84px ${F}`; x.fillText(Reps.EXS[id].name.toUpperCase(), 540, 850);
+    x.fillStyle = '#9aa1b3'; x.font = `400 44px ${F}`;
+    x.fillText((S.nick || 'Eu') + (rec ? ' bateu o recorde' : ' fez'), 540, 940);
+    x.fillStyle = '#b6f23a'; x.fillRect(340, 1080, 400, 96); x.fillStyle = '#0b0e17'; x.font = `800 44px ${F}`; x.fillText('CONSEGUE SUPERAR?', 540, 1142);
+    return new Promise(r => c.toBlob(r, 'image/png'));
+  };
+  const share = async (id, reps, rec) => {
+    const b = await card(id, reps, rec), f = new File([b], 'desafio.png', { type: 'image/png' }), text = `Fiz ${reps} ${Reps.EXS[id].name.toLowerCase()}. Consegue superar? ${link(id, reps)}`;
+    try {
+      if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], text });
+      else if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard?.writeText(text); toast('Link copiado'); }
+    } catch (e) { /* cancelado */ }
+  };
+  let chal = null, last = null;
+  const run = id => Cali.start(id, r => {
+    if (!r) { chal = null; render(); return; }
+    const rec = r.reps > best(id);
+    S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms }, ...(S.cali || [])].slice(0, 60);
+    let res = '';
+    if (chal && chal.id === id) {
+      S.duels = [{ who: chal.who, id, mine: r.reps, theirs: chal.reps }, ...(S.duels || [])].slice(0, 30);
+      res = r.reps > chal.reps ? `<p class="eyebrow">VOCÊ VENCEU ${esc(chal.who.toUpperCase())}</p>` : r.reps === chal.reps ? '<p class="eyebrow">EMPATE</p>' : `<p class="eyebrow">${esc(chal.who.toUpperCase())} VENCEU</p>`;
+      res += `<p class="muted">${r.reps} x ${chal.reps}</p>`;
+    } else if (rec) res = '<p class="eyebrow">NOVO RECORDE</p>';
+    chal = null; last = { id, reps: r.reps, rec }; save(); render();
+    sheet(`${res}<h2>${r.reps} ${Reps.EXS[id].name.toLowerCase()}</h2><button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>`);
   });
+  Object.assign(acts, {
+    caliGo: id => run(id),
+    caliSend: () => last && share(last.id, last.reps, last.rec),
+    caliShare: i => { const x = (S.cali || [])[+i]; if (x) share(x.id, x.reps, x.reps >= best(x.id)); },
+    caliAccept: () => { close(); run(chal.id); },
+  });
+  document.addEventListener('change', e => { if (e.target.id === 'nick') { S.nick = e.target.value.trim().slice(0, 16); save(); } });
+  /* abriu por um link de desafio */
+  try {
+    const m = new URLSearchParams(location.search).get('d')?.split('.');
+    if (m && Reps.EXS[m[0]] && +m[1] > 0) {
+      chal = { id: m[0], reps: Math.min(999, +m[1]), who: decodeURIComponent(m.slice(2).join('.') || 'Amigo').slice(0, 16) };
+      tab = 'calistenia'; history.replaceState(null, '', location.pathname);
+      setTimeout(() => sheet(`<p class="eyebrow">DESAFIO</p><h2>${esc(chal.who)} fez ${chal.reps} ${Reps.EXS[chal.id].name.toLowerCase()}</h2><button class="btn primary block" data-act="caliAccept">Aceitar desafio</button>`), 300);
+    }
+  } catch (e) { /* link inválido */ }
   const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali'], ['caminhada', 'Caminhada', 'walk']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {
