@@ -237,7 +237,7 @@
       <div class="mini3">${mini('—', 'min/km', 'w-pace')}${mini(0, 'kcal', 'w-kcal')}${mini(0, 'passos', 'w-steps')}</div>
       <p class="muted" id="w-gps">${gps}</p><button class="btn primary block" data-act="walkStop">Terminar caminhada</button></section><div class="map" id="w-map" hidden></div>`
     : `<section class="card hero"><span class="stat-ico">${icon('walk')}</span><button class="btn primary block" data-act="walkStart">Começar caminhada</button><button class="btn ghost block" data-act="walkGoal">Meta: ${String(goalKm()).replace('.', ',')} km por dia</button></section>`) +
-    (S.walking ? '' : weekBars() + recordsCard()) +
+    (S.walking ? '' : ((S.walks || []).some(w => w.path?.length) ? `<button class="btn ghost block" data-act="walkAll">Mapa de todos os lugares</button>` : '') + weekBars() + recordsCard()) +
     `<p class="muted">Deixe o app aberto e a tela ligada. Os valores são aproximados. O mapa vem do OpenStreetMap e precisa de internet.</p>
     <section class="card"><h3>Últimas caminhadas</h3>${(S.walks || []).slice(0, 15).map((w, i) => `<button class="row between walk-row" data-act="walkMap" data-v="${i}" ${w.path ? '' : 'disabled'}><span>${w.date.slice(8)}/${w.date.slice(5, 7)}</span><b>${dist(w.m)}</b><small class="muted">${clock(w.ms)} · ${pace(w.ms / 6e4 / (w.m / 1000))}/km${w.kcal ? ' · ' + w.kcal + ' kcal' : ''}</small></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
   Object.assign(acts, {
@@ -247,8 +247,16 @@
       const w = (S.walks || [])[+i];
       if (!w?.path) return;
       const st = stats(w.m, w.ms);
-      sheet(`<h2>${dist(w.m)} em ${clock(w.ms)}</h2><div class="mini3">${mini(pace(st.pace), 'min/km')}${mini(w.kcal || st.kcal, 'kcal')}${mini(st.steps.toLocaleString('pt-BR'), 'passos')}</div><div class="map" id="s-map"></div>`);
+      sheet(`<h2>${dist(w.m)} em ${clock(w.ms)}</h2><div class="mini3">${mini(pace(st.pace), 'min/km')}${mini(w.kcal || st.kcal, 'kcal')}${mini(st.steps.toLocaleString('pt-BR'), 'passos')}</div><div class="map" id="s-map"></div><button class="btn ghost block" data-act="walkAll">Ver todos os lugares que andei</button>`);
       drawMap($('#s-map'), w.path);
+    },
+    walkAll: () => {
+      const ws = (S.walks || []).filter(w => w.path?.length), path = [];
+      ws.forEach(w => { if (path.length) path.push(null); path.push(...w.path); });
+      if (!path.length) return toast('Nenhum trajeto salvo ainda');
+      const km = ws.reduce((a, w) => a + w.m, 0);
+      sheet(`<h2>Todos os lugares</h2><div class="mini3">${mini(dist(km), 'no total')}${mini(ws.length, 'trajetos')}${mini(new Set(ws.map(w => w.date)).size, 'dias')}</div><div class="map" id="s-map"></div>`);
+      drawMap($('#s-map'), path);
     },
     walkStart: () => {
       if (!navigator.geolocation) return toast('Este aparelho não informa a localização');
