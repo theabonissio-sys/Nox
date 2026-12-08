@@ -29,3 +29,20 @@ a.brand{text-decoration:none;padding:6px 0}
 .map circle{stroke:#fff;stroke-width:3}.map .from{fill:#2f9e44}.map .to{fill:#2563eb}
 .map small{position:absolute;right:0;bottom:0;padding:2px 8px;font-size:.65rem;background:rgba(255,255,255,.85);color:#222;border-radius:10px 0 0 0}
 .walk-row{width:100%;min-height:44px;text-align:left}.walk-row:disabled{opacity:1}
+
+/* Calistenia: câmera */
+#cam{position:fixed;inset:0;z-index:50;background:#000;overflow:hidden}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam video{transform:scaleX(-1)}#cam canvas{transform:scaleX(-1)}
+#cam .cam-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px;background:linear-gradient(#000a,transparent);color:#fff;font-size:17px}
+#cam .cam-top button{width:40px;height:40px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:18px}
+#cam .cam-n{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:120px;font-weight:700;line-height:1;color:#b6f23a;text-shadow:0 2px 24px #000a}
+#cam .cam-n.pop{animation:camPop .25s ease-out}
+@keyframes camPop{from{transform:scale(1.25)}to{transform:scale(1)}}
+#cam .cam-msg{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 110px);text-align:center;color:#fff;font-size:17px;text-shadow:0 1px 10px #000;transition:opacity .2s}
+#cam .cam-bar{position:absolute;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom) + 90px);height:6px;border-radius:3px;background:#fff3;overflow:hidden}
+#cam .cam-bar i{display:block;height:100%;width:0;background:#b6f23a;transition:width .1s}
+#cam .cam-bot{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px)}
+.cali-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.cali-pick button{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:16px;border-radius:16px;border:0;background:var(--card);color:var(--text);font:inherit;text-align:left}
+.cali-pick button b{font-size:17px}.cali-pick button span{color:var(--muted);font-size:13px}

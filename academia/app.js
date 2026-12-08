@@ -235,12 +235,27 @@
   // o app foi fechado no meio: retoma a contagem (até 6 h depois)
   if (S.walking && Date.now() - S.walking.start < 216e5) { tab = 'caminhada'; follow(); } else delete S.walking;
 
-  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['caminhada', 'Caminhada', 'walk']];
+  ICONS.cali = 'M12 3a2 2 0 100 4 2 2 0 000-4zM5 9h14M12 9v6M12 15l-4 6M12 15l4 6';
+  const CEX = [['flexao', 'Flexão'], ['agachamento', 'Agachamento'], ['abdominal', 'Abdominal'], ['polichinelo', 'Polichinelo'], ['barra', 'Barra']];
+  const caliView = () => {
+    const l = S.cali || [], today = l.filter(x => x.date === iso());
+    return header('Calistenia', 'A câmera conta por você') +
+      `<section class="card hero"><strong class="walk-dist">${today.reduce((a, x) => a + x.reps, 0)}</strong><span class="muted">repetições hoje</span></section>
+      <div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
+      <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map(x => `<div class="row between"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.reps}x</b></div>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
+  };
+  Object.assign(acts, {
+    caliGo: id => Cali.start(id, r => {
+      if (r) { S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms }, ...(S.cali || [])].slice(0, 60); save(); toast(`${r.reps} repetições salvas`); }
+      render();
+    }),
+  });
+  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali'], ['caminhada', 'Caminhada', 'walk']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {
     const v = $('#view');
     v.className = tab === shown ? 'still' : 'enter'; shown = tab;
-    v.innerHTML = { hoje: todayView, rotina: routineView, aparelhos: gearView, caminhada: walkView }[tab]();
+    v.innerHTML = { hoje: todayView, rotina: routineView, aparelhos: gearView, calistenia: caliView, caminhada: walkView }[tab]();
     if (tab === 'caminhada') liveMap(true);
     wheel.select(TABS.findIndex(t => t[0] === tab));
   }
