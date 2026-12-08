@@ -2,7 +2,7 @@
    Cole a URL do seu banco em DB_URL. Vazio = usa a ligação direta entre celulares (PeerJS). */
 const Room = (() => {
   'use strict';
-  const DB_URL = '';
+  const DB_URL = 'https://vitahub-c0e6e-default-rtdb.firebaseio.com';
   const base = DB_URL.replace(/\/$/, '');
   const api = (path, method = 'GET', body) => fetch(`${base}/rooms/${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mk = () => Array.from({ length: 4 }, () => CODE[Math.random() * CODE.length | 0]).join('');
