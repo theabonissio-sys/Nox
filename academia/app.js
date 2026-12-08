@@ -54,7 +54,7 @@
 
   const sheet = html => { const s = $('#sheet'); s.innerHTML = `<div class="panel">${html}<button class="btn ghost block" data-act="close">Fechar</button></div>`; s.hidden = false; };
   const close = () => { $('#sheet').hidden = true; };
-  document.addEventListener('click', e => { if (e.target.closest?.('#sheet [data-act=close]') && typeof hosting !== 'undefined' && hosting) { hosting = null; stopPeer(); } });
+  document.addEventListener('click', e => { if (e.target.closest?.('#sheet [data-act=close]')) { if (rcode) { rstop?.(); Room.remove(rcode); rcode = null; } if (typeof hosting !== 'undefined' && hosting) { hosting = null; stopPeer(); } } });
   const showInfo = id => {
     const e = EX.find(x => x.id === id);
     if (!e) return;
@@ -345,8 +345,30 @@
   const stopPeer = () => { try { peer?.destroy(); } catch (e) {} peer = null; };
   const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mkCode = () => Array.from({ length: 4 }, () => CODE[Math.random() * CODE.length | 0]).join('');
   const battle = (id, conn, host, secs) => { close(); run(id, { battle: { conn, host, secs }, done: stopPeer }); };
+  /* servidor (Firebase): a sala fica salva, então sair do app não derruba */
+  let rcode = null, rstop = null;
+  const rBattle = (id, secs, code, role) => { if (role === 'host') { rcode = null; rstop = null; } const conn = Room.link(code, role); close(); run(id, { battle: { conn, host: role === 'host', secs }, done: () => { conn.stop(); if (role === 'host') Room.remove(code); } }); };
+  const roomHost = async (id, secs) => {
+    sheet('<h2>Criando sala…</h2>');
+    try {
+      rstop?.(); const code = rcode = await Room.create(id, secs, S.nick || 'Amigo');
+      sheet(`<p class="eyebrow">CÓDIGO DA SALA</p><div class="code">${code}</div><p class="muted">${Reps.EXS[id].name} · ${secs}s. A sala fica aberta, pode mandar o convite e voltar.</p><button class="btn primary block" data-act="battleInvite" data-v="${code}">Enviar convite</button><button class="btn ghost block" data-act="battleCopy" data-v="${code}">Copiar link</button>`);
+      rstop = Room.watchGuest(code, g => { bwho = String(g.nick || 'Amigo').slice(0, 16); rBattle(id, secs, code, 'host'); });
+    } catch (e) { sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
+  };
+  const roomJoin = async code => {
+    sheet('<h2>Entrando…</h2>');
+    try {
+      const r = await Room.peek(code);
+      if (!r || !r.id || Date.now() - (r.at || 0) > 36e5 || r.guest) return sheet('<h2>Não achei a sala</h2><p class="muted">Confira o código ou peça para o amigo criar de novo.</p>');
+      bwho = String(r.nick || 'Amigo').slice(0, 16);
+      await Room.join(code, S.nick || 'Amigo');
+      rBattle(r.id, Math.min(120, +r.secs || 60), code, 'guest');
+    } catch (e) { sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
+  };
   let hosting = null;
   const hostRoom = async (id, secs, tries = 0, keep) => {
+    if (Room.on) return roomHost(id, secs);
     if (!keep) sheet('<h2>Criando sala…</h2>');
     try { await loadPeer(); } catch (e) { return sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
     stopPeer(); const code = keep || mkCode(); peer = new Peer('vh-' + code); hosting = { id, secs, code };
@@ -377,6 +399,7 @@
   const joinRoom = async code => {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 4) return toast('O código tem 4 letras');
+    if (Room.on) return roomJoin(code);
     sheet('<h2>Entrando…</h2>');
     try { await loadPeer(); } catch (e) { return sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
     stopPeer(); peer = new Peer(); let ok = false;
