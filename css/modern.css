@@ -95,15 +95,15 @@ input,select{background:var(--soft);border-radius:14px}
 .delta{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--soft);color:var(--muted);font-size:.76rem;font-weight:700}
 .delta svg{width:10px;height:10px;fill:currentColor}
 .delta.up{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
-.ring{position:relative;width:96px;height:96px;flex:none}
-.ring svg{width:100%;height:100%;display:block}
-.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
-.ring .t{stroke:var(--soft)}
-.ring .p{stroke:var(--acc);stroke-dasharray:var(--c);stroke-dashoffset:var(--o);animation:ringin 1s .15s cubic-bezier(.2,.8,.2,1) backwards}
+.pring{position:relative;width:96px;height:96px;flex:none}
+.pring svg{width:100%;height:100%;display:block}
+.pring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.pring .t{stroke:var(--soft)}
+.pring .p{stroke:var(--acc);stroke-dasharray:var(--c);stroke-dashoffset:var(--o);animation:ringin 1s .15s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes ringin{from{stroke-dashoffset:var(--c)}}
-.ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.ring b{font-size:1.35rem;font-weight:800;letter-spacing:-.04em;line-height:1}
-.ring small{font-size:.66rem;color:var(--muted);font-weight:600}
+.pring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.pring b{font-size:1.35rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.pring small{font-size:.66rem;color:var(--muted);font-weight:600}
 .hp-row{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:16px}
 .hp-row>div{padding:0 12px;border-left:1px solid var(--line)}.hp-row>div:first-child{padding-left:0;border:0}
 .hp-row b{font-size:1rem;font-weight:800;letter-spacing:-.02em}
@@ -152,8 +152,8 @@ input,select{background:var(--soft);border-radius:14px}
 /* progresso: um destaque, menos caixas */
 .hero-p.solid{background:var(--acc);border-color:transparent;color:var(--on)}
 .hero-p.solid small{color:color-mix(in srgb,var(--on) 62%,transparent)}
-.hero-p.solid .ring .t{stroke:color-mix(in srgb,var(--on) 16%,transparent)}
-.hero-p.solid .ring .p{stroke:var(--on)}
+.hero-p.solid .pring .t{stroke:color-mix(in srgb,var(--on) 16%,transparent)}
+.hero-p.solid .pring .p{stroke:var(--on)}
 .hero-p.solid .delta,.hero-p.solid .delta.up{background:color-mix(in srgb,var(--on) 12%,transparent);color:var(--on)}
 .hero-p.solid .hp-row,.hero-p.solid .hp-row>div{border-color:color-mix(in srgb,var(--on) 16%,transparent)}
 .chart .crown{fill:var(--text)}

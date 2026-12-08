@@ -276,7 +276,7 @@
 
   const donut = (pct, text) => {
     const r = 40, c = 2 * Math.PI * r;
-    return `<div class="ring" role="img" aria-label="${pct}% das noites na meta"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="${r}"/><circle class="p" cx="50" cy="50" r="${r}" transform="rotate(-90 50 50)" style="--c:${c.toFixed(1)};--o:${(c * (1 - pct / 100)).toFixed(1)}"/></svg><div><b>${pct}%</b><small>${text}</small></div></div>`;
+    return `<div class="pring" role="img" aria-label="${pct}% das noites na meta"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="${r}"/><circle class="p" cx="50" cy="50" r="${r}" transform="rotate(-90 50 50)" style="--c:${c.toFixed(1)};--o:${(c * (1 - pct / 100)).toFixed(1)}"/></svg><div><b>${pct}%</b><small>${text}</small></div></div>`;
   };
 
   const chart = days => {
