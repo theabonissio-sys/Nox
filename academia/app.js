@@ -54,6 +54,7 @@
 
   const sheet = html => { const s = $('#sheet'); s.innerHTML = `<div class="panel">${html}<button class="btn ghost block" data-act="close">Fechar</button></div>`; s.hidden = false; };
   const close = () => { $('#sheet').hidden = true; };
+  document.addEventListener('click', e => { if (e.target.closest?.('#sheet [data-act=close]') && typeof hosting !== 'undefined' && hosting) { hosting = null; stopPeer(); } });
   const showInfo = id => {
     const e = EX.find(x => x.id === id);
     if (!e) return;
@@ -344,19 +345,35 @@
   const stopPeer = () => { try { peer?.destroy(); } catch (e) {} peer = null; };
   const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mkCode = () => Array.from({ length: 4 }, () => CODE[Math.random() * CODE.length | 0]).join('');
   const battle = (id, conn, host, secs) => { close(); run(id, { battle: { conn, host, secs }, done: stopPeer }); };
-  const hostRoom = async (id, secs, tries = 0) => {
-    sheet('<h2>Criando sala…</h2>');
+  let hosting = null;
+  const hostRoom = async (id, secs, tries = 0, keep) => {
+    if (!keep) sheet('<h2>Criando sala…</h2>');
     try { await loadPeer(); } catch (e) { return sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
-    stopPeer(); const code = mkCode(); peer = new Peer('vh-' + code);
-    peer.on('open', () => sheet(`<p class="eyebrow">CÓDIGO DA SALA</p><div class="code">${code}</div><p class="muted">${Reps.EXS[id].name} · ${secs}s. Esperando seu amigo entrar…</p><button class="btn primary block" data-act="battleInvite" data-v="${code}">Enviar convite</button><button class="btn ghost block" data-act="battleCopy" data-v="${code}">Copiar link</button>`));
+    stopPeer(); const code = keep || mkCode(); peer = new Peer('vh-' + code); hosting = { id, secs, code };
+    peer.on('open', () => { if (!keep) sheet(`<p class="eyebrow">CÓDIGO DA SALA</p><div class="code">${code}</div><p class="muted">${Reps.EXS[id].name} · ${secs}s. Esperando seu amigo entrar…</p><button class="btn primary block" data-act="battleInvite" data-v="${code}">Enviar convite</button><button class="btn ghost block" data-act="battleCopy" data-v="${code}">Copiar link</button>`); });
+    peer.on('disconnected', () => setTimeout(() => { try { if (hosting && peer && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 800));
+    const me = peer;
+    peer.on('close', () => { if (hosting && peer === me && hosting.code === code) setTimeout(() => hosting && hostRoom(id, secs, 0, code), 1000); });
     peer.on('connection', conn => conn.on('open', () => {
-      bwho = 'Amigo';
+      bwho = 'Amigo'; hosting = null;
       conn.on('data', m => { if (m.t === 'hi') bwho = String(m.nick || 'Amigo').slice(0, 16); });
       conn.send({ t: 'cfg', id, secs, nick: S.nick || 'Amigo' });
       battle(id, conn, true, secs);
     }));
-    peer.on('error', e => { if (e.type === 'unavailable-id' && tries < 4) hostRoom(id, secs, tries + 1); else sheet('<h2>Não deu certo</h2><p class="muted">Tente de novo.</p>'); });
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id') { if (keep && tries < 8) setTimeout(() => hosting && hostRoom(id, secs, tries + 1, keep), 1500); else if (!keep && tries < 4) hostRoom(id, secs, tries + 1); else { hosting = null; sheet('<h2>Não deu certo</h2><p class="muted">Tente de novo.</p>'); } }
+      else if (hosting && ['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) setTimeout(() => { try { peer.disconnected ? peer.reconnect() : 0; } catch (x) {} }, 1500);
+      else { hosting = null; sheet('<h2>Não deu certo</h2><p class="muted">Tente de novo.</p>'); }
+    });
   };
+  /* ao voltar para o app (ex.: depois de mandar o convite no WhatsApp), religa a sala se o celular derrubou */
+  const wakeHost = () => {
+    if (!hosting || document.hidden) return;
+    if (!peer || peer.destroyed) hostRoom(hosting.id, hosting.secs, 0, hosting.code);
+    else if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+  };
+  document.addEventListener('visibilitychange', wakeHost); addEventListener('online', wakeHost); addEventListener('pageshow', wakeHost);
+  setInterval(wakeHost, 4000);
   const joinRoom = async code => {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 4) return toast('O código tem 4 letras');
