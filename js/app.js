@@ -118,8 +118,8 @@
       ${pr.length ? `<section class="card hero-p"><div class="hp-top"><div><small>Média de sono</small><div class="hp-num" id="avg" data-min="${ps.avg}">${L.fmtDur(ps.avg)}</div>${delta(days, ps)}</div>${donut(pct, 'na meta')}</div>
         <div class="hp-row"><div><small>Noites</small><b>${ps.count}</b></div><div><small>Na meta</small><b>${ps.metCount} de ${ps.count}</b></div><div><small>Maior noite</small><b>${L.fmtDur(ps.max.minutes)}</b></div></div></section>` : ''}
       <section class="card prog chart-card">
-        <div class="ch-head">${S.period === 'mes' ? `<button class="icon-btn" data-act="prog-prev" aria-label="Mês anterior">${icon('left')}</button><h3>${label}</h3><button class="icon-btn" data-act="prog-next" aria-label="Próximo mês" ${S.progMonth >= L.monthKey(t) ? 'disabled' : ''}>${icon('right')}</button>` : `<h3>Horas por noite</h3><div class="lg"><span><i></i>Na meta</span><span><i style="background:color-mix(in srgb,var(--acc) 30%,var(--card))"></i>Abaixo</span></div>`}</div>
-        ${pr.length ? `${chart(days)}<p class="readout" id="readout" aria-live="polite">Toque numa barra para ver a noite</p>${highlights(days, ps)}`
+        <div class="ch-head">${S.period === 'mes' ? `<button class="icon-btn" data-act="prog-prev" aria-label="Mês anterior">${icon('left')}</button><h3>${label}</h3><button class="icon-btn" data-act="prog-next" aria-label="Próximo mês" ${S.progMonth >= L.monthKey(t) ? 'disabled' : ''}>${icon('right')}</button>` : `<h3>Horas por noite</h3><span class="goal-l">Meta ${L.fmtDur(S.settings.goal)}</span>`}</div>
+        ${pr.length ? `${chart(days)}<p class="readout" id="readout" aria-live="polite">Toque numa barra</p>`
           : '<div class="empty small"><p>Nenhum registro neste período.</p><button class="btn ghost" data-act="register">Registrar sono</button></div>'}
       </section>
       ${timingCard(days)}
@@ -280,35 +280,24 @@
   };
 
   const chart = days => {
-    const W = 340, H = 210, x0 = 28, y0 = 16, ph = 160, pw = W - x0 - 2;
+    const W = 340, H = 150, y0 = 8, ph = 112, pw = W;
     const goal = S.settings.goal, values = days.map(d => record(d)?.minutes || 0);
-    const hi = Math.ceil((Math.max(goal, ...values) + 20) / 120) * 120;
-    const y = m => y0 + ph - m / hi * ph, step = pw / days.length, bw = Math.min(26, step * .62), rx = Math.min(7, bw / 2);
+    const hi = Math.max(goal, ...values) * 1.1;
+    const y = m => y0 + ph - m / hi * ph, step = pw / days.length, bw = Math.min(30, step * .56), rx = Math.min(8, bw / 2);
     let out = '', hits = '';
-    for (let m = 0; m <= hi; m += 120) out += `<line class="gridline" x1="${x0}" x2="${W}" y1="${y(m)}" y2="${y(m)}"/><text x="0" y="${y(m) + 3.5}">${m / 60}h</text>`;
     days.forEach((d, i) => {
-      const r = record(d), cx = x0 + step * i + step / 2;
+      const r = record(d), cx = step * i + step / 2;
       if (r) {
-        const top = y(r.minutes), h = y(0) - top;
+        const top = y(r.minutes);
         out += `<path class="bar ${L.met(r) ? 'met' : 'low'}" style="--i:${i}" d="M${cx - bw / 2} ${y(0)}V${top + rx}a${rx} ${rx} 0 0 1 ${rx} -${rx}h${bw - 2 * rx}a${rx} ${rx} 0 0 1 ${rx} ${rx}V${y(0)}Z" data-d="${d}"/>`;
-      }
-      const show = days.length <= 7 || (S.period === 'mes' ? i % 5 === 0 : (days.length - 1 - i) % 5 === 0);
-      if (show) out += `<text class="xl" text-anchor="middle" x="${cx}" y="${H - 6}">${days.length <= 7 ? ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][L.parse(d).getDay()] : Number(d.slice(8))}</text>`;
-      const tip = `${fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${r ? `${L.fmtDur(r.minutes)}${L.met(r) ? ' · meta batida' : ` · meta ${L.fmtDur(r.goal)}`}` : 'sem registro'}`;
-      hits += `<rect class="hit" data-tip="${tip}" data-d="${d}" x="${x0 + step * i}" y="${y0 - 6}" width="${step}" height="${ph + 6}"/>`;
+      } else out += `<circle class="none" cx="${cx}" cy="${y(0) - 2}" r="${Math.min(2.5, bw / 3)}"/>`;
+      const show = days.length <= 7 || i === 0 || i === days.length - 1 || (days.length - 1 - i) % 10 === 0 && i < days.length - 5;
+      if (show) out += `<text class="xl" text-anchor="middle" x="${Math.min(W - 8, Math.max(8, cx))}" y="${H - 8}">${days.length <= 7 ? ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'][L.parse(d).getDay()] : Number(d.slice(8))}</text>`;
+      const tip = `${fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${r ? `${L.fmtDur(r.minutes)}${L.met(r) ? ' · meta batida' : ''}` : 'sem registro'}`;
+      hits += `<rect class="hit" data-tip="${tip}" data-d="${d}" x="${step * i}" y="0" width="${step}" height="${H - 18}"/>`;
     });
-    out += `<line class="goal" x1="${x0}" x2="${W}" y1="${y(goal)}" y2="${y(goal)}"/><g class="goal-chip" transform="translate(${W - 58} ${y(goal) - 21})"><rect width="58" height="19" rx="9.5"/><text x="29" y="13" text-anchor="middle">Meta ${L.fmtDur(goal).replace(/ /g, '').replace('min', '')}</text></g>`;
+    out += `<line class="goal" x1="0" x2="${W}" y1="${y(goal)}" y2="${y(goal)}"/>`;
     return `<svg class="chart" id="linechart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Horas dormidas por noite, com linha da meta">${out}${hits}</svg>`;
-  };
-
-  const insight = (ic, text) => `<div class="ins"><span class="ib">${icon(ic)}</span><span>${text}</span></div>`;
-  const highlights = (days, ps) => {
-    const streak = L.metStreak(S.records), rows = [];
-    if (streak) rows.push(insight('bolt', `<b>${plural(streak, 'noite seguida', 'noites seguidas')}</b> na meta`));
-    if (ps.count > 2) rows.push(insight('crown', `Maior noite do período: <b>${L.fmtDur(ps.max.minutes)}</b>`));
-    if (ps.metCount) rows.push(insight('star', `<b>${plural(ps.metCount, 'noite', 'noites')}</b> na meta neste período`));
-    if (!streak) rows.push(insight('target', `Durma <b>${L.fmtDur(S.settings.goal)}</b> para começar uma sequência`));
-    return `<div class="insights">${rows.slice(0, 3).join('')}</div>`;
   };
 
   const delta = (days, ps) => {
@@ -340,21 +329,13 @@
   const timingCard = days => {
     const t = L.timing(days.map(record).filter(Boolean));
     if (t.count < 3) return `<section class="card prog"><h3>Seus horários</h3><p class="muted">Registre horários em 3 noites para ver sua rotina.</p></section>`;
-    const W = 340, H = 190, x0 = 36, ph = 156, step = (W - x0 - 2) / days.length, bw = Math.min(14, step * .5);
-    const lo = Math.floor((Math.min(...t.nights.map(n => n.from)) - 30) / 120) * 120;
-    const hi = Math.ceil((Math.max(...t.nights.map(n => n.to)) + 30) / 120) * 120;
-    const y = m => 10 + (m - lo) / (hi - lo) * ph, gap = hi - lo > 960 ? 240 : 120;
     const mean = k => t.nights.reduce((s, n) => s + n[k], 0) / t.nights.length;
-    let out = '';
-    for (let m = lo; m <= hi; m += gap) out += `<line class="gridline" x1="${x0}" x2="${W}" y1="${y(m)}" y2="${y(m)}"/><text x="0" y="${y(m) + 3.5}">${L.toClock(m)}</text>`;
-    t.nights.forEach((n, i) => {
-      const cx = x0 + step * days.indexOf(n.date) + step / 2, r = Math.min(bw / 2, 6);
-      out += `<rect class="tbar" style="--i:${i}" x="${cx - bw / 2}" y="${y(n.from)}" width="${bw}" height="${Math.max(3, y(n.to) - y(n.from))}" rx="${r}"/>`;
-    });
-    out += `<line class="avgl" x1="${x0}" x2="${W}" y1="${y(mean('from'))}" y2="${y(mean('from'))}"/><line class="avgl" x1="${x0}" x2="${W}" y1="${y(mean('to'))}" y2="${y(mean('to'))}"/>`;
+    const a = mean('from'), b = mean('to'), lo = Math.floor((a - 90) / 60) * 60, hi = Math.ceil((b + 90) / 60) * 60;
+    const pos = m => ((m - lo) / (hi - lo) * 100).toFixed(1);
     return `<section class="card prog"><h3>Seus horários</h3>
-      <div class="trio"><div class="mini"><span class="ib">${icon('moon')}</span><small>Costuma dormir</small><b>${t.bed}</b></div><div class="mini"><span class="ib">${icon('sun')}</span><small>Costuma acordar</small><b>${t.wake}</b></div><div class="mini"><span class="ib">${icon('compass')}</span><small>Variação</small><b>${t.spread} min</b></div></div>
-      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Horários de dormir e acordar por noite">${out}</svg><p class="note-s">As linhas tracejadas marcam o horário médio de dormir e de acordar.</p>
+      <div class="trio"><div class="mini"><small>Dormir</small><b>${t.bed}</b></div><div class="mini"><small>Acordar</small><b>${t.wake}</b></div><div class="mini"><small>Variação</small><b>${t.spread} min</b></div></div>
+      <div class="track" role="img" aria-label="Noite típica: dorme às ${t.bed} e acorda às ${t.wake}"><span class="fill" style="left:${pos(a)}%;width:${(pos(b) - pos(a)).toFixed(1)}%"></span></div>
+      <div class="track-l"><span>${L.toClock(lo)}</span><span>${L.toClock(hi)}</span></div>
       </section>`;
   };
 

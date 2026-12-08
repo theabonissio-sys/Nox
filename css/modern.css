@@ -136,3 +136,15 @@ input,select{background:var(--soft);border-radius:14px}
 .si b{display:block;font-size:1.3rem;font-weight:800;letter-spacing:-.03em;margin-top:2px}
 .si span:not(.ib){font-size:.78rem;color:var(--muted)}
 .hp-top>div:first-child{min-width:0;flex:1}
+
+/* progresso minimalista */
+.goal-l{font-size:.8rem;font-weight:700;color:var(--muted)}
+.chart .none{fill:var(--line)}
+.chart .goal{opacity:.35}
+.readout{background:none;padding:0;font-weight:600;font-size:.82rem;color:var(--muted);text-align:center}
+.trio .mini{background:none;padding:0;border-left:1px solid var(--line);padding-left:14px}
+.trio .mini:first-child{border:0;padding-left:0}
+.track{position:relative;height:14px;border-radius:99px;background:var(--soft);overflow:hidden}
+.track .fill{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--acc);animation:tgrow .8s cubic-bezier(.2,.8,.2,1) backwards;transform-origin:left}
+@keyframes tgrow{from{transform:scaleX(0)}}
+.track-l{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:-6px}
