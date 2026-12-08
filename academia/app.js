@@ -35,7 +35,7 @@
         const l = log[it.key] || {}, prev = lastLoad(it.key, date);
         return `<article class="card ex ${l.done ? 'done' : ''}"><button class="ex-head" data-act="info" data-v="${esc(it.ex || '')}">${thumb(it)}<span><b>${esc(label(it))}</b><small>${esc(it.sets)} séries de ${esc(it.reps)}${prev ? ` · última: ${esc(prev)} kg` : ''}</small></span></button>
         <div class="two"><label>Carga (kg)<input type="number" inputmode="decimal" min="0" max="999" data-load="${it.key}" value="${esc(l.load || '')}"></label><button class="btn ${l.done ? 'primary' : 'ghost'}" data-act="done" data-v="${it.key}">${icon('check')} ${l.done ? 'Feito' : 'Marcar'}</button></div></article>`;
-      }).join('') + `<button class="btn ghost block" data-act="rest">${icon('clock')} Descanso de 60 s</button>`;
+      }).join('') + `<button class="btn ${done === p.items.length ? 'ghost' : 'primary'} block" data-act="doneAll" data-v="${done === p.items.length ? 0 : 1}">${icon('check')} ${done === p.items.length ? 'Desmarcar treino' : 'Marcar treino como feito'}</button><button class="btn ghost block" data-act="rest">${icon('clock')} Descanso de 60 s</button>`;
   };
 
   const routineView = () => {
@@ -108,6 +108,11 @@
       const log = (S.log[iso()] = S.log[iso()] || {});
       log[key] = { ...log[key], done: !log[key]?.done };
       save(); render(); navigator.vibrate?.(25);
+    },
+    doneAll: v => {
+      const log = (S.log[iso()] = S.log[iso()] || {});
+      plan(new Date().getDay()).items.forEach(it => { log[it.key] = { ...log[it.key], done: v === '1' }; });
+      save(); render(); navigator.vibrate?.(v === '1' ? [30, 40, 30] : 20); if (v === '1') toast('Treino feito. Bom trabalho!');
     },
     rest: () => {
       clearInterval(restT);
