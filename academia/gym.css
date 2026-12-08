@@ -46,3 +46,11 @@ a.brand{text-decoration:none;padding:6px 0}
 .cali-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .cali-pick button{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:16px;border-radius:16px;border:0;background:var(--card);color:var(--text);font:inherit;text-align:left}
 .cali-pick button b{font-size:17px}.cali-pick button span{color:var(--muted);font-size:13px}
+#cam .cam-n.mine{left:0;right:50%;top:14%;font-size:96px}
+#cam .cam-opp{position:absolute;left:50%;right:0;top:14%;text-align:center;color:#fff}
+#cam .cam-opp span{display:block;font-size:14px;letter-spacing:.16em;opacity:.8;margin-top:14px}
+#cam .cam-opp b{font-size:96px;font-weight:700;line-height:1;text-shadow:0 2px 24px #000a}
+#cam .cam-time{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 20px);text-align:center;color:#fff;font-size:22px;font-weight:700}
+.code{font-size:56px;font-weight:800;letter-spacing:.18em;text-align:center;margin:14px 0;color:var(--acc)}
+#cam .cam-n.mine::before{content:'VOCÊ';display:block;font-size:14px;letter-spacing:.16em;color:#fff;opacity:.8;margin-top:14px;font-weight:400;line-height:1.2;text-shadow:none}
+#cam .cam-opp span{line-height:1.2}

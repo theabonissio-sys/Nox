@@ -243,6 +243,7 @@
     return header('Calistenia', 'A câmera conta por você') +
       `<section class="card hero"><strong class="walk-dist">${today.reduce((a, x) => a + x.reps, 0)}</strong><span class="muted">repetições hoje</span></section>
       <div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${best(id) ? 'Recorde ' + best(id) : Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
+      <section class="card form"><h3>Batalha ao vivo</h3><p class="muted">Dois celulares, dois placares, a câmera só conta as suas repetições.</p><button class="btn primary block" data-act="battleNew">Criar sala</button><label>Entrar com código<input id="bcode" maxlength="4" placeholder="ABCD" autocapitalize="characters"></label><button class="btn ghost block" data-act="battleJoin">Entrar</button></section>
       <section class="card form"><h3>Desafios</h3><label>Seu nome<input id="nick" maxlength="16" placeholder="Como os amigos te veem" value="${esc(S.nick || '')}"></label>
       ${d.length ? `<p class="muted">${w} vitória${w === 1 ? '' : 's'} em ${d.length} duelo${d.length === 1 ? '' : 's'}</p>` + d.slice(0, 6).map(x => `<div class="row between"><span>${esc(x.who)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.mine} x ${x.theirs}</b></div>`).join('') : '<p class="muted">Termine uma série e mande o desafio para um amigo.</p>'}</section>
       <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.reps}x</b></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
@@ -270,8 +271,10 @@
     } catch (e) { /* cancelado */ }
   };
   let chal = null, last = null;
-  const run = id => Cali.start(id, r => {
+  const run = (id, opts) => Cali.start(id, r => {
+    opts?.done?.();
     if (!r) { chal = null; render(); return; }
+    if (r.battle) return battleEnd(r);
     const rec = r.reps > best(id);
     S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms }, ...(S.cali || [])].slice(0, 60);
     let res = '';
@@ -282,9 +285,58 @@
     } else if (rec) res = '<p class="eyebrow">NOVO RECORDE</p>';
     chal = null; last = { id, reps: r.reps, rec }; save(); render();
     sheet(`${res}<h2>${r.reps} ${Reps.EXS[id].name.toLowerCase()}</h2><button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>`);
-  });
+  }, opts);
+  const battleEnd = r => {
+    if (r.reps > 0) S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms }, ...(S.cali || [])].slice(0, 60);
+    S.duels = [{ who: bwho || 'Amigo', id: r.id, mine: r.reps, theirs: r.opp }, ...(S.duels || [])].slice(0, 30);
+    save(); render();
+    sheet(`<p class="eyebrow">${r.reps > r.opp ? 'VOCÊ VENCEU' : r.reps === r.opp ? 'EMPATE' : 'SEU AMIGO VENCEU'}</p><h2>${r.reps} x ${r.opp}</h2><p class="muted">${Reps.EXS[r.id].name}</p>`);
+  };
+  /* batalha ao vivo: os dois celulares se ligam direto (PeerJS), só o placar viaja */
+  let bwho = '', peer;
+  const loadPeer = () => window.Peer ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  const stopPeer = () => { try { peer?.destroy(); } catch (e) {} peer = null; };
+  const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mkCode = () => Array.from({ length: 4 }, () => CODE[Math.random() * CODE.length | 0]).join('');
+  const battle = (id, conn, host, secs) => { close(); run(id, { battle: { conn, host, secs }, done: stopPeer }); };
+  const hostRoom = async (id, secs, tries = 0) => {
+    sheet('<h2>Criando sala…</h2>');
+    try { await loadPeer(); } catch (e) { return sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
+    stopPeer(); const code = mkCode(); peer = new Peer('vh-' + code);
+    peer.on('open', () => sheet(`<p class="eyebrow">CÓDIGO DA SALA</p><div class="code">${code}</div><p class="muted">${Reps.EXS[id].name} · ${secs}s. Esperando seu amigo entrar…</p><button class="btn primary block" data-act="battleInvite" data-v="${code}">Enviar convite</button>`));
+    peer.on('connection', conn => conn.on('open', () => {
+      bwho = 'Amigo';
+      conn.on('data', m => { if (m.t === 'hi') bwho = String(m.nick || 'Amigo').slice(0, 16); });
+      conn.send({ t: 'cfg', id, secs, nick: S.nick || 'Amigo' });
+      battle(id, conn, true, secs);
+    }));
+    peer.on('error', e => { if (e.type === 'unavailable-id' && tries < 4) hostRoom(id, secs, tries + 1); else sheet('<h2>Não deu certo</h2><p class="muted">Tente de novo.</p>'); });
+  };
+  const joinRoom = async code => {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 4) return toast('O código tem 4 letras');
+    sheet('<h2>Entrando…</h2>');
+    try { await loadPeer(); } catch (e) { return sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
+    stopPeer(); peer = new Peer(); let ok = false;
+    const fail = () => { if (!ok) { stopPeer(); sheet('<h2>Não achei a sala</h2><p class="muted">Confira o código e peça para o amigo criar de novo.</p>'); } };
+    setTimeout(fail, 15000);
+    peer.on('error', fail);
+    peer.on('open', () => {
+      const conn = peer.connect('vh-' + code, { reliable: true });
+      conn.on('data', m => {
+        if (m.t !== 'cfg' || ok || !Reps.EXS[m.id]) return;
+        ok = true; bwho = String(m.nick || 'Amigo').slice(0, 16);
+        conn.send({ t: 'hi', nick: S.nick || 'Amigo' });
+        battle(m.id, conn, false, Math.min(120, +m.secs || 60));
+      });
+    });
+  };
   Object.assign(acts, {
     caliGo: id => run(id),
+    battleNew: () => sheet(`<h2>Batalha ao vivo</h2><p class="muted">Escolha o exercício e o tempo</p><div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="battlePick" data-v="${id}"><b>${n}</b></button>`).join('')}</div>`),
+    battlePick: id => sheet(`<h2>${Reps.EXS[id].name}</h2><p class="muted">Quanto tempo?</p><div class="cali-pick">${[30, 60, 90].map(t => `<button data-act="battleHost" data-v="${id}.${t}"><b>${t} segundos</b></button>`).join('')}</div>`),
+    battleHost: v => { const [id, t] = v.split('.'); hostRoom(id, +t); },
+    battleJoin: () => joinRoom($('#bcode')?.value),
+    battleInvite: async code => { const text = `Bora uma batalha de calistenia? Entre aqui: ${location.origin}${location.pathname}?b=${code} (ou use o código ${code})`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard?.writeText(text); toast('Convite copiado'); } } catch (e) {} },
     caliSend: () => last && share(last.id, last.reps, last.rec),
     caliShare: i => { const x = (S.cali || [])[+i]; if (x) share(x.id, x.reps, x.reps >= best(x.id)); },
     caliAccept: () => { close(); run(chal.id); },
@@ -298,6 +350,8 @@
       tab = 'calistenia'; history.replaceState(null, '', location.pathname);
       setTimeout(() => sheet(`<p class="eyebrow">DESAFIO</p><h2>${esc(chal.who)} fez ${chal.reps} ${Reps.EXS[chal.id].name.toLowerCase()}</h2><button class="btn primary block" data-act="caliAccept">Aceitar desafio</button>`), 300);
     }
+    const b = new URLSearchParams(location.search).get('b');
+    if (b) { tab = 'calistenia'; history.replaceState(null, '', location.pathname); setTimeout(() => joinRoom(b), 300); }
   } catch (e) { /* link inválido */ }
   const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali'], ['caminhada', 'Caminhada', 'walk']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });

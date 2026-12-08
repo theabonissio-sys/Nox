@@ -16,23 +16,38 @@ const Cali = (() => {
     el.id = 'cam';
     el.innerHTML = `<video playsinline muted></video><canvas></canvas>
       <div class="cam-top"><b>${ex.name}</b><button data-x aria-label="Fechar">✕</button></div>
-      <div class="cam-n">0</div><div class="cam-msg">Abrindo câmera…</div>
+      <div class="cam-n">0</div><div class="cam-opp" hidden><span>AMIGO</span><b>0</b></div><div class="cam-time" hidden></div><div class="cam-msg">Abrindo câmera…</div>
       <div class="cam-bar"><i></i></div>
       <div class="cam-bot"><button class="btn block" data-end hidden>Terminar</button></div>`;
     document.body.appendChild(el);
     const $ = s => el.querySelector(s), video = $('video'), cv = $('canvas'), ctx = cv.getContext('2d');
-    let stream, pose, raf, alive = true, t0 = 0, facing = 'user', countdown = 0, lastTs = -1;
+    let stream, pose, raf, alive = true, t0 = 0, facing = 'user', countdown = 0, lastTs = -1, endAt = 0, opp = 0, peerReady = false, myReady = false;
+    const B = opts.battle, send = m => { try { B.conn.send(m); } catch (e) {} };
+    const go = () => { countdown = performance.now() + 4000; if (B) endAt = countdown + B.secs * 1000; if (!loopOn) { loopOn = true; loop(); } };
+    let loopOn = false;
+    const tryGo = () => { if (B.host && peerReady && myReady) { send({ t: 'go' }); go(); } };
+    if (B) {
+      $('.cam-opp').hidden = false; $('.cam-time').hidden = false; $('.cam-n').classList.add('mine'); $('[data-end]').remove();
+      B.conn.on('data', m => {
+        if (m.t === 'ready') { peerReady = true; tryGo(); }
+        else if (m.t === 'go' && myReady) go();
+        else if (m.t === 'r' || m.t === 'done') { opp = m.n | 0; $('.cam-opp b').textContent = opp; }
+      });
+      B.conn.on('close', () => { if (alive && now0() < endAt) { msg('Seu amigo saiu'); setTimeout(() => finish(false), 1800); } });
+    }
     const msg = t => { $('.cam-msg').textContent = t; $('.cam-msg').style.opacity = t ? 1 : 0; };
+    const now0 = () => performance.now();
     const finish = save => {
       alive = false; cancelAnimationFrame(raf);
       stream?.getTracks().forEach(t => t.stop());
       try { pose?.close(); } catch (e) {}
       el.remove();
-      if (save && counter.reps > 0) done({ id, reps: counter.reps, ms: Date.now() - t0 });
+      if (B && save) done({ id, reps: counter.reps, ms: Date.now() - t0, opp, battle: true });
+      else if (save && counter.reps > 0) done({ id, reps: counter.reps, ms: Date.now() - t0 });
       else done(null);
     };
     $('[data-x]').onclick = () => finish(false);
-    $('[data-end]').onclick = () => finish(true);
+    const eb = $('[data-end]'); if (eb) eb.onclick = () => finish(true);
 
     const draw = (lm, asp) => {
       const W = cv.width, H = cv.height;
@@ -55,14 +70,21 @@ const Cali = (() => {
       try { r = pose.detectForVideo(video, now); } catch (e) { return; }
       const lm = r?.landmarks?.[0];
       draw(lm);
+      if (B && !countdown) return;
       if (now < countdown) { msg(String(Math.ceil((countdown - now) / 1000))); return; }
-      if (!t0) { t0 = Date.now(); $('[data-end]').hidden = false; }
+      if (!t0) { t0 = Date.now(); if (!B) $('[data-end]').hidden = false; }
+      if (B) {
+        const left = Math.max(0, Math.ceil((endAt - now) / 1000));
+        $('.cam-time').textContent = left + 's';
+        if (now >= endAt) { send({ t: 'done', n: counter.reps }); setTimeout(() => finish(true), 1200); alive = false; cancelAnimationFrame(raf); msg('Fim!'); return; }
+      }
       const o = counter.update(lm, video.videoWidth / video.videoHeight, now);
       $('.cam-bar i').style.width = Math.round(o.progress * 100) + '%';
       msg(!lm ? 'Não vejo você. Afaste o celular' : !o.ok ? (o.hint || ex.cue) : o.phase === 'wait' ? 'Comece quando quiser' : o.hint);
       if (o.ev === 'rep') {
         const n = $('.cam-n'); n.textContent = o.reps; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
         navigator.vibrate?.(40);
+        if (B) send({ t: 'r', n: o.reps });
       }
     };
     (async () => {
@@ -72,8 +94,8 @@ const Cali = (() => {
         msg('Carregando detector (só na 1ª vez, precisa de internet)…');
         pose = await load();
         if (!alive) return;
-        countdown = performance.now() + 4000;
-        loop();
+        if (B) { myReady = true; msg('Esperando seu amigo…'); send({ t: 'ready' }); tryGo(); loopOn = true; loop(); }
+        else { countdown = performance.now() + 4000; loopOn = true; loop(); }
       } catch (e) {
         const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
         msg(denied ? 'Permita a câmera para contar' : !pose ? 'Não consegui carregar o detector. Conecte à internet' : 'Algo deu errado');
