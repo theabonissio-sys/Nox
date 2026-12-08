@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0e17"><title>VitaHub</title>
+<style>html,body{margin:0;height:100%;background:#0b0e17;color:#fff;font:600 16px system-ui,sans-serif}body{display:grid;place-items:center;text-align:center;padding:24px}p{color:#9aa1b3;font-weight:400}</style></head>
+<body><div><h2>Atualizando…</h2><p id="s">Limpando a versão antiga</p></div>
+<script>
+(async () => {
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations?.() || [];
+    await Promise.all(regs.map(r => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.map(k => caches.delete(k)));
+  } catch (e) {}
+  document.getElementById('s').textContent = 'Pronto, abrindo o app';
+  setTimeout(() => location.replace('./?v=' + Date.now()), 600);
+})();
+</script></body></html>
