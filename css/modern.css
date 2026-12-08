@@ -86,3 +86,53 @@ input,select{background:var(--soft);border-radius:14px}
 .medal svg.mdl{width:100%;height:100%;overflow:visible;display:block}
 .medal .lock{position:absolute;right:2px;bottom:0;width:24px;height:24px;z-index:4;background:var(--bg);border-color:var(--line)}
 .party-box .medal{width:136px;height:136px}
+
+/* aba Progresso do Sono */
+.hero-p{padding:22px;display:grid;gap:18px}
+.hp-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.hp-top small,.hp-row small,.mini small,.si small{color:var(--muted);font-size:.78rem;font-weight:600;display:block}
+.hp-num{font-size:2.5rem;font-weight:800;letter-spacing:-.05em;line-height:1.05;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.delta{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--soft);color:var(--muted);font-size:.76rem;font-weight:700}
+.delta svg{width:10px;height:10px;fill:currentColor}
+.delta.up{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.ring{position:relative;width:96px;height:96px;flex:none}
+.ring svg{width:100%;height:100%;display:block}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .t{stroke:var(--soft)}
+.ring .p{stroke:var(--acc);stroke-dasharray:var(--c);stroke-dashoffset:var(--o);animation:ringin 1s .15s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes ringin{from{stroke-dashoffset:var(--c)}}
+.ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font-size:1.35rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.ring small{font-size:.66rem;color:var(--muted);font-weight:600}
+.hp-row{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:16px}
+.hp-row>div{padding:0 12px;border-left:1px solid var(--line)}.hp-row>div:first-child{padding-left:0;border:0}
+.hp-row b{font-size:1rem;font-weight:800;letter-spacing:-.02em}
+.card.prog{padding:20px;display:grid;gap:14px}
+.ch-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.ch-head h3{margin:0}
+.lg{display:flex;gap:12px;font-size:.72rem;color:var(--muted);font-weight:600}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--acc);margin-right:6px}
+.lg i.low{background:color-mix(in srgb,var(--acc) 30%,var(--card))}
+.chart .bar{transform-box:fill-box;transform-origin:bottom;animation:barup .7s calc(var(--i)*28ms) cubic-bezier(.2,.8,.2,1) backwards;transition:fill .2s}
+@keyframes barup{from{transform:scaleY(0)}}
+.chart .bar.met{fill:var(--acc)}
+.chart .bar.low{fill:color-mix(in srgb,var(--acc) 30%,var(--card))}
+.chart .bar.sel{stroke:var(--text);stroke-width:1.6}
+.chart .goal{stroke:var(--text);stroke-width:1.2;stroke-dasharray:3 5;opacity:.5}
+.chart .goal-chip rect{fill:var(--text)}.chart .goal-chip text{fill:var(--bg);font-size:10px;font-weight:800}
+.chart .xl{font-size:10.5px;font-weight:600}
+.chart .tbar{fill:color-mix(in srgb,var(--acc) 70%,var(--card));transform-box:fill-box;transform-origin:center;animation:tin .6s calc(var(--i)*40ms) cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes tin{from{transform:scaleY(0)}}
+.chart .avgl{stroke:var(--text);stroke-width:1;stroke-dasharray:3 5;opacity:.45}
+.readout{background:var(--soft);border-radius:14px;padding:11px 14px;color:var(--text);font-weight:600;font-size:.84rem;text-align:center;min-height:0}
+.insights{display:grid;gap:8px}
+.ins{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;background:var(--soft);font-size:.88rem}
+.ib{width:34px;height:34px;border-radius:11px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);display:grid;place-items:center;flex:none}
+.ib svg{width:18px;height:18px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mini{display:grid;gap:6px;justify-items:start;padding:12px;border-radius:16px;background:var(--soft)}
+.mini b{font-size:1.05rem;font-weight:800;letter-spacing:-.02em}
+.note-s{font-size:.74rem;color:var(--muted);margin:0}
+.si{padding:16px;display:grid;gap:12px;align-content:start;border-radius:20px}
+.si b{display:block;font-size:1.3rem;font-weight:800;letter-spacing:-.03em;margin-top:2px}
+.si span:not(.ib){font-size:.78rem;color:var(--muted)}
+.hp-top>div:first-child{min-width:0;flex:1}

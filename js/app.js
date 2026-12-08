@@ -111,21 +111,21 @@
       const days = S.period === 'mes' ? L.monthDays(S.progMonth) : Array.from({ length: Number(S.period) }, (_, i) => L.addDays(t, i - Number(S.period) + 1));
       const pr = days.map(record).filter(Boolean), ps = L.stats(pr), g = L.stats(S.records);
       const label = S.period === 'mes' ? cap(fmtDate(`${S.progMonth}-01`, { month: 'long', year: 'numeric' })) : `Últimos ${S.period} dias`;
+      const pct = ps.count ? Math.round(ps.metCount / ps.count * 100) : 0;
+      const si = (ic, l, v, sub = '') => `<div class="card si"><span class="ib">${icon(ic)}</span><div><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div></div>`;
       return `${header('Progresso', 'Sua evolução ao longo do tempo')}
       ${seg('period', [['7', '7 dias'], ['30', '30 dias'], ['mes', 'Mensal']], S.period)}
-      <section class="card chart-card">
-        ${S.period === 'mes' ? `<div class="month-nav"><button class="icon-btn" data-act="prog-prev" aria-label="Mês anterior">${icon('left')}</button><h3>${label}</h3><button class="icon-btn" data-act="prog-next" aria-label="Próximo mês" ${S.progMonth >= L.monthKey(t) ? 'disabled' : ''}>${icon('right')}</button></div>`
-          : `<h3>${label}</h3>`}
-        ${pr.length ? `<div class="row between period"><div><small>Média</small><b class="big" id="avg" data-min="${ps.avg}">${L.fmtDur(ps.avg)}</b></div><div><small>Noites</small><b>${ps.count}</b></div><div><small>Na meta</small><b>${ps.metCount} de ${ps.count}</b></div></div>
-          ${chart(days)}<p class="readout" id="readout" aria-live="polite">Toque no gráfico para ver os detalhes</p>
-          <div class="legend"><span>⭐ Meta atingida</span><span><i class="low"></i>Abaixo</span><span><i class="line"></i>Meta atual</span></div>
-          ${highlights(days, ps)}<button class="btn ghost small" data-act="replay">▶ Ver de novo</button>`
+      ${pr.length ? `<section class="card hero-p"><div class="hp-top"><div><small>Média de sono</small><div class="hp-num" id="avg" data-min="${ps.avg}">${L.fmtDur(ps.avg)}</div>${delta(days, ps)}</div>${donut(pct, 'na meta')}</div>
+        <div class="hp-row"><div><small>Noites</small><b>${ps.count}</b></div><div><small>Na meta</small><b>${ps.metCount} de ${ps.count}</b></div><div><small>Maior noite</small><b>${L.fmtDur(ps.max.minutes)}</b></div></div></section>` : ''}
+      <section class="card prog chart-card">
+        <div class="ch-head">${S.period === 'mes' ? `<button class="icon-btn" data-act="prog-prev" aria-label="Mês anterior">${icon('left')}</button><h3>${label}</h3><button class="icon-btn" data-act="prog-next" aria-label="Próximo mês" ${S.progMonth >= L.monthKey(t) ? 'disabled' : ''}>${icon('right')}</button>` : `<h3>Horas por noite</h3><div class="lg"><span><i></i>Na meta</span><span><i style="background:color-mix(in srgb,var(--acc) 30%,var(--card))"></i>Abaixo</span></div>`}</div>
+        ${pr.length ? `${chart(days)}<p class="readout" id="readout" aria-live="polite">Toque numa barra para ver a noite</p>${highlights(days, ps)}`
           : '<div class="empty small"><p>Nenhum registro neste período.</p><button class="btn ghost" data-act="register">Registrar sono</button></div>'}
       </section>
       ${timingCard(days)}
       <h2>Estatísticas gerais</h2>
-      ${g.count ? `<section class="stats">${stat('Média de sono', L.fmtDur(g.avg))}${stat('Maior duração', L.fmtDur(g.max.minutes), fmtDate(g.max.date, { day: '2-digit', month: 'short' }))}
-        ${stat('Total dormido', L.fmtDur(g.total))}${stat('Noites registradas', g.count)}${stat('Dias na meta', `${g.metPct}%`, `${g.metCount} de ${plural(g.count, 'noite', 'noites')}`)}${stat('Maior sequência', plural(g.streak, 'dia', 'dias'))}</section>`
+      ${g.count ? `<section class="stats">${si('moon', 'Média de sono', L.fmtDur(g.avg))}${si('crown', 'Maior duração', L.fmtDur(g.max.minutes), fmtDate(g.max.date, { day: '2-digit', month: 'short' }))}
+        ${si('clock', 'Total dormido', L.fmtDur(g.total))}${si('calendar', 'Noites registradas', g.count)}${si('target', 'Dias na meta', `${g.metPct}%`, `${g.metCount} de ${plural(g.count, 'noite', 'noites')}`)}${si('bolt', 'Maior sequência', plural(g.streak, 'dia', 'dias'))}</section>`
         : empty('chart', 'Ainda sem estatísticas', 'Elas aparecem assim que você registrar sua primeira noite.', false)}`;
     },
 
@@ -274,113 +274,87 @@
     return `${(Math.cos(a) * d).toFixed(1)},${(Math.sin(a) * d).toFixed(1)}`;
   }).join(' ');
 
+  const donut = (pct, text) => {
+    const r = 40, c = 2 * Math.PI * r;
+    return `<div class="ring" role="img" aria-label="${pct}% das noites na meta"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="${r}"/><circle class="p" cx="50" cy="50" r="${r}" transform="rotate(-90 50 50)" style="--c:${c.toFixed(1)};--o:${(c * (1 - pct / 100)).toFixed(1)}"/></svg><div><b>${pct}%</b><small>${text}</small></div></div>`;
+  };
+
   const chart = days => {
-    const W = 340, H = 220, x0 = 26, y0 = 20, ph = 174, pw = W - x0 - 8;
-    const goal = S.settings.goal, values = days.map(d => record(d)?.minutes).filter(Boolean);
-    // a escala acompanha os dados, para cada variação aparecer
-    const lo = Math.max(0, Math.floor((Math.min(goal, ...values) - 60) / 60) * 60), hi = Math.ceil((Math.max(goal, ...values) + 45) / 60) * 60;
-    const y = m => y0 + ph - (m - lo) / (hi - lo) * ph, step = pw / days.length, gap = Math.ceil((hi - lo) / 300) * 60;
-    let out = `<rect class="zone" x="${x0}" y="${y0 - 8}" width="${W - x0}" height="${y(goal) - y0 + 8}" fill="url(#gz)"/>`, hits = '';
-    for (let m = lo; m <= hi; m += gap) out += `<line class="gridline" x1="${x0}" x2="${W}" y1="${y(m)}" y2="${y(m)}"/><text x="0" y="${y(m) + 3}">${m / 60}h</text>`;
-    const pts = [];
+    const W = 340, H = 210, x0 = 28, y0 = 16, ph = 160, pw = W - x0 - 2;
+    const goal = S.settings.goal, values = days.map(d => record(d)?.minutes || 0);
+    const hi = Math.ceil((Math.max(goal, ...values) + 20) / 120) * 120;
+    const y = m => y0 + ph - m / hi * ph, step = pw / days.length, bw = Math.min(26, step * .62), rx = Math.min(7, bw / 2);
+    let out = '', hits = '';
+    for (let m = 0; m <= hi; m += 120) out += `<line class="gridline" x1="${x0}" x2="${W}" y1="${y(m)}" y2="${y(m)}"/><text x="0" y="${y(m) + 3.5}">${m / 60}h</text>`;
     days.forEach((d, i) => {
       const r = record(d), cx = x0 + step * i + step / 2;
-      if (r) pts.push({ x: cx, y: y(r.minutes), met: L.met(r), min: r.minutes });
+      if (r) {
+        const top = y(r.minutes), h = y(0) - top;
+        out += `<path class="bar ${L.met(r) ? 'met' : 'low'}" style="--i:${i}" d="M${cx - bw / 2} ${y(0)}V${top + rx}a${rx} ${rx} 0 0 1 ${rx} -${rx}h${bw - 2 * rx}a${rx} ${rx} 0 0 1 ${rx} ${rx}V${y(0)}Z" data-d="${d}"/>`;
+      }
       const show = days.length <= 7 || (S.period === 'mes' ? i % 5 === 0 : (days.length - 1 - i) % 5 === 0);
-      if (show) out += `<text text-anchor="middle" x="${cx}" y="${H - 5}">${days.length <= 7 ? ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][L.parse(d).getDay()] : Number(d.slice(8))}</text>`;
-      const tip = `${fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' })}: ${r ? `${L.fmtDur(r.minutes)} (meta ${L.fmtDur(r.goal)})${L.met(r) ? ' ⭐' : ''}` : 'sem registro'}`;
-      hits += `<rect class="hit" data-tip="${tip}" x="${x0 + step * i}" y="${y0}" width="${step}" height="${ph}"/>`;
+      if (show) out += `<text class="xl" text-anchor="middle" x="${cx}" y="${H - 6}">${days.length <= 7 ? ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][L.parse(d).getDay()] : Number(d.slice(8))}</text>`;
+      const tip = `${fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${r ? `${L.fmtDur(r.minutes)}${L.met(r) ? ' · meta batida' : ` · meta ${L.fmtDur(r.goal)}`}` : 'sem registro'}`;
+      hits += `<rect class="hit" data-tip="${tip}" data-d="${d}" x="${x0 + step * i}" y="${y0 - 6}" width="${step}" height="${ph + 6}"/>`;
     });
-    // curva suave que passa exatamente pelos pontos, sem criar picos que não existem
-    const path = pts.map((p, i) => {
-      if (!i) return `M${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-      const q = pts[i - 1], mx = ((p.x + q.x) / 2).toFixed(1);
-      return `C${mx} ${q.y.toFixed(1)} ${mx} ${p.y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-    }).join(' ');
-    out += `<line class="goal" x1="${x0}" x2="${W}" y1="${y(goal)}" y2="${y(goal)}"/><text class="goal-t" x="${x0 + 4}" y="${y(goal) - 5}">Meta ${L.fmtDur(goal)}</text>`;
-    if (pts.length > 1) out += `<path class="area" fill="url(#ga)" d="${path} L${pts[pts.length - 1].x} ${y(lo)} L${pts[0].x} ${y(lo)}Z"/>${['halo', 'glow', 'core'].map(c => `<path class="ln ${c}" stroke="url(#gline)" d="${path}"/>`).join('')}`;
-    const small = days.length > 7, best = pts.reduce((a, b) => !a || b.min > a.min ? b : a, null);
-    out += pts.map((p, i) => `<g class="pt ${p.met ? 'met' : 'low'} ${i === pts.length - 1 ? 'last' : ''}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})" data-x="${p.x.toFixed(1)}">
-      <circle class="boom" r="${small ? 5 : 8}"/>${p.met ? `<polygon class="mark" points="${star(small ? 5.5 : 9)}"/>` : `<circle class="mark" r="${small ? 3 : 5}"/>`}
-      ${p === best && pts.length > 2 ? `<text class="crown" text-anchor="middle" y="${small ? -9 : -14}">👑</text>` : ''}</g>`).join('');
-    if (pts.length > 1) out += '<g class="comet" opacity="0"><circle r="11" fill="#67e8f9" opacity=".22"/><circle r="6" fill="#a5f3fc" opacity=".6"/><circle r="3" fill="#fff"/></g>';
-    return `<svg class="chart" id="linechart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de linha das horas dormidas, com linha da meta"><defs>
-      <linearGradient id="gline" gradientUnits="userSpaceOnUse" x1="${x0}" y1="0" x2="${W}" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#818cf8"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
-      <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".5"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>
-      <linearGradient id="gz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".16"/></linearGradient></defs>${out}${hits}</svg>`;
+    out += `<line class="goal" x1="${x0}" x2="${W}" y1="${y(goal)}" y2="${y(goal)}"/><g class="goal-chip" transform="translate(${W - 58} ${y(goal) - 21})"><rect width="58" height="19" rx="9.5"/><text x="29" y="13" text-anchor="middle">Meta ${L.fmtDur(goal).replace(/ /g, '').replace('min', '')}</text></g>`;
+    return `<svg class="chart" id="linechart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Horas dormidas por noite, com linha da meta">${out}${hits}</svg>`;
   };
 
+  const insight = (ic, text) => `<div class="ins"><span class="ib">${icon(ic)}</span><span>${text}</span></div>`;
   const highlights = (days, ps) => {
-    const streak = L.metStreak(S.records), chips = [];
-    if (streak) chips.push(['fire', '🔥', plural(streak, 'noite seguida na meta', 'noites seguidas na meta')]);
-    if (ps.metCount) chips.push(['gold', '⭐', plural(ps.metCount, 'estrela neste período', 'estrelas neste período')]);
-    if (ps.count > 2) chips.push(['crown', '👑', `Maior noite: ${L.fmtDur(ps.max.minutes)}`]);
-    // compara só quando os dois períodos têm dados suficientes
+    const streak = L.metStreak(S.records), rows = [];
+    if (streak) rows.push(insight('bolt', `<b>${plural(streak, 'noite seguida', 'noites seguidas')}</b> na meta`));
+    if (ps.count > 2) rows.push(insight('crown', `Maior noite do período: <b>${L.fmtDur(ps.max.minutes)}</b>`));
+    if (ps.metCount) rows.push(insight('star', `<b>${plural(ps.metCount, 'noite', 'noites')}</b> na meta neste período`));
+    if (!streak) rows.push(insight('target', `Durma <b>${L.fmtDur(S.settings.goal)}</b> para começar uma sequência`));
+    return `<div class="insights">${rows.slice(0, 3).join('')}</div>`;
+  };
+
+  const delta = (days, ps) => {
     const prev = S.period === 'mes' ? L.monthDays(shiftMonth(S.progMonth, -1)) : days.map(d => L.addDays(d, -days.length));
     const before = L.stats(prev.map(record).filter(Boolean));
-    if (ps.count >= 3 && before.count >= 3) {
-      const diff = Math.round(ps.avg - before.avg);
-      if (diff > 0) chips.push(['up', '🚀', `+${diff} min na média que no período anterior`]);
-      else chips.push(['', '🌙', `Média do período anterior: ${L.fmtDur(before.avg)}`]);
-    }
-    if (!streak) chips.push(['', '✨', 'Alcance a meta e acenda uma estrela']);
-    return `<div class="chips">${chips.map(([c, e, t], i) => `<span class="hl ${c}" style="--i:${i}"><b>${e}</b>${t}</span>`).join('')}</div>`;
+    if (ps.count < 3 || before.count < 3) return '<span class="delta">Registre mais noites para comparar</span>';
+    const diff = Math.round(ps.avg - before.avg), a = Math.abs(diff);
+    if (!diff) return '<span class="delta">Igual ao período anterior</span>';
+    return `<span class="delta ${diff > 0 ? 'up' : 'down'}"><svg viewBox="0 0 12 12"><path d="${diff > 0 ? 'M6 1.5L11 9.5H1Z' : 'M6 10.5L1 2.5H11Z'}"/></svg>${a >= 60 ? L.fmtDur(a) : `${a} min`} vs. anterior</span>`;
   };
 
-  /* A linha se desenha com um cometa na ponta; cada noite acende quando ele chega. */
+  /* a média sobe até o valor; o anel e as barras crescem pelo CSS */
   let chartRun = 0;
   const playChart = () => {
-    const svg = $('#linechart');
-    if (!svg || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const run = ++chartRun, lines = $$('.ln', svg), comet = $('.comet', svg), area = $('.area', svg), avg = $('#avg');
-    const pts = $$('.pt', svg), len = lines.length ? lines[0].getTotalLength() : 0;
-    pts.forEach(p => p.classList.add('wait'));
-    lines.forEach(l => { l.style.strokeDasharray = `${len} ${len}`; l.style.strokeDashoffset = len; });
-    if (area) area.style.opacity = 0;
-    let stars = 0, start = null;
-    const duration = Math.min(2600, 900 + pts.length * 150);
+    const avg = $('#avg');
+    if (!avg || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const run = ++chartRun, end = Number(avg.dataset.min);
+    let start = null;
     const frame = now => {
-      if (run !== chartRun || !svg.isConnected) return;
-      start = start ?? now + 150;
-      const t = Math.min(1, Math.max(0, (now - start) / duration)), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-      let x = e * 340;
-      if (len) {
-        const at = lines[0].getPointAtLength(len * e);
-        x = at.x;
-        lines.forEach(l => { l.style.strokeDashoffset = len * (1 - e); });
-        comet.setAttribute('transform', `translate(${at.x} ${at.y})`);
-        comet.setAttribute('opacity', t > 0 && t < 1 ? 1 : 0);
-        area.style.opacity = e;
-      }
-      pts.forEach(p => {
-        if (!p.classList.contains('wait') || (t < 1 && Number(p.dataset.x) > x + .5) || t === 0) return;
-        p.classList.replace('wait', 'lit');
-        if (p.classList.contains('met')) tick(stars++);
-      });
-      if (avg) avg.textContent = L.fmtDur(Number(avg.dataset.min) * e);
-      if (t < 1) return requestAnimationFrame(frame);
-      svg.closest('.card').classList.add('done-play');
-      if (stars && S.settings.sounds) navigator.vibrate?.(35);
+      if (run !== chartRun || !avg.isConnected) return;
+      start = start ?? now;
+      const t = Math.min(1, (now - start) / 900), e = 1 - (1 - t) ** 3;
+      avg.textContent = L.fmtDur(end * e);
+      if (t < 1) requestAnimationFrame(frame);
     };
-    svg.closest('.card').classList.remove('done-play');
     requestAnimationFrame(frame);
   };
 
   const timingCard = days => {
     const t = L.timing(days.map(record).filter(Boolean));
-    if (t.count < 3) return `<section class="card"><h3>Seus horários</h3><p class="muted">Registre horários em 3 noites para ver sua rotina.</p></section>`;
-    const W = 340, H = 180, x0 = 36, ph = 152, step = (W - x0 - 2) / days.length, bw = Math.min(14, step * .5);
+    if (t.count < 3) return `<section class="card prog"><h3>Seus horários</h3><p class="muted">Registre horários em 3 noites para ver sua rotina.</p></section>`;
+    const W = 340, H = 190, x0 = 36, ph = 156, step = (W - x0 - 2) / days.length, bw = Math.min(14, step * .5);
     const lo = Math.floor((Math.min(...t.nights.map(n => n.from)) - 30) / 120) * 120;
     const hi = Math.ceil((Math.max(...t.nights.map(n => n.to)) + 30) / 120) * 120;
-    const y = m => 8 + (m - lo) / (hi - lo) * ph, gap = hi - lo > 960 ? 240 : 120;
+    const y = m => 10 + (m - lo) / (hi - lo) * ph, gap = hi - lo > 960 ? 240 : 120;
+    const mean = k => t.nights.reduce((s, n) => s + n[k], 0) / t.nights.length;
     let out = '';
-    for (let m = lo; m <= hi; m += gap) out += `<line class="gridline" x1="${x0}" x2="${W}" y1="${y(m)}" y2="${y(m)}"/><text x="0" y="${y(m) + 3}">${L.toClock(m)}</text>`;
-    t.nights.forEach(n => {
-      const cx = x0 + step * days.indexOf(n.date) + step / 2;
-      out += `<rect fill="#7c6cf6" x="${cx - bw / 2}" y="${y(n.from)}" width="${bw}" height="${Math.max(2, y(n.to) - y(n.from))}" rx="${bw / 2}"/><circle fill="#22d3ee" cx="${cx}" cy="${y(n.from) + bw / 2}" r="${bw / 2}"/>`;
+    for (let m = lo; m <= hi; m += gap) out += `<line class="gridline" x1="${x0}" x2="${W}" y1="${y(m)}" y2="${y(m)}"/><text x="0" y="${y(m) + 3.5}">${L.toClock(m)}</text>`;
+    t.nights.forEach((n, i) => {
+      const cx = x0 + step * days.indexOf(n.date) + step / 2, r = Math.min(bw / 2, 6);
+      out += `<rect class="tbar" style="--i:${i}" x="${cx - bw / 2}" y="${y(n.from)}" width="${bw}" height="${Math.max(3, y(n.to) - y(n.from))}" rx="${r}"/>`;
     });
-    return `<section class="card"><h3>Seus horários</h3><div class="row between period"><div><small>Costuma dormir</small><b>${t.bed}</b></div><div><small>Costuma acordar</small><b>${t.wake}</b></div><div><small>Variação</small><b>${t.spread} min</b></div></div>
-      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Horários de dormir e acordar por noite">${out}</svg>
+    out += `<line class="avgl" x1="${x0}" x2="${W}" y1="${y(mean('from'))}" y2="${y(mean('from'))}"/><line class="avgl" x1="${x0}" x2="${W}" y1="${y(mean('to'))}" y2="${y(mean('to'))}"/>`;
+    return `<section class="card prog"><h3>Seus horários</h3>
+      <div class="trio"><div class="mini"><span class="ib">${icon('moon')}</span><small>Costuma dormir</small><b>${t.bed}</b></div><div class="mini"><span class="ib">${icon('sun')}</span><small>Costuma acordar</small><b>${t.wake}</b></div><div class="mini"><span class="ib">${icon('compass')}</span><small>Variação</small><b>${t.spread} min</b></div></div>
+      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Horários de dormir e acordar por noite">${out}</svg><p class="note-s">As linhas tracejadas marcam o horário médio de dormir e de acordar.</p>
       </section>`;
   };
 
@@ -950,6 +924,7 @@
     if (hit) {
       $('#readout').textContent = hit.dataset.tip;
       $$('.chart .hit').forEach(h => h.classList.toggle('on', h === hit));
+      $$('.chart .bar').forEach(b => b.classList.toggle('sel', b.dataset.d === hit.dataset.d));
       return;
     }
     const el = e.target.closest('[data-act]');
