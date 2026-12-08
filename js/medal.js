@@ -49,7 +49,7 @@ const Medal = (() => {
       const bandP = clip(strip(19, 40, 50, 50), inn), fold = clip(strip(34, 40, 50, 50), inn);
       add(bandP, tone(base, .06));
       add(fold, tone(base, -.28));
-      texts.push({ t: band, x: 31, y: 70.6, size: band.length > 9 ? 6.4 : 8.2, rot: 30, fill: '#0b0e17', ls: .5 });
+      const bs = band.length > 9 ? 5.2 : 7; texts.push({ t: band, x: 36.8 - .175 * bs, y: 72.9 + .303 * bs, size: bs, rot: 30, fill: '#0b0e17', ls: .4 });
     }
     if (num != null) { const s = String(num); texts.push({ t: s, x: 50, y: cy + (s.length > 2 ? 6.4 : 8.6), size: s.length > 2 ? 19 : 25, rot: 0, fill: dark, ls: -.5 }); }
     else add(star4(50, cy, 17), dark);

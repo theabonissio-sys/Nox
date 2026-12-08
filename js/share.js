@@ -40,9 +40,9 @@ const Share = (() => {
     const y = wrap(ctx, title, 960, 900, 98);
     ctx.fillStyle = '#9aa1b3'; ctx.font = `400 38px ${FONT}`;
     wrap(ctx, desc, y + 76, 760, 54);
-    ctx.fillStyle = col; ctx.fillRect(W / 2 - 30, 1230, 60, 6);
+    ctx.fillStyle = col; ctx.fillRect(W / 2 - 30, 1190, 60, 6);
     ctx.fillStyle = '#6d7488'; ctx.font = `400 28px ${FONT}`;
-    ctx.fillText(date, W / 2, 1290);
+    ctx.fillText(date, W / 2, 1250);
     return c;
   };
 
