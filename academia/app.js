@@ -302,7 +302,7 @@
     sheet('<h2>Criando sala…</h2>');
     try { await loadPeer(); } catch (e) { return sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
     stopPeer(); const code = mkCode(); peer = new Peer('vh-' + code);
-    peer.on('open', () => sheet(`<p class="eyebrow">CÓDIGO DA SALA</p><div class="code">${code}</div><p class="muted">${Reps.EXS[id].name} · ${secs}s. Esperando seu amigo entrar…</p><button class="btn primary block" data-act="battleInvite" data-v="${code}">Enviar convite</button>`));
+    peer.on('open', () => sheet(`<p class="eyebrow">CÓDIGO DA SALA</p><div class="code">${code}</div><p class="muted">${Reps.EXS[id].name} · ${secs}s. Esperando seu amigo entrar…</p><button class="btn primary block" data-act="battleInvite" data-v="${code}">Enviar convite</button><button class="btn ghost block" data-act="battleCopy" data-v="${code}">Copiar link</button>`));
     peer.on('connection', conn => conn.on('open', () => {
       bwho = 'Amigo';
       conn.on('data', m => { if (m.t === 'hi') bwho = String(m.nick || 'Amigo').slice(0, 16); });
@@ -336,7 +336,8 @@
     battlePick: id => sheet(`<h2>${Reps.EXS[id].name}</h2><p class="muted">Quanto tempo?</p><div class="cali-pick">${[30, 60, 90].map(t => `<button data-act="battleHost" data-v="${id}.${t}"><b>${t} segundos</b></button>`).join('')}</div>`),
     battleHost: v => { const [id, t] = v.split('.'); hostRoom(id, +t); },
     battleJoin: () => joinRoom($('#bcode')?.value),
-    battleInvite: async code => { const text = `Bora uma batalha de calistenia? Entre aqui: ${location.origin}${location.pathname}?b=${code} (ou use o código ${code})`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard?.writeText(text); toast('Convite copiado'); } } catch (e) {} },
+    battleInvite: async code => { const url = `${location.origin}${location.pathname}?b=${code}`, text = `Bora uma batalha de calistenia? Toque no link e já entra na sala (código ${code})`; try { if (navigator.share) await navigator.share({ title: 'Batalha VitaHub', text, url }); else { await navigator.clipboard?.writeText(`${text} ${url}`); toast('Convite copiado'); } } catch (e) {} },
+    battleCopy: async code => { try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?b=${code}`); toast('Link copiado'); } catch (e) { toast('Não consegui copiar'); } },
     caliSend: () => last && share(last.id, last.reps, last.rec),
     caliShare: i => { const x = (S.cali || [])[+i]; if (x) share(x.id, x.reps, x.reps >= best(x.id)); },
     caliAccept: () => { close(); run(chal.id); },
