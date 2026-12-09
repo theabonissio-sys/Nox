@@ -69,23 +69,61 @@ const Reps = (() => {
     },
   };
 
-  const createCounter = id => {
-    const ex = EXS[id];
-    let phase = 'wait', reps = 0, v = null, dip = 999, last = -1e9, lost = 0;
-    const out = (o = {}) => ({ reps, phase, v, ok: true, ev: null, hint: '', progress: v == null ? 0 : clamp((ex.hi - v) / (ex.hi - ex.lo)), ...o });
-    /* recebe o valor medido, já suavizado aqui */
-    const feed = (raw, t) => {
-      v = v == null ? raw : v + (raw - v) * .5;
+  /* tempo mínimo de uma repetição de verdade (ms): abaixo disso é tremida ou erro do detector */
+  const MIN_MS = { flexao: 550, agachamento: 650, abdominal: 500, polichinelo: 320, barra: 700 };
+  const limits = (ex, cal) => {
+    if (!cal) return { lo: ex.lo, hi: ex.hi, half: ex.half };
+    const r = cal.top - cal.bottom;
+    return { lo: cal.bottom + r * .3, hi: cal.top - r * .22, half: cal.bottom + r * .55 };
+  };
+
+  /* calibração: a pessoa faz 2 repetições devagar e a gente aprende o alto e o baixo do movimento dela */
+  const createCalibrator = id => {
+    const ex = EXS[id], H = 22, peaks = [], valleys = [];
+    let top = null, bot = null, dir = 0, last = null, lastT = 0, bad = 0;
+    const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+    const update = (lm, asp, t) => {
+      const m = lm ? ex.metric(lm, asp) : { ok: false };
+      if (!m.ok) { bad++; return { ok: false, hint: m.hint || ex.cue, progress: Math.min(valleys.length, 2) / 2, done: false }; }
+      let v = m.v;
+      if (last != null && Math.abs(v - last) > 70 && t - lastT < 200) v = last; // pulo impossível: erro do detector
+      last = v; lastT = t;
+      if (top == null) { top = bot = v; }
+      if (dir >= 0) { if (v > top) top = v; else if (top - v > H) { peaks.push(top); dir = -1; bot = v; } }
+      else { if (v < bot) bot = v; else if (v - bot > H) { valleys.push(bot); dir = 1; top = v; } }
+      const n = Math.min(valleys.length, 2);
+      if (peaks.length >= 2 && valleys.length >= 2) {
+        const tp = med(peaks.slice(-3)), bt = med(valleys.slice(-3));
+        if (tp - bt >= 30) return { ok: true, done: true, progress: 1, cal: { top: tp, bottom: bt } };
+        peaks.length = valleys.length = 0; // movimento pequeno demais: recomeça
+        return { ok: true, done: false, progress: 0, hint: 'Faça o movimento completo' };
+      }
+      return { ok: true, done: false, progress: n / 2, hint: '' };
+    };
+    return { update };
+  };
+
+  const createCounter = (id, cal) => {
+    const ex = EXS[id], L = limits(ex, cal), minMs = MIN_MS[id] || 500;
+    let phase = 'wait', reps = 0, v = null, raw = null, dip = 999, last = -1e9, lost = 0, downAt = 0, hiN = 0, loN = 0;
+    const out = (o = {}) => ({ reps, phase, v, ok: true, ev: null, hint: '', progress: v == null ? 0 : clamp((L.hi - v) / (L.hi - L.lo)), ...o });
+    const feed = (rawV, t) => {
+      // erro do detector: salto grande entre dois quadros seguidos é ignorado
+      if (raw != null && Math.abs(rawV - raw) > 65) { raw = rawV; return out(); }
+      raw = rawV;
+      v = v == null ? rawV : v + (rawV - v) * .5;
       let ev = null, hint = '';
-      if (phase === 'wait') { if (v > ex.hi) phase = 'up'; }
+      hiN = v > L.hi ? hiN + 1 : 0; loN = v < L.lo ? loN + 1 : 0; // confirma em 2 quadros seguidos
+      if (phase === 'wait') { if (hiN >= 2) phase = 'up'; }
       else if (phase === 'up') {
         dip = Math.min(dip, v);
-        if (v < ex.lo) phase = 'down';
-        else if (v > ex.hi && dip < ex.half) { hint = 'Vá mais fundo'; dip = 999; }
-        else if (v > ex.hi) dip = 999;
-      } else if (v > ex.hi) {
+        if (loN >= 2) { phase = 'down'; downAt = t; }
+        else if (hiN >= 2 && dip < L.half) { hint = 'Vá mais fundo'; dip = 999; }
+        else if (hiN >= 2) dip = 999;
+      } else if (hiN >= 2) {
         phase = 'up'; dip = 999;
-        if (t - last > 350) { reps++; last = t; ev = 'rep'; }
+        if (t - downAt < minMs) hint = 'Mais devagar, com controle';
+        else if (t - last > 350) { reps++; last = t; ev = 'rep'; }
       }
       return out({ ev, hint });
     };
@@ -93,15 +131,15 @@ const Reps = (() => {
       const m = lm ? ex.metric(lm, asp) : { ok: false };
       if (!m.ok) {
         if (!lost) lost = t;
-        if (t - lost > 1500) { phase = 'wait'; v = null; dip = 999; }
+        if (t - lost > 1500) { phase = 'wait'; v = raw = null; dip = 999; hiN = loN = 0; }
         return out({ ok: false, hint: m.hint || '' });
       }
       lost = 0;
       return feed(m.v, t);
     };
-    const reset = () => { phase = 'wait'; reps = 0; v = null; dip = 999; lost = 0; };
+    const reset = () => { phase = 'wait'; reps = 0; v = raw = null; dip = 999; lost = 0; hiN = loN = 0; };
     return { feed, update, reset, get reps() { return reps; } };
   };
 
-  return { EXS, LINES, angle, createCounter };
+  return { EXS, LINES, angle, createCounter, createCalibrator };
 })();

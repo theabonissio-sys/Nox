@@ -69,17 +69,19 @@ const Cali = (() => {
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
   const start = (id, done, opts = {}) => {
-    const ex = Reps.EXS[id], counter = Reps.createCounter(id), B = opts.battle;
+    const ex = Reps.EXS[id], B = opts.battle, calKey = 'cali_cal_' + id;
+    let cal = null; try { cal = JSON.parse(localStorage.getItem(calKey)); if (!(cal && cal.top - cal.bottom >= 30)) cal = null; } catch (e) {}
+    let counter = Reps.createCounter(id, cal), calib = null;
     const el = document.createElement('div');
     el.id = 'cam'; if (B) el.classList.add('battle');
     el.innerHTML = `<video playsinline muted></video><canvas class="cam-pose"></canvas>
       <div class="cam-vig"></div>
-      <div class="cam-top"><b>${ex.name}</b><span class="cam-time" hidden></span><span class="cam-tb"><button data-snd aria-label="Som">${muted ? '🔇' : '🔊'}</button><button data-x aria-label="Fechar">✕</button></span></div>
+      <div class="cam-top"><b>${ex.name}</b><span class="cam-time" hidden></span><span class="cam-tb"><button data-recal aria-label="Recalibrar" hidden>↻</button><button data-snd aria-label="Som">${muted ? '🔇' : '🔊'}</button><button data-x aria-label="Fechar">✕</button></span></div>
       <div class="cam-board" hidden></div>
       <div class="cam-core"><svg viewBox="0 0 200 200"><circle class="rt" cx="100" cy="100" r="92"/><circle class="rp" cx="100" cy="100" r="92"/></svg><div class="cam-n">0</div><div class="cam-combo"></div></div>
       <div class="cam-slam"></div><div class="cam-toast"></div><div class="cam-cd"></div>
       <div class="cam-msg">Abrindo câmera…</div>
-      <div class="cam-bot"><button class="btn block" data-end hidden>Terminar</button></div>`;
+      <div class="cam-bot"><button class="btn block" data-end hidden>Terminar</button><button class="btn ghost block" data-skip hidden>Pular calibração</button></div>`;
     document.body.appendChild(el);
     const $ = s => el.querySelector(s), video = $('video'), cv = $('.cam-pose'), ctx = cv.getContext('2d');
     const fx = mkFx(el); fx.size();
@@ -146,6 +148,14 @@ const Cali = (() => {
       else if (save && counter.reps > 0) done(res);
       else done(null);
     };
+    const begin = () => {
+      $('[data-skip]').hidden = true; $('[data-recal]').hidden = !!(B && myReady);
+      if (B) { myReady = true; $('[data-recal]').hidden = true; msg(B.host ? 'Esperando os outros ficarem prontos…' : 'Esperando todos ficarem prontos…'); send({ t: 'ready' }); tryGo(); }
+      else countdown = performance.now() + 4000;
+    };
+    const startCal = () => { calib = Reps.createCalibrator(id); $('[data-skip]').hidden = false; $('[data-recal]').hidden = true; rp.style.strokeDashoffset = C; msg('Calibrando: faça 2 repetições devagar e completas'); };
+    $('[data-skip]').onclick = () => { calib = null; cal = null; counter = Reps.createCounter(id); begin(); };
+    $('[data-recal]').onclick = () => { try { localStorage.removeItem(calKey); } catch (e) {} cal = null; counter = Reps.createCounter(id); countdown = 0; startCal(); };
     $('[data-x]').onclick = () => finish(false);
     $('[data-snd]').onclick = e => { muted = !muted; try { localStorage.setItem('cali_mute', muted ? '1' : '0'); } catch (x) {} e.currentTarget.textContent = muted ? '🔇' : '🔊'; Sfx.tick(); };
     const eb = $('[data-end]'); if (eb) eb.onclick = () => finish(true);
@@ -186,13 +196,20 @@ const Cali = (() => {
       try { r = pose.detectForVideo(video, now); } catch (e) { return; }
       const lm = r?.landmarks?.[0];
       draw(lm);
-      if (B && !countdown) return;
+      if (calib) {
+        const c = calib.update(lm, video.videoWidth / video.videoHeight, now);
+        rp.style.strokeDashoffset = C * (1 - c.progress);
+        if (c.done) { cal = c.cal; try { localStorage.setItem(calKey, JSON.stringify(cal)); } catch (e) {} counter = Reps.createCounter(id, cal); calib = null; slam('CALIBRADO', '#38d6bb'); Sfx.five(); const [x, y] = centre(); fx.burst(x, y, 36, 1.4); navigator.vibrate?.([30, 30, 60]); setTimeout(() => alive && begin(), 900); countdown = 0; }
+        else msg(!lm ? 'Não vejo você. Afaste o celular' : !c.ok ? (c.hint || ex.cue) : c.hint || 'Calibrando: faça 2 repetições devagar e completas');
+        return;
+      }
+      if (!countdown) return;
       if (now < countdown) {
         const k = Math.ceil((countdown - now) / 1000) - 1;
         if (k !== lastCd) { lastCd = k; const c = $('.cam-cd'); c.textContent = k > 0 ? k : 'VAI!'; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); k > 0 ? Sfx.tick() : Sfx.go(); if (k <= 0) { const [x, y] = centre(); fx.burst(x, y, 50, 1.6); navigator.vibrate?.(80); } }
         msg(''); return;
       }
-      if (!t0) { t0 = Date.now(); if (!B) $('[data-end]').hidden = false; $('.cam-cd').classList.remove('go'); $('.cam-cd').textContent = ''; }
+      if (!t0) { t0 = Date.now(); $('[data-recal]').hidden = true; if (!B) $('[data-end]').hidden = false; $('.cam-cd').classList.remove('go'); $('.cam-cd').textContent = ''; }
       if (B) {
         const left = Math.max(0, Math.ceil((endAt - now) / 1000));
         const tm = $('.cam-time'); tm.textContent = left + 's'; tm.classList.toggle('hot', left <= 10);
@@ -217,8 +234,8 @@ const Cali = (() => {
         msg('Carregando detector (só na 1ª vez, precisa de internet)…');
         pose = await load();
         if (!alive) return;
-        if (B) { myReady = true; msg(B.host ? 'Esperando os outros ficarem prontos…' : 'Esperando todos ficarem prontos…'); send({ t: 'ready' }); tryGo(); loopOn = true; loop(); }
-        else { countdown = performance.now() + 4000; loopOn = true; loop(); }
+        loopOn = true; loop();
+        if (cal) begin(); else startCal();
       } catch (e) {
         const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
         msg(denied ? 'Permita a câmera para contar' : !pose ? 'Não consegui carregar o detector. Conecte à internet' : 'Algo deu errado');
