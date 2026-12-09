@@ -56,7 +56,7 @@
 
   const sheet = html => { const s = $('#sheet'); s.innerHTML = `<div class="panel">${html}<button class="btn ghost block" data-act="close">Fechar</button></div>`; s.hidden = false; };
   const close = () => { $('#sheet').hidden = true; if (tab === 'calistenia' && !$('#cam')) render(); };
-  document.addEventListener('click', e => { if (e.target.closest?.('#sheet [data-act=close]')) { if (rcode) { rstop?.(); Room.remove(rcode); rcode = null; } if (typeof hosting !== 'undefined' && hosting) { hosting = null; stopPeer(); } } });
+  document.addEventListener('click', e => { if (e.target.closest?.('#sheet [data-act=close]')) { rClose(); if (typeof hosting !== 'undefined' && hosting) { hosting = null; stopPeer(); } } });
   const showInfo = id => {
     const e = EX.find(x => x.id === id);
     if (!e) return;
@@ -362,10 +362,12 @@ ${Room.on ? friendsCard() : ''}
     sheet(`${res}<h2>${r.reps} ${Reps.EXS[id].name.toLowerCase()}</h2><button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>`);
   }, opts);
   const battleEnd = r => {
+    const list = (r.players || []).slice().sort((a, b) => b.n - a.n || (a.me ? -1 : 1)), pos = list.findIndex(p => p.me) + 1, medal = ['🥇', '🥈', '🥉'];
     if (r.reps > 0) S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms }, ...(S.cali || [])].slice(0, 60);
-    S.duels = [{ who: bwho || 'Amigo', id: r.id, mine: r.reps, theirs: r.opp }, ...(S.duels || [])].slice(0, 30);
-    save(); render();
-    sheet(`<p class="eyebrow">${r.reps > r.opp ? 'VOCÊ VENCEU' : r.reps === r.opp ? 'EMPATE' : 'SEU AMIGO VENCEU'}</p><h2>${r.reps} x ${r.opp}</h2><p class="muted">${Reps.EXS[r.id].name}</p>`);
+    S.duels = [{ who: list.filter(p => !p.me).map(p => p.nick).join(', ').slice(0, 24) || 'Amigo', id: r.id, mine: r.reps, theirs: r.opp }, ...(S.duels || [])].slice(0, 30);
+    save(); pushProfile(); render();
+    sheet(`${pos === 1 ? '<div class="crown">👑</div>' : ''}<p class="eyebrow">${pos === 1 ? 'VOCÊ VENCEU' : `VOCÊ FICOU EM ${pos}º`}</p><h2>${r.reps} ${Reps.EXS[r.id].name.toLowerCase()}</h2><div class="pod">${list.map((p, i) => `<div class="pr ${p.me ? 'me' : ''} ${i === 0 ? 'w1' : ''}"><span class="md">${medal[i] || i + 1}</span><span class="av sm">${esc((p.nick || '?').charAt(0).toUpperCase())}</span><span class="nm">${p.me ? 'Você' : esc(p.nick)}</span><span class="pn">${p.n}</span></div>`).join('')}</div>`);
+    Cali.celebrate(pos === 1 ? 160 : 70); pos === 1 ? Cali.Sfx.win() : Cali.Sfx.end(); navigator.vibrate?.(pos === 1 ? [60, 40, 60, 40, 120] : 60);
   };
   /* batalha ao vivo: os dois celulares se ligam direto (PeerJS), só o placar viaja */
   let bwho = '', peer;
@@ -373,27 +375,46 @@ ${Room.on ? friendsCard() : ''}
   const stopPeer = () => { try { peer?.destroy(); } catch (e) {} peer = null; };
   const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mkCode = () => Array.from({ length: 4 }, () => CODE[Math.random() * CODE.length | 0]).join('');
   const battle = (id, conn, host, secs) => { close(); run(id, { battle: { conn, host, secs }, done: stopPeer }); };
-  /* servidor (Firebase): a sala fica salva, então sair do app não derruba */
-  let rcode = null, rstop = null;
-  const rBattle = (id, secs, code, role) => { if (role === 'host') { rcode = null; rstop = null; } const conn = Room.link(code, role); close(); run(id, { battle: { conn, host: role === 'host', secs }, done: () => { conn.stop(); if (role === 'host') Room.remove(code); } }); };
+  /* servidor (Firebase): a sala fica salva, então sair do app não derruba. Até 6 pessoas. */
+  let rcode = null, rstop = null, rrole = null, rsig = '';
+  const rClose = () => { if (!rcode) return; rstop?.(); rrole === 'host' ? Room.remove(rcode) : Room.leave(rcode, me()); rcode = null; };
+  const rBattle = (id, secs, code, role) => {
+    rstop?.(); rstop = null; const conn = Room.link(code, me(), role === 'host'); rcode = null; close();
+    run(id, { battle: { conn, host: role === 'host', secs }, done: () => { conn.stop(); if (role === 'host') setTimeout(() => Room.remove(code), 20000); } });
+  };
+  const lobby = (r, code, role) => {
+    const list = Room.ordered(r), ex = Reps.EXS[r.id], inRoom = new Set(list.map(p => p.id));
+    const sig = list.map(p => p.id + p.nick).join() + role; if (sig === rsig && !$('#sheet').hidden) return; rsig = sig;
+    const slots = list.map(p => `<div class="pl"><span class="a">${esc((p.nick || '?').charAt(0).toUpperCase())}</span><b>${esc(p.nick || 'Amigo')}${p.id === me() ? ' (você)' : ''}</b>${p.id === r.owner ? '<small>dono</small>' : ''}</div>`).join('') + Array.from({ length: Math.max(0, Room.MAX - list.length) }, () => '<div class="pl slot">Vaga livre</div>').join('');
+    const fr = Object.entries(S.friends || {}).filter(([k]) => !inRoom.has(k)).slice(0, 4);
+    sheet(`<p class="eyebrow">SALA DE BATALHA</p><div class="code">${code}</div><p class="muted">${ex.name} · ${r.secs}s · ${list.length} de ${Room.MAX} pessoas</p><div class="plist">${slots}</div>` + (role === 'host'
+      ? `<button class="btn primary block" data-act="battleStart" ${list.length < 2 ? 'disabled' : ''}>${list.length < 2 ? 'Esperando alguém entrar…' : `Começar com ${list.length}`}</button><button class="btn ghost block" data-act="battleInvite" data-v="${code}">Enviar convite</button><button class="btn ghost block" data-act="battleCopy" data-v="${code}">Copiar link</button>${fr.map(([k, n]) => `<button class="btn ghost block" data-act="lobbyCall" data-v="${k}">Chamar ${esc(n)}</button>`).join('')}`
+      : '<p class="muted">Esperando o dono começar. Deixe esta tela aberta.</p>'));
+  };
   const roomHost = async (id, secs) => {
     sheet('<h2>Criando sala…</h2>');
     try {
-      rstop?.(); const code = rcode = await Room.create(id, secs, S.nick || 'Amigo');
-      sheet(`<p class="eyebrow">CÓDIGO DA SALA</p><div class="code">${code}</div><p class="muted">${Reps.EXS[id].name} · ${secs}s. A sala fica aberta, pode mandar o convite e voltar.</p><button class="btn primary block" data-act="battleInvite" data-v="${code}">Enviar convite</button><button class="btn ghost block" data-act="battleCopy" data-v="${code}">Copiar link</button>`);
+      rClose(); rsig = ''; rrole = 'host';
+      const code = rcode = await Room.create(id, secs, S.nick || 'Amigo', me());
       if (callTo) { Room.invite(callTo, me(), { nick: S.nick || 'Amigo', id, secs, code, at: Date.now() }); toast('Convite enviado'); callTo = null; }
-      rstop = Room.watchGuest(code, g => { bwho = String(g.nick || 'Amigo').slice(0, 16); rBattle(id, secs, code, 'host'); });
-    } catch (e) { sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
+      lobby(await Room.peek(code), code, 'host');
+      rstop = Room.watch(code, r => { if (r) lobby(r, code, 'host'); });
+    } catch (e) { sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet.</p>'); }
   };
   const roomJoin = async code => {
     sheet('<h2>Entrando…</h2>');
     try {
-      const r = await Room.peek(code);
-      if (!r || !r.id || Date.now() - (r.at || 0) > 36e5 || r.guest) return sheet('<h2>Não achei a sala</h2><p class="muted">Confira o código ou peça para o amigo criar de novo.</p>');
-      bwho = String(r.nick || 'Amigo').slice(0, 16);
-      await Room.join(code, S.nick || 'Amigo');
-      rBattle(r.id, Math.min(120, +r.secs || 60), code, 'guest');
-    } catch (e) { sheet('<h2>Sem internet</h2><p class="muted">A batalha precisa de internet nos dois celulares.</p>'); }
+      rClose(); rsig = ''; rrole = 'guest';
+      const r = await Room.join(code, me(), S.nick || 'Amigo'); rcode = code;
+      lobby(r, code, 'guest');
+      rstop = Room.watch(code, x => {
+        if (!x) { rClose(); return sheet('<h2>Sala fechada</h2><p class="muted">O dono saiu.</p>'); }
+        if (x.state === 'cam' && x.players?.[me()]) rBattle(x.id, Math.min(120, +x.secs || 60), code, 'guest'); else lobby(x, code, 'guest');
+      });
+    } catch (e) {
+      const m = { none: ['Não achei a sala', 'Confira o código ou peça para criarem de novo.'], started: ['Já começou', 'A batalha dessa sala já está rolando.'], full: ['Sala cheia', 'Já tem 6 pessoas.'] }[e.message];
+      sheet(m ? `<h2>${m[0]}</h2><p class="muted">${m[1]}</p>` : '<h2>Sem internet</h2><p class="muted">A batalha precisa de internet.</p>');
+    }
   };
   let hosting = null;
   const hostRoom = async (id, secs, tries = 0, keep) => {
@@ -453,11 +474,13 @@ ${Room.on ? friendsCard() : ''}
     inviteGo: v => { const [from, code] = v.split('.'); Room.dropInvite(S.me, from); close(); joinRoom(code); },
     inviteNo: from => { Room.dropInvite(S.me, from); close(); },
     caliGo: id => run(id),
+    battleStart: async () => { if (!rcode) return; const code = rcode, r = await Room.peek(code); if (!r || Room.ordered(r).length < 2) return toast('Precisa de mais alguém'); await Room.setState(code, 'cam'); rBattle(r.id, +r.secs || 60, code, 'host'); },
+    lobbyCall: k => { if (!rcode) return; Room.peek(rcode).then(r => { if (r) { Room.invite(k, me(), { nick: S.nick || 'Amigo', id: r.id, secs: r.secs, code: rcode, at: Date.now() }); toast(`Convite enviado para ${S.friends[k] || 'amigo'}`); } }); },
     battleNew: () => sheet(`<h2>Batalha ao vivo</h2><p class="muted">Escolha o exercício e o tempo</p><div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="battlePick" data-v="${id}"><b>${n}</b></button>`).join('')}</div>`),
     battlePick: id => sheet(`<h2>${Reps.EXS[id].name}</h2><p class="muted">Quanto tempo?</p><div class="cali-pick">${[30, 60, 90].map(t => `<button data-act="battleHost" data-v="${id}.${t}"><b>${t} segundos</b></button>`).join('')}</div>`),
     battleHost: v => { const [id, t] = v.split('.'); hostRoom(id, +t); },
     battleJoin: () => joinRoom($('#bcode')?.value),
-    battleInvite: async code => { const url = `${location.origin}${location.pathname}?b=${code}`, text = `Bora uma batalha de calistenia? Toque no link e já entra na sala (código ${code})`; try { if (navigator.share) await navigator.share({ title: 'Batalha VitaHub', text, url }); else { await navigator.clipboard?.writeText(`${text} ${url}`); toast('Convite copiado'); } } catch (e) {} },
+    battleInvite: async code => { const url = `${location.origin}${location.pathname}?b=${code}`, text = `Bora uma batalha de calistenia (até 6 pessoas)? Toque no link e já entra na sala (código ${code})`; try { if (navigator.share) await navigator.share({ title: 'Batalha VitaHub', text, url }); else { await navigator.clipboard?.writeText(`${text} ${url}`); toast('Convite copiado'); } } catch (e) {} },
     battleCopy: async code => { try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?b=${code}`); toast('Link copiado'); } catch (e) { toast('Não consegui copiar'); } },
     caliSend: () => last && share(last.id, last.reps, last.rec),
     caliShare: i => { const x = (S.cali || [])[+i]; if (x) share(x.id, x.reps, x.reps >= best(x.id)); },

@@ -31,29 +31,10 @@ a.brand{text-decoration:none;padding:6px 0}
 .walk-row{width:100%;min-height:44px;text-align:left}.walk-row:disabled{opacity:1}
 
 /* Calistenia: câmera */
-#cam{position:fixed;inset:0;z-index:50;background:#000;overflow:hidden}
-#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#cam video{transform:scaleX(-1)}#cam canvas{transform:scaleX(-1)}
-#cam .cam-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px;background:linear-gradient(#000a,transparent);color:#fff;font-size:17px}
-#cam .cam-top button{width:40px;height:40px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:18px}
-#cam .cam-n{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:120px;font-weight:700;line-height:1;color:#b6f23a;text-shadow:0 2px 24px #000a}
-#cam .cam-n.pop{animation:camPop .25s ease-out}
-@keyframes camPop{from{transform:scale(1.25)}to{transform:scale(1)}}
-#cam .cam-msg{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 110px);text-align:center;color:#fff;font-size:17px;text-shadow:0 1px 10px #000;transition:opacity .2s}
-#cam .cam-bar{position:absolute;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom) + 90px);height:6px;border-radius:3px;background:#fff3;overflow:hidden}
-#cam .cam-bar i{display:block;height:100%;width:0;background:#b6f23a;transition:width .1s}
-#cam .cam-bot{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px)}
 .cali-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .cali-pick button{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:16px;border-radius:16px;border:0;background:var(--card);color:var(--text);font:inherit;text-align:left}
 .cali-pick button b{font-size:17px}.cali-pick button span{color:var(--muted);font-size:13px}
-#cam .cam-n.mine{left:0;right:50%;top:14%;font-size:96px}
-#cam .cam-opp{position:absolute;left:50%;right:0;top:14%;text-align:center;color:#fff}
-#cam .cam-opp span{display:block;font-size:14px;letter-spacing:.16em;opacity:.8;margin-top:14px}
-#cam .cam-opp b{font-size:96px;font-weight:700;line-height:1;text-shadow:0 2px 24px #000a}
-#cam .cam-time{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 20px);text-align:center;color:#fff;font-size:22px;font-weight:700}
 .code{font-size:56px;font-weight:800;letter-spacing:.18em;text-align:center;margin:14px 0;color:var(--acc)}
-#cam .cam-n.mine::before{content:'VOCÊ';display:block;font-size:14px;letter-spacing:.16em;color:#fff;opacity:.8;margin-top:14px;font-weight:400;line-height:1.2;text-shadow:none}
-#cam .cam-opp span{line-height:1.2}
 
 .mini3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px;text-align:center}
 .mini3 b{display:block;font-size:1.3rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -63,3 +44,77 @@ a.brand{text-decoration:none;padding:6px 0}
 .wk i{display:block;width:100%;max-width:30px;border-radius:8px;background:var(--soft)}
 .wk i.hit{background:var(--acc)}.wk .now i:not(.hit){background:color-mix(in srgb,var(--acc) 40%,var(--soft))}
 .wk span{font-size:.72rem;color:var(--muted)}.wk .now span{color:var(--text)}
+
+/* Calistenia: câmera, placar e efeitos */
+#cam{position:fixed;inset:0;z-index:50;background:#000;overflow:hidden;--k:0}
+#cam video,#cam .cam-pose{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#cam .cam-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.cam-celebrate{position:fixed;inset:0;z-index:80;pointer-events:none}.cam-celebrate .cam-fx{position:absolute;inset:0;width:100%;height:100%}
+#cam .cam-vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 transparent;z-index:2}
+#cam .cam-vig.flash{animation:vgFlash .35s ease-out}
+#cam .cam-vig.warn{animation:vgWarn .6s ease-out}
+@keyframes vgFlash{0%{box-shadow:inset 0 0 90px 10px #b6f23a99}100%{box-shadow:inset 0 0 0 0 transparent}}
+@keyframes vgWarn{0%{box-shadow:inset 0 0 110px 14px #ff3b5ccc}100%{box-shadow:inset 0 0 0 0 transparent}}
+#cam .cam-top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 30px;background:linear-gradient(#000b,transparent);color:#fff;font-size:17px}
+#cam .cam-tb{display:flex;gap:8px}
+#cam .cam-top button{width:40px;height:40px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:17px}
+#cam .cam-time{position:absolute;left:50%;transform:translateX(-50%);font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000}
+#cam .cam-time.hot{color:#ff5470;animation:hot 1s infinite}
+@keyframes hot{50%{transform:translateX(-50%) scale(1.25)}}
+#cam .cam-board{position:absolute;z-index:4;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px)}
+#cam .cam-board.shake{animation:shake .38s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#cam .bp{position:absolute;left:0;right:0;height:34px;display:grid;grid-template-columns:18px 28px 62px 1fr 28px;gap:8px;align-items:center;padding:0 10px;border-radius:17px;background:#0b0e17b3;backdrop-filter:blur(6px);color:#fff;font-size:14px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+#cam .bp.me{background:#b6f23a;color:#0b0e17}
+#cam .bp .rk{font-weight:800;opacity:.7;text-align:center}
+#cam .bp .av{width:26px;height:26px;border-radius:50%;background:#fff2;display:grid;place-items:center;font-weight:800;font-size:13px}
+#cam .bp.me .av{background:#0b0e1722}
+#cam .bp .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#cam .bp .bb{height:6px;border-radius:3px;background:#fff2;overflow:hidden}#cam .bp.me .bb{background:#0b0e1726}
+#cam .bp .bb i{display:block;height:100%;background:#fff;border-radius:3px;transition:width .4s}#cam .bp.me .bb i{background:#0b0e17}
+#cam .bp b{text-align:right;font-variant-numeric:tabular-nums}
+#cam .bp.lead:not(.me) .rk{color:#f4c542;opacity:1}
+#cam .bp.up b{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.6)}}
+#cam .cam-core{position:absolute;left:50%;top:50%;width:230px;height:230px;margin:-115px 0 0 -115px;display:grid;place-items:center;z-index:3}
+#cam .battle .cam-core,#cam.battle .cam-core{top:56%}
+#cam .cam-core svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#cam .cam-core circle{fill:none;stroke-width:8}
+#cam .rt{stroke:#ffffff26}#cam .rp{stroke:#b6f23a;stroke-linecap:round;transition:stroke-dashoffset .12s linear;filter:drop-shadow(0 0 8px #b6f23a)}
+#cam .cam-core.ping::after{content:'';position:absolute;inset:6px;border-radius:50%;border:3px solid #b6f23a;animation:ping .5s ease-out forwards}
+@keyframes ping{to{transform:scale(1.5);opacity:0}}
+#cam .cam-n{font-size:112px;font-weight:800;line-height:1;color:#b6f23a;text-shadow:0 0 calc(10px + var(--k) * 5px) #b6f23a99,0 2px 18px #000a;font-variant-numeric:tabular-nums}
+#cam .cam-n.pop{animation:nPop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nPop{0%{transform:scale(1.55) rotate(-4deg)}100%{transform:none}}
+#cam .cam-combo{position:absolute;bottom:-4px;font-size:calc(14px + var(--k) * 1px);font-weight:800;letter-spacing:.1em;color:#ff9442;text-shadow:0 0 14px #ff9442aa}
+#cam .cam-combo.hit{animation:nPop .3s}
+#cam .cam-slam{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:56px;font-weight:900;letter-spacing:-.02em;color:var(--c,#b6f23a);text-shadow:0 4px 30px #000b;opacity:0;pointer-events:none;z-index:7}
+#cam .cam-slam.go{animation:slam 1s ease-out}
+@keyframes slam{0%{opacity:0;transform:scale(2.4)}15%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-24px) scale(.95)}}
+#cam .cam-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 64px + 6 * 40px + 8px);transform:translateX(-50%);padding:9px 16px;border-radius:20px;background:#fff;color:#0b0e17;font-weight:800;font-size:14px;opacity:0;white-space:nowrap;z-index:7}
+#cam .cam-toast.gold{background:#f4c542}
+#cam .cam-toast.go{animation:toastIn 1.8s ease-out}
+@keyframes toastIn{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
+#cam .cam-cd{position:absolute;inset:0;display:grid;place-items:center;font-size:170px;font-weight:900;color:#fff;text-shadow:0 0 40px #b6f23a,0 6px 30px #000;z-index:7;pointer-events:none;opacity:0}
+#cam .cam-cd.go{animation:cd 1s ease-out}
+@keyframes cd{0%{opacity:0;transform:scale(2.2)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.8)}}
+#cam .cam-msg{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 92px);text-align:center;color:#fff;font-size:17px;text-shadow:0 1px 10px #000;transition:opacity .2s;z-index:4}
+#cam .cam-bot{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:5}
+/* resultado: pódio */
+.pod{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.pod .pr{display:grid;grid-template-columns:34px 40px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--soft);animation:podIn .5s both}
+.pod .pr:nth-child(2){animation-delay:.12s}.pod .pr:nth-child(3){animation-delay:.24s}.pod .pr:nth-child(n+4){animation-delay:.36s}
+.pod .pr.me{outline:2px solid var(--acc)}
+.pod .pr.w1{background:color-mix(in srgb,#f4c542 18%,var(--soft))}
+.pod .md{font-size:1.5rem;text-align:center}.pod .pn{font-weight:800;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.pod .nm{font-weight:700}
+@keyframes podIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
+.crown{font-size:3rem;text-align:center;animation:crown 1s ease-out both}
+@keyframes crown{from{transform:translateY(-30px) scale(.4) rotate(-20deg);opacity:0}60%{transform:scale(1.2) rotate(6deg)}}
+/* sala: lista de jogadores */
+.plist{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.plist .pl{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--soft);animation:podIn .4s both}
+.plist .pl .a{width:34px;height:34px;border-radius:12px;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:800}
+.plist .pl small{margin-left:auto;color:var(--muted)}
+.plist .slot{border:1px dashed var(--line);background:none;color:var(--muted);justify-content:center;animation:none}
+.pod .av.sm{width:38px;height:38px;border-radius:13px;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:800}
