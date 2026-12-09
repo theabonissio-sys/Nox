@@ -1,5 +1,5 @@
 /* VitaHub: amigos. Seu perfil resumido (nível, sequência, semana, recordes) fica num banco gratuito (Firebase)
-   para os amigos verem. Não tem login: quem tem o seu link ou código vira seu amigo. */
+   para os amigos verem. Pelo código, a amizade só vale depois que o outro aceita o pedido; pelo link, quem abre aceita na hora. */
 const Social = (() => {
   'use strict';
   const URL_DB = 'https://vitahub-c0e6e-default-rtdb.firebaseio.com', KEY = 'vh_social';
@@ -40,6 +40,30 @@ const Social = (() => {
     st.friends = { ...st.friends, [fid]: String(o.nick || 'Amigo').slice(0, 16) }; save();
     return { ok: true, nick: st.friends[fid] };
   };
+  /* pedido de amizade: só vira amizade quando o outro aceita. Fica na caixa de avisos dele (_i), com k: 'f' */
+  const request = async fid => {
+    fid = String(fid || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (fid.length !== 6 || fid === st.me) return { err: 'Código inválido' };
+    if (st.friends[fid]) return { err: 'Vocês já são amigos' };
+    const o = await profile(fid);
+    if (!o) return { err: 'Não achei esse amigo' };
+    try {
+      const theirs = await api(`_i/${st.me}/${fid}`).catch(() => null);
+      if (theirs && theirs.k === 'f') { const r = await accept(fid); return r.err ? r : { ok: true, accepted: true, nick: r.nick }; } // ele já tinha pedido: aceitar
+      await api(`_i/${fid}/${st.me}`, 'PUT', { k: 'f', nick: nick() || 'Amigo', at: Date.now() });
+    } catch (e) { return { err: 'Sem internet' }; }
+    return { ok: true, nick: String(o.nick || 'Amigo').slice(0, 16) };
+  };
+  /* aceita um pedido recebido (ou um link de amigo): os dois passam a ser amigos */
+  const accept = async fid => {
+    const r = await add(fid);
+    if (r.ok) await api(`_i/${st.me}/${fid}`, 'DELETE').catch(() => {});
+    return r;
+  };
+  const decline = fid => api(`_i/${st.me}/${fid}`, 'DELETE').catch(() => {});
+  /* caixa de avisos: pedidos de amizade (k: 'f') e convites de batalha */
+  const inbox = () => api(`_i/${st.me}`).catch(() => null);
+  const requests = async () => Object.entries((await inbox()) || {}).filter(([k, d]) => d && d.k === 'f' && !st.friends[k]).map(([k, d]) => ({ id: k, nick: String(d.nick || 'Amigo').slice(0, 16), at: d.at || 0 }));
   const remove = async fid => {
     const f = { ...st.friends }; delete f[fid]; st.friends = f; save();
     api(`_u/${st.me}/friends/${fid}`, 'DELETE').catch(() => {});
@@ -73,5 +97,5 @@ const Social = (() => {
       cali,
     };
   };
-  return { id, setId, nick, setNick, friends, setFriends, link, publish, patch, profile, add, remove, sync, snapshot };
+  return { id, setId, nick, setNick, friends, setFriends, link, publish, patch, profile, add, request, accept, decline, inbox, requests, remove, sync, snapshot };
 })();

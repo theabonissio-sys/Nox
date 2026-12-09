@@ -1,5 +1,5 @@
-/* Calistenia pela câmera: acha o corpo (MediaPipe), conta as repetições (js/reps.js) e faz a festa a cada uma:
-   partículas, combo, sons, placar ao vivo com até 6 pessoas. */
+/* Calistenia pela câmera: acha o corpo (MediaPipe), confere a posição por um instante (js/reps.js), conta as repetições
+   e faz a festa a cada uma: partículas, fogo nos marcos, combo, sons, placar ao vivo com até 6 pessoas. */
 const Cali = (() => {
   'use strict';
   const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -44,8 +44,18 @@ const Cali = (() => {
       P = P.filter(p => p.l > 0);
       P.forEach(p => {
         p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.r += p.vr; p.l -= 1;
-        x.save(); x.globalAlpha = Math.min(1, p.l / 18); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c;
-        if (p.s) x.fillRect(-p.s, -p.s / 2, p.s * 2, p.s); else { x.beginPath(); x.arc(0, 0, p.z, 0, 7); x.fill(); }
+        x.save();
+        if (p.f) { // chama: brilha somando luz, vai de amarelo a vermelho e encolhe
+          const k = Math.max(0, p.l / p.L), rad = p.z * (.35 + k * .65);
+          p.vx += Math.sin((p.L - p.l) * .35 + p.r) * .06;
+          x.globalCompositeOperation = 'lighter'; x.translate(p.x, p.y);
+          const g = x.createRadialGradient(0, 0, 0, 0, 0, rad);
+          g.addColorStop(0, `hsla(${8 + k * 44}, 100%, ${52 + k * 22}%, ${.85 * k})`); g.addColorStop(1, `hsla(${k * 18}, 100%, 45%, 0)`);
+          x.fillStyle = g; x.beginPath(); x.arc(0, 0, rad, 0, 7); x.fill();
+        } else {
+          x.globalAlpha = Math.min(1, p.l / 18); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c;
+          if (p.s) x.fillRect(-p.s, -p.s / 2, p.s * 2, p.s); else { x.beginPath(); x.arc(0, 0, p.z, 0, 7); x.fill(); }
+        }
         x.restore();
       });
       if (P.length) raf = requestAnimationFrame(tick);
@@ -55,13 +65,18 @@ const Cali = (() => {
     return {
       size,
       burst: (px, py, n = 16, power = 1) => add(Array.from({ length: n }, () => { const a = r(0, 6.28), v = r(2, 7) * power; return { x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, g: .12, l: r(28, 50), z: r(2, 5), c: COLORS[Math.random() * COLORS.length | 0], r: 0, vr: 0 }; })),
-      confetti: (n = 90) => { const w = host.clientWidth; add(Array.from({ length: n }, () => ({ x: r(0, w), y: r(-60, 0), vx: r(-2, 2), vy: r(1, 5), g: .09, l: r(90, 160), s: r(4, 8), c: COLORS[Math.random() * COLORS.length | 0], r: r(0, 6), vr: r(-.25, .25) }))); },
+      /* fogo: chamas que sobem de um ponto (px, py), espalhadas por `spread` px */
+      fire: (px, py, n = 14, spread = 30, power = 1) => add(Array.from({ length: n }, () => { const L = r(26, 44); return { x: px + r(-spread, spread), y: py + r(-6, 6), vx: r(-.6, .6), vy: -r(1.8, 3.6) * power, g: -.015, l: L, L, z: r(9, 17), f: 1, r: r(0, 6), vr: 0 }; })),
+      /* fogo ao longo da borda de baixo da tela */
+      fireEdge: (n = 10, power = 2.3) => { const w = host.clientWidth, h = host.clientHeight; add(Array.from({ length: n }, () => { const L = r(34, 56); return { x: r(w * .04, w * .96), y: h + 6, vx: r(-.5, .5), vy: -r(2.4, 4.4) * power, g: -.012, l: L, L, z: r(14, 24), f: 1, r: r(0, 6), vr: 0 }; })); },
     };
   };
-  /* confete de tela cheia para a tela de resultado */
+  /* fogo subindo pela borda de baixo, no resultado da batalha (n = intensidade, vence = mais forte) */
   const celebrate = (n = 120) => {
     const h = document.createElement('div'); h.className = 'cam-celebrate'; document.body.appendChild(h);
-    const f = mkFx(h); f.size(); f.confetti(n); setTimeout(() => f.confetti(n / 2), 500); setTimeout(() => h.remove(), 4200);
+    const f = mkFx(h); f.size(); let k = 0;
+    const t = setInterval(() => { f.fireEdge(n > 100 ? 7 : 4); if (++k >= (n > 100 ? 14 : 8)) clearInterval(t); }, 130);
+    setTimeout(() => { clearInterval(t); h.remove(); }, 4200);
   };
 
   const PRAISE = ['BOA!', 'FORTE!', 'ISSO!', 'IMPARÁVEL!', 'MONSTRO!', 'LENDA!'];
@@ -69,25 +84,24 @@ const Cali = (() => {
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
   const start = (id, done, opts = {}) => {
-    const ex = Reps.EXS[id], B = opts.battle, calKey = 'cali_cal_' + id;
-    let cal = null; try { cal = JSON.parse(localStorage.getItem(calKey)); if (!(cal && cal.top - cal.bottom >= 30)) cal = null; } catch (e) {}
-    let counter = Reps.createCounter(id, cal), calib = null;
+    const ex = Reps.EXS[id], B = opts.battle, rctx = {};
+    let counter = Reps.createCounter(id, rctx), check = null;
     const el = document.createElement('div');
     el.id = 'cam'; if (B) el.classList.add('battle');
     el.innerHTML = `<video playsinline muted></video><canvas class="cam-pose"></canvas>
       <div class="cam-vig"></div>
-      <div class="cam-top"><b>${ex.name}</b><span class="cam-time" hidden></span><span class="cam-tb"><button data-recal aria-label="Recalibrar" hidden>↻</button><button data-snd aria-label="Som">${muted ? '🔇' : '🔊'}</button><button data-x aria-label="Fechar">✕</button></span></div>
+      <div class="cam-top"><b>${ex.name}</b><span class="cam-time" hidden></span><span class="cam-tb"><button data-snd aria-label="Som">${muted ? '🔇' : '🔊'}</button><button data-x aria-label="Fechar">✕</button></span></div>
       <div class="cam-board" hidden></div>
       <div class="cam-core"><svg viewBox="0 0 200 200"><circle class="rt" cx="100" cy="100" r="92"/><circle class="rp" cx="100" cy="100" r="92"/></svg><div class="cam-n">0</div><div class="cam-combo"></div></div>
       <div class="cam-slam"></div><div class="cam-toast"></div><div class="cam-cd"></div>
       <div class="cam-msg">Abrindo câmera…</div>
-      <div class="cam-bot"><button class="btn block" data-end hidden>Terminar</button><button class="btn ghost block" data-skip hidden>Pular calibração</button></div>`;
+      <div class="cam-bot"><button class="btn block" data-end hidden>Terminar</button><button class="btn ghost block" data-skip hidden>Começar assim</button></div>`;
     document.body.appendChild(el);
     const $ = s => el.querySelector(s), video = $('video'), cv = $('.cam-pose'), ctx = cv.getContext('2d');
     const fx = mkFx(el); fx.size();
     const C = 2 * Math.PI * 92, rp = $('.rp'); rp.style.strokeDasharray = C; rp.style.strokeDashoffset = C;
     let stream, pose, raf, alive = true, t0 = 0, countdown = 0, lastTs = -1, endAt = 0, peerReady = false, myReady = false, loopOn = false, ending = false;
-    let players = [], myRank = 0, lastRep = 0, streak = 0, lastCd = -1, lastSec = -1;
+    let players = [], myRank = 0, lastRep = 0, streak = 0, lastCd = -1, lastSec = -1, lastLead = 0, leads = 0, lastPass = 0, checkT = 0, wasLead = false, beaten = new Set();
     const msg = t => { const m = $('.cam-msg'); m.textContent = t; m.style.opacity = t ? 1 : 0; };
     const send = m => { try { B.conn.send(m); } catch (e) {} };
     const pulse = (sel, cls, ms = 400) => { const e = $(sel); e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); setTimeout(() => e.classList.remove(cls), ms); };
@@ -114,14 +128,18 @@ const Cali = (() => {
         r._n = p.n;
       });
       Object.keys(rows).forEach(k => { if (!list.some(p => p.id === k)) { rows[k].remove(); delete rows[k]; } });
-      // passou alguém? assumiu a liderança?
-      const rank = list.findIndex(p => p.me);
-      if (t0 && myRank && rank < myRank && list.length > 1) {
-        const below = list[rank + 1];
-        if (rank === 0 && list[0].n > 0) { toast('VOCÊ ASSUMIU A LIDERANÇA', true); Sfx.five(); const [x, y] = centre(); fx.confetti(40); fx.burst(x, y, 30, 1.4); navigator.vibrate?.([30, 40, 60]); }
-        else if (below) { toast(`Passou ${below.nick}`); Sfx.pass(); }
-      } else if (t0 && myRank && rank > myRank) { pulse('.cam-board', 'shake', 380); }
-      myRank = rank + 1;
+      // passou alguém? assumiu a liderança? Só avisa quando vira verdade de novo (estar na frente de verdade, sem empate),
+      // com intervalo entre os avisos e no máximo 3 de liderança por batalha
+      const rank = list.findIndex(p => p.me) + 1, mine = list[rank - 1]?.n || 0, now = Date.now();
+      const lead = mine > 0 && list.length > 1 && list.every(p => p.me || p.n < mine);
+      const beat = new Set(list.filter(p => !p.me && p.n > 0 && p.n < mine).map(p => p.id));
+      if (t0 && list.length > 1) {
+        const fresh = list.find(p => beat.has(p.id) && !beaten.has(p.id));
+        if (lead && !wasLead && mine >= 3 && now - lastLead > 20000 && leads < 3) { lastLead = now; leads++; toast('VOCÊ ASSUMIU A LIDERANÇA', true); Sfx.pass(); const [x, y] = centre(); fx.fire(x, y + 80, 14, 34); navigator.vibrate?.([30, 40, 60]); }
+        else if (fresh && !lead && now - lastPass > 8000) { lastPass = now; toast(`Passou ${fresh.nick}`); Sfx.pass(); }
+        else if (rank > myRank) pulse('.cam-board', 'shake', 380);
+      }
+      wasLead = lead; beaten = beat; myRank = rank;
     };
     const setPlayers = l => { players = l; paint(); if (!countdown) { const rd = l.filter(p => p.ready).length; msg(B.host ? `Prontos: ${rd}/${l.length}` : 'Esperando todos ficarem prontos…'); } };
 
@@ -149,13 +167,13 @@ const Cali = (() => {
       else done(null);
     };
     const begin = () => {
-      $('[data-skip]').hidden = true; $('[data-recal]').hidden = !!(B && myReady);
-      if (B) { myReady = true; $('[data-recal]').hidden = true; msg(B.host ? 'Esperando os outros ficarem prontos…' : 'Esperando todos ficarem prontos…'); send({ t: 'ready' }); tryGo(); }
-      else countdown = performance.now() + 4000;
+      $('[data-skip]').hidden = true;
+      if (B) { myReady = true; msg(B.host ? 'Esperando os outros ficarem prontos…' : 'Esperando todos ficarem prontos…'); send({ t: 'ready' }); tryGo(); }
+      else countdown = performance.now() + 3000;
     };
-    const startCal = () => { calib = Reps.createCalibrator(id); $('[data-skip]').hidden = false; $('[data-recal]').hidden = true; rp.style.strokeDashoffset = C; msg('Calibrando: faça 2 repetições devagar e completas'); };
-    $('[data-skip]').onclick = () => { calib = null; cal = null; counter = Reps.createCounter(id); begin(); };
-    $('[data-recal]').onclick = () => { try { localStorage.removeItem(calKey); } catch (e) {} cal = null; counter = Reps.createCounter(id); countdown = 0; startCal(); };
+    /* conferência rápida: vê se a pessoa está na posição de começo (cerca de 0,7 s) e já vai */
+    const startCheck = () => { check = Reps.createChecker(id, rctx); checkT = performance.now(); $('[data-skip]').hidden = true; rp.style.strokeDashoffset = C; msg(ex.cue); };
+    $('[data-skip]').onclick = () => { check = null; begin(); };
     $('[data-x]').onclick = () => finish(false);
     $('[data-snd]').onclick = e => { muted = !muted; try { localStorage.setItem('cali_mute', muted ? '1' : '0'); } catch (x) {} e.currentTarget.textContent = muted ? '🔇' : '🔊'; Sfx.tick(); };
     const eb = $('[data-end]'); if (eb) eb.onclick = () => finish(true);
@@ -176,11 +194,11 @@ const Cali = (() => {
       streak = now - lastRep < 2800 ? streak + 1 : 1; lastRep = now;
       const num = $('.cam-n'); num.textContent = n; num.style.setProperty('--k', Math.min(streak, 10)); pulse('.cam-n', 'pop', 300); pulse('.cam-core', 'ping', 500); pulse('.cam-vig', 'flash', 350);
       const cb = $('.cam-combo'); cb.textContent = streak >= 3 ? `COMBO x${streak}` : ''; cb.style.setProperty('--k', Math.min(streak, 10)); if (streak >= 3) pulse('.cam-combo', 'hit', 300);
-      const [x, y] = centre(); fx.burst(x, y, 12 + Math.min(streak, 10) * 2, 1 + Math.min(streak, 10) * .08);
+      const [x, y] = centre(); fx.burst(x, y, 8 + Math.min(streak, 10), 1 + Math.min(streak, 10) * .05);
       navigator.vibrate?.(28);
       if (n % 5 === 0) {
         slam(n % 10 === 0 ? PRAISE[Math.min(PRAISE.length - 1, n / 10 + 2)] : PRAISE[Math.min(PRAISE.length - 1, (n / 5 - 1) % 3)], n % 10 === 0 ? '#ff9442' : '#b6f23a');
-        fx.burst(x, y, 40, 1.5); if (n % 10 === 0) fx.confetti(60); navigator.vibrate?.([40, 30, 70]); Sfx.five();
+        fx.burst(x, y, 22, 1.3); if (n % 10 === 0) fx.fire(x, y + 70, 16, 36); navigator.vibrate?.([40, 30, 70]); Sfx.five();
       } else Sfx.rep(streak);
       if (B) { send({ t: 'r', n }); paint(); }
     };
@@ -196,11 +214,14 @@ const Cali = (() => {
       try { r = pose.detectForVideo(video, now); } catch (e) { return; }
       const lm = r?.landmarks?.[0];
       draw(lm);
-      if (calib) {
-        const c = calib.update(lm, video.videoWidth / video.videoHeight, now);
+      if (check) {
+        const c = check.update(lm, video.videoWidth / video.videoHeight, now);
         rp.style.strokeDashoffset = C * (1 - c.progress);
-        if (c.done) { cal = c.cal; try { localStorage.setItem(calKey, JSON.stringify(cal)); } catch (e) {} counter = Reps.createCounter(id, cal); calib = null; slam('CALIBRADO', '#38d6bb'); Sfx.five(); const [x, y] = centre(); fx.burst(x, y, 36, 1.4); navigator.vibrate?.([30, 30, 60]); setTimeout(() => alive && begin(), 900); countdown = 0; }
-        else msg(!lm ? 'Não vejo você. Afaste o celular' : !c.ok ? (c.hint || ex.cue) : c.hint || 'Calibrando: faça 2 repetições devagar e completas');
+        if (c.ready) { check = null; slam('PRONTO', '#38d6bb'); Sfx.pass(); navigator.vibrate?.(40); setTimeout(() => alive && begin(), 300); }
+        else {
+          msg(!lm ? 'Não vejo você. Afaste o celular' : c.hint || ex.cue);
+          if (now - checkT > 5000) $('[data-skip]').hidden = false; // não passou? deixa começar mesmo assim
+        }
         return;
       }
       if (!countdown) return;
@@ -209,13 +230,13 @@ const Cali = (() => {
         if (k !== lastCd) { lastCd = k; const c = $('.cam-cd'); c.textContent = k > 0 ? k : 'VAI!'; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); k > 0 ? Sfx.tick() : Sfx.go(); if (k <= 0) { const [x, y] = centre(); fx.burst(x, y, 50, 1.6); navigator.vibrate?.(80); } }
         msg(''); return;
       }
-      if (!t0) { t0 = Date.now(); $('[data-recal]').hidden = true; if (!B) $('[data-end]').hidden = false; $('.cam-cd').classList.remove('go'); $('.cam-cd').textContent = ''; }
+      if (!t0) { t0 = Date.now(); if (!B) $('[data-end]').hidden = false; $('.cam-cd').classList.remove('go'); $('.cam-cd').textContent = ''; }
       if (B) {
         const left = Math.max(0, Math.ceil((endAt - now) / 1000));
         const tm = $('.cam-time'); tm.textContent = left + 's'; tm.classList.toggle('hot', left <= 10);
         if (left !== lastSec) { lastSec = left; if (left <= 10 && left > 0) { Sfx.tick(); pulse('.cam-vig', 'warn', 600); } }
         if (now >= endAt && !ending) {
-          ending = true; send({ t: 'done', n: counter.reps }); slam('FIM!', '#fff'); Sfx.end(); fx.confetti(80); navigator.vibrate?.([80, 40, 80]);
+          ending = true; send({ t: 'done', n: counter.reps }); slam('FIM!', '#fff'); Sfx.end(); fx.fireEdge(8); navigator.vibrate?.([80, 40, 80]);
           const wait = Date.now(); const t = setInterval(() => { if (!alive) return clearInterval(t); if (players.every(p => p.me || p.done) || Date.now() - wait > 3000) { clearInterval(t); finish(true); } }, 300);
           setTimeout(() => { if (alive) finish(true); }, 4000);
           return;
@@ -235,7 +256,7 @@ const Cali = (() => {
         pose = await load();
         if (!alive) return;
         loopOn = true; loop();
-        if (cal) begin(); else startCal();
+        startCheck();
       } catch (e) {
         const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
         msg(denied ? 'Permita a câmera para contar' : !pose ? 'Não consegui carregar o detector. Conecte à internet' : 'Algo deu errado');

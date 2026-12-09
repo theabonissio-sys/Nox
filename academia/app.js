@@ -296,20 +296,12 @@
     return `<section class="card"><div class="row between"><h3>Amigos</h3><button class="btn ghost small" data-act="friendAdd">Adicionar</button></div>
       ${f.map(([id, n]) => `<div class="row between"><b>${esc(n)}</b><button class="btn ghost small" data-act="friendCall" data-v="${id}">Chamar</button></div>`).join('') || '<p class="muted">Adicione um amigo e chame direto para uma batalha.</p>'}</section>`;
   };
-  let callTo = null, shownInv = '';
+  let callTo = null;
   const syncSocial = async () => {
     if (!Room.on || document.hidden || !S.me) return;
     const fr = await Room.friends(S.me);
     if (fr) { const o = Object.fromEntries(Object.entries(fr).map(([k, v]) => [k, String(v.nick || 'Amigo').slice(0, 16)])); if (JSON.stringify(o) !== JSON.stringify(S.friends || {})) { S.friends = o; save(); if (tab === 'calistenia' && !$('#cam') && $('#sheet').hidden) render(); } }
-    if ($('#cam') || !$('#sheet').hidden) return;
-    const inv = await Room.inbox(S.me);
-    for (const [from, d] of Object.entries(inv || {})) {
-      if (!d || Date.now() - (d.at || 0) > 6e5) { Room.dropInvite(S.me, from); continue; }
-      if (shownInv === from + d.code) return;
-      shownInv = from + d.code;
-      sheet(`<p class="eyebrow">CONVITE</p><h2>${esc(String(d.nick || 'Amigo').slice(0, 16))} chamou você</h2><p class="muted">Batalha de ${esc(Reps.EXS[d.id]?.name.toLowerCase() || 'calistenia')} · ${+d.secs || 60}s</p><button class="btn primary block" data-act="inviteGo" data-v="${from}.${esc(d.code)}">Entrar na batalha</button><button class="btn ghost block" data-act="inviteNo" data-v="${from}">Agora não</button>`);
-      return;
-    }
+    // os convites de batalha e pedidos de amizade chegam pelo aviso global (js/avisos.js), em qualquer tela
   };
   const best = id => Math.max(0, ...(S.cali || []).filter(x => x.id === id).map(x => x.reps));
   let cmode = 'treino', bsel = { id: 'flexao', secs: 60 };
@@ -488,8 +480,6 @@
     friendShare: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); pushProfile(); const url = meLink(); try { if (navigator.share) await navigator.share({ title: 'VitaHub', text: `${S.nick || 'Eu'} te chamou para ser amigo no VitaHub. Toque no link:`, url }); else { await navigator.clipboard.writeText(url); toast('Link copiado'); } } catch (e) {} },
     friendType: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(($('#fcode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); },
     friendCall: id => { callTo = id; hostRoom(bsel.id, bsel.secs); },
-    inviteGo: v => { const [from, code] = v.split('.'); Room.dropInvite(S.me, from); close(); joinRoom(code); },
-    inviteNo: from => { Room.dropInvite(S.me, from); close(); },
     caliGo: id => run(id),
     battleStart: async () => { if (!rcode) return; const code = rcode, r = await Room.peek(code); if (!r || Room.ordered(r).length < 2) return toast('Precisa de mais alguém'); await Room.setState(code, 'cam'); rBattle(r.id, +r.secs || 60, code, 'host'); },
     lobbyCall: k => { if (!rcode) return; Room.peek(rcode).then(r => { if (r) { Room.invite(k, me(), { nick: S.nick || 'Amigo', id: r.id, secs: r.secs, code: rcode, at: Date.now() }); invited[k] = 1; rsig = ''; lobby(r, rcode, 'host'); toast(`Convite enviado para ${S.friends[k] || 'amigo'}`); } }); },
@@ -523,9 +513,9 @@
   const addFriend = async id => {
     if (!Room.on || id.length !== 6 || id === me()) return toast('Código inválido');
     pushProfile();
-    const o = await Room.friendUp(me(), S.nick || 'Amigo', id);
-    if (!o) return toast('Não achei esse amigo');
-    S.friends = { ...(S.friends || {}), [id]: String(o.nick || 'Amigo').slice(0, 16) }; save(); close(); render(); toast(`${S.friends[id]} é seu amigo agora`);
+    const r = await Social.request(id); // só vira amigo quando o outro aceitar
+    if (r.err) return toast(r.err);
+    close(); render(); toast(r.accepted ? `${r.nick} é seu amigo agora` : `Pedido enviado para ${r.nick}. Falta ele aceitar`);
   };
   if (Room.on) {
     pushProfile();

@@ -65,15 +65,9 @@ const Room = (() => {
   /* amigos e convites: ficam em rooms/_u e rooms/_i para valer com as mesmas regras do banco */
   const profile = (id, nick, best) => api(`_u/${id}/p`, 'PUT', { nick, best, at: Date.now() }).catch(() => {});
   const who = id => api(`_u/${id}/p`).catch(() => null);
-  const friendUp = async (me, meNick, other) => {
-    const o = await who(other); if (!o) return null;
-    await api(`_u/${other}/friends/${me}`, 'PUT', { nick: meNick });
-    await api(`_u/${me}/friends/${other}`, 'PUT', { nick: o.nick });
-    return o;
-  };
   const friends = me => api(`_u/${me}/friends`).catch(() => null);
   const invite = (to, from, data) => api(`_i/${to}/${from}`, 'PUT', data).catch(() => {});
   const inbox = me => api(`_i/${me}`).catch(() => null);
   const dropInvite = (me, from) => api(`_i/${me}/${from}`, 'DELETE').catch(() => {});
-  return { on: !!base, MAX, profile, who, friendUp, friends, invite, inbox, dropInvite, create, peek, join, leave, update, setState, watch, ordered, remove, link };
+  return { on: !!base, MAX, profile, who, friends, invite, inbox, dropInvite, create, peek, join, leave, update, setState, watch, ordered, remove, link };
 })();

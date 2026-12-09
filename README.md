@@ -40,3 +40,8 @@ Ao mudar qualquer arquivo, aumente o número da versão do cache em `sw.js` e pu
 `academia/` é a rotina de treino. Fotos em `academia/img/`: yuhonas/free-exercise-db (Unlicense, domínio público).
 
 `saude/` calcula calorias (estimativa) e escaneia comida. Código de barras usa o Open Food Facts; fotos usam a API do Gemini com a chave do próprio usuário, guardada só no aparelho (nunca no repositório).
+
+## Calistenia e amigos
+- A câmera confere a posição de começo por cerca de 0,7 s (sem calibração) e já conta. A flexão funciona de frente (melhor) e de lado.
+- Na batalha, o fogo marca só os marcos (a cada 10 repetições, liderança, fim) e o aviso de liderança aparece no máximo 3 vezes.
+- Convites de batalha e pedidos de amizade aparecem em qualquer tela (`js/avisos.js`). Pelo código, a amizade só vale depois que o outro aceita; pelo link, quem abre o link aceita na hora.
