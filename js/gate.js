@@ -21,7 +21,7 @@
 `; document.head.appendChild(css);
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const el = document.createElement('div'); el.id = 'gate'; document.documentElement.appendChild(el);
-  let mv = '', mode = 'new', step = Acct.hasAccount() ? 'name' : 'auth', busy = false, err = '', info = '', nameOk = null, nameWhy = '';
+  let mv = '', mode = 'new', step = !Acct.hasAccount() ? 'auth' : !Acct.verified() ? 'verify' : 'name', busy = false, err = '', info = '', nameOk = null, nameWhy = '';
   const $ = s => el.querySelector(s);
   const logo = '<svg class="gl" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b6f23a"/><path d="M20 18l12 16 12-16M32 34v14" fill="none" stroke="#0b0e17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -38,6 +38,10 @@
         <input id="gn" maxlength="16" autocomplete="off" autocapitalize="none" placeholder="seunome" value="${esc($('#gn')?.value || suggest())}">
         <p class="ge ${nameOk ? 'ok' : ''}" id="gw">${nameOk === true ? '✓ Disponível' : esc(nameWhy)}</p>
         <button class="gb" id="gok" ${busy || nameOk !== true ? 'disabled' : ''}>${busy ? 'Aguarde…' : 'Entrar no VitaHub'}</button></div>`;
+    } else if (step === 'verify') {
+      el.innerHTML = `<div class="gc">${logo}<h1>Confirme seu e-mail</h1><p class="gs">Mandamos um link para <b>${esc(Acct.email())}</b>. Abra o e-mail (olhe também o spam), toque no link e volte aqui.</p>
+        <p class="ge ${info ? 'ok' : ''}">${esc(err || info)}</p>
+        <button class="gb" id="vk" ${busy ? 'disabled' : ''}>${busy ? 'Conferindo…' : 'Já confirmei'}</button><button class="gl2" id="vr">Reenviar e-mail</button><button class="gl2" id="vo">Usar outro e-mail</button></div>`;
     } else if (step === 'restore') {
       const d = new Date(el._bk.at || Date.now());
       el.innerHTML = `<div class="gc">${logo}<h1>Backup encontrado</h1><p class="gs">Sua conta tem dados salvos de ${d.toLocaleDateString('pt-BR')}. Quer trazer para este aparelho?</p>
@@ -48,6 +52,30 @@
   const suggest = () => { const n = (Social.nick() || '').replace(/[^A-Za-z0-9_.]/g, '').slice(0, 16); return n.length >= 3 ? n : ''; };
   const finish = async () => { await Acct.backup(); el.remove(); location.reload(); };
 
+  let lastSend = 0;
+  /* e-mail confirmado: conta nova vai escolher o nome; conta antiga traz nome, código de amigo e backup */
+  const afterAuth = async () => {
+    busy = true; draw();
+    try {
+      const pr = await Acct.profile();
+      if (pr?.user) {
+        if (pr.code) Social.setId(pr.code);
+        const bk = await Acct.peekBackup();
+        if (bk && Object.keys(bk.ls || {}).length) { el._bk = bk; step = 'restore'; } else return finish();
+      } else step = 'name';
+    } catch (e) { err = e.message; }
+    busy = false; draw();
+  };
+  const verify = async manual => {
+    if (step !== 'verify' || busy) return;
+    if (manual) { busy = true; err = info = ''; draw(); }
+    let ok = false;
+    try { ok = await Acct.check(); } catch (e) { if (manual) err = e.message; }
+    busy = false;
+    if (ok) { err = info = ''; return afterAuth(); }
+    if (manual) { err = err || 'Ainda não confirmado. Toque no link do e-mail primeiro.'; draw(); }
+  };
+  setInterval(() => verify(false), 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) verify(false); });
   let tm;
   const check = () => {
     const v = $('#gn').value.trim(); nameOk = null; nameWhy = v ? 'Verificando…' : '';
@@ -63,14 +91,11 @@
       if (!m || !p) { err = 'Preencha e-mail e senha.'; return draw(); }
       busy = true; draw();
       try {
-        if (mode === 'new') { await Acct.signUp(m, p); step = 'name'; }
+        if (mode === 'new') { await Acct.signUp(m, p); step = 'verify'; }
         else {
-          await Acct.signIn(m, p); const pr = await Acct.profile();
-          if (pr?.user) {
-            if (pr.code) Social.setId(pr.code);
-            const bk = await Acct.peekBackup();
-            if (bk && Object.keys(bk.ls || {}).length) { el._bk = bk; step = 'restore'; } else return finish();
-          } else step = 'name';
+          await Acct.signIn(m, p);
+          if (!Acct.verified()) { step = 'verify'; try { await Acct.sendVerify(); info = 'Reenviamos o e-mail de confirmação.'; } catch (e) { /* já enviado */ } busy = false; return draw(); }
+          return afterAuth();
         }
       } catch (e) { err = e.message; }
       busy = false; draw();
@@ -82,6 +107,9 @@
       try { await Acct.claim(v, Social.id()); finish(); return; } catch (e) { nameOk = false; nameWhy = e.message; }
       busy = false; draw();
     });
+    $('#vk')?.addEventListener('click', () => verify(true));
+    $('#vr')?.addEventListener('click', async () => { if (Date.now() - lastSend < 30000) { err = 'Espere uns segundos para reenviar.'; info = ''; return draw(); } try { await Acct.sendVerify(); lastSend = Date.now(); err = ''; info = 'E-mail reenviado.'; } catch (e) { err = e.message; info = ''; } draw(); });
+    $('#vo')?.addEventListener('click', () => { Acct.out(); step = 'auth'; mode = 'new'; err = info = ''; draw(); });
     $('#rs')?.addEventListener('click', async () => { await Acct.restore(el._bk); location.reload(); });
     $('#rk')?.addEventListener('click', finish);
   };

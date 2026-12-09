@@ -73,7 +73,7 @@
         <button class="btn primary block" data-act="register">${icon('plus')} REGISTRAR SONO</button>
         ${S.session ? '' : `<button class="btn ghost block" data-act="sleep-start">${icon('moon')} Vou dormir</button>`}
       </section>
-      ${levelCard()}${backupCard()}
+      ${levelCard()}
       <section class="card"><div class="row between"><h3>Sua semana</h3><span class="muted">${wr.length ? `Média ${L.fmtDur(L.stats(wr).avg)}` : 'Sem registros'}</span></div>
         <div class="week">${week.map(d => {
           const r = record(d);
@@ -175,12 +175,7 @@
       <section class="card"><h3>Aparência</h3>${seg('theme', [['dark', 'Escuro'], ['light', 'Claro']], s.theme)}</section>
       <section class="card"><h3>Instalar e compartilhar</h3>${installed() ? '' : `<button class="btn primary block" data-act="install">${icon('download')} Instalar no celular</button>`}
         <button class="btn ghost block" data-act="share-app">${icon('share')} Enviar o VitaHub para um amigo</button></section>
-      <section class="card"><h3>Backup</h3><p class="muted">Seus dados ficam só neste aparelho.</p>
-        <p class="note">${s.lastBackup ? `Último backup: ${fmtDate(s.lastBackup)}.` : 'Nenhum backup feito ainda.'}</p>
-        ${seg('autobackup', [['on', 'Automático'], ['off', 'Manual']], s.autoBackup ? 'on' : 'off')}
-        <button class="btn ghost block" data-act="export">${icon('download')} Exportar registros</button>
-        <button class="btn ghost block" data-act="import">${icon('upload')} Importar backup</button>
-        <input type="file" id="file" accept=".json,application/json" hidden></section>
+      <section class="card"><h3>Seus dados</h3><p class="muted">Ficam salvos na sua conta VitaHub. Não precisa fazer backup.</p></section>
       <section class="card about"><h3>Sobre o VitaHub</h3><p class="muted">Versão 2.1.</p>
         <button class="btn ghost block" data-act="tour">${icon('sparkle')} Ver apresentação</button>
         <p class="muted">Não é um dispositivo médico.</p></section>
@@ -543,7 +538,7 @@
     });
     if (celebrations.length) setTimeout(nextCelebration, 450);
     const s = S.settings;
-    if (s.autoBackup && S.records.length >= 3 && (!s.lastBackup || s.lastBackup <= L.addDays(L.today(), -7))) await exportData(true);
+    /* o backup em arquivo foi trocado pelo backup automático na conta */
   };
 
   const openForm = (date = L.today(), mode = 'new', draft = null, timer = null) => {

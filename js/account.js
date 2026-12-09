@@ -12,7 +12,7 @@ const Acct = (() => {
   const MSG = {
     EMAIL_EXISTS: 'Esse e-mail já tem conta. Toque em Entrar.', INVALID_LOGIN_CREDENTIALS: 'E-mail ou senha incorretos.', INVALID_PASSWORD: 'E-mail ou senha incorretos.', EMAIL_NOT_FOUND: 'E-mail ou senha incorretos.',
     WEAK_PASSWORD: 'Senha fraca: use pelo menos 6 caracteres.', INVALID_EMAIL: 'E-mail inválido.', MISSING_PASSWORD: 'Digite a senha.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Muitas tentativas. Espere um pouco.',
-    OPERATION_NOT_ALLOWED: 'O login por e-mail não está ativado no Firebase.', USER_DISABLED: 'Essa conta foi desativada.',
+    RESET_PASSWORD_EXCEED_LIMIT: 'Muitos e-mails enviados. Espere um pouco.', OPERATION_NOT_ALLOWED: 'O login por e-mail não está ativado no Firebase.', USER_DISABLED: 'Essa conta foi desativada.',
   };
   const post = async (url, body, form) => {
     let r;
@@ -25,8 +25,17 @@ const Acct = (() => {
   const AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts';
   const take = j => { st = { ...st, uid: j.localId, email: j.email || st.email, idToken: j.idToken, refresh: j.refreshToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000 }; save(); };
 
-  const signUp = async (email, pw) => { st = {}; take(await post(`${AUTH}:signUp?key=${API_KEY}`, { email, password: pw, returnSecureToken: true })); };
-  const signIn = async (email, pw) => { st = {}; take(await post(`${AUTH}:signInWithPassword?key=${API_KEY}`, { email, password: pw, returnSecureToken: true })); };
+  const signUp = async (email, pw) => { st = {}; take(await post(`${AUTH}:signUp?key=${API_KEY}`, { email, password: pw, returnSecureToken: true })); await sendVerify(); };
+  const signIn = async (email, pw) => { st = {}; take(await post(`${AUTH}:signInWithPassword?key=${API_KEY}`, { email, password: pw, returnSecureToken: true })); await check(); };
+  /* confirmação de e-mail: manda o link e depois confere se a pessoa clicou */
+  const sendVerify = async () => { const t = await token(); return post(`${AUTH}:sendOobCode?key=${API_KEY}`, { requestType: 'VERIFY_EMAIL', idToken: t }); };
+  const check = async () => {
+    const t = await token(); if (!t) return false;
+    const j = await post(`${AUTH}:lookup?key=${API_KEY}`, { idToken: t });
+    const v = !!j?.users?.[0]?.emailVerified;
+    if (v && !st.verified) { st.verified = true; st.exp = 0; save(); await token(); } // renova o token para valer como e-mail confirmado
+    return v;
+  };
   const reset = email => post(`${AUTH}:sendOobCode?key=${API_KEY}`, { requestType: 'PASSWORD_RESET', email });
   const token = async () => {
     if (!st.refresh) return '';
@@ -82,6 +91,6 @@ const Acct = (() => {
 
   return {
     on, OK, signUp, signIn, reset, token, q, free, claim, profile, backup, backupSoon, peekBackup, restore, out,
-    ready: () => !on || !!(st.uid && st.user), user: () => st.user || '', email: () => st.email || '', uid: () => st.uid || '', hasAccount: () => !!st.uid,
+    ready: () => !on || !!(st.uid && st.user && st.verified), verified: () => !!st.verified, sendVerify, check, user: () => st.user || '', email: () => st.email || '', uid: () => st.uid || '', hasAccount: () => !!st.uid,
   };
 })();

@@ -121,7 +121,7 @@ function Daily({ S, save, render, sheet, close, ask, hasAI, esc, num, iso, plan,
   };
 
   /* ---------- backup ---------- */
-  const backupCard = () => `<section class="card form"><h3>Backup da Saúde</h3><button class="btn ghost block" data-act="export">Exportar</button><button class="btn ghost block" data-act="import">Importar</button></section>`;
+  const backupCard = () => '';
   const exportFile = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'VitaHubSaude', version: 1, data: S })], { type: 'application/json' }));
