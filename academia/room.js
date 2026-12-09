@@ -4,7 +4,7 @@ const Room = (() => {
   'use strict';
   const DB_URL = 'https://vitahub-c0e6e-default-rtdb.firebaseio.com';
   const base = DB_URL.replace(/\/$/, '');
-  const api = (path, method = 'GET', body) => fetch(`${base}/rooms/${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const api = async (path, method = 'GET', body) => { const q = typeof Acct !== 'undefined' ? await Acct.q() : ''; const r = await fetch(`${base}/rooms/${path}.json${q}`, { method, body: body === undefined ? undefined : JSON.stringify(body) }); if (!r.ok) throw new Error(r.status); return r.json(); };
   const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', mk = () => Array.from({ length: 4 }, () => CODE[Math.random() * CODE.length | 0]).join('');
 
   const MAX = 6, STALE = 36e5;

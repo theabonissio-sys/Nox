@@ -5,7 +5,7 @@ const Social = (() => {
   const URL_DB = 'https://vitahub-c0e6e-default-rtdb.firebaseio.com', KEY = 'vh_social';
   const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } };
-  const api = (path, method = 'GET', body) => fetch(`${URL_DB}/rooms/${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const api = async (path, method = 'GET', body) => { const q = typeof Acct !== 'undefined' ? await Acct.q() : ''; const r = await fetch(`${URL_DB}/rooms/${path}.json${q}`, { method, body: body === undefined ? undefined : JSON.stringify(body) }); if (!r.ok) throw new Error(r.status); return r.json(); };
   let st = rd(KEY);
   if (!st) { // traz quem já tinha usado amigos dentro da Academia
     const g = rd('academia') || {};
@@ -15,7 +15,8 @@ const Social = (() => {
   save();
 
   const id = () => st.me;
-  const nick = () => st.nick || '';
+  const nick = () => (typeof Acct !== 'undefined' && Acct.user()) || st.nick || '';
+  const setId = c => { if (/^[A-Z0-9]{6}$/.test(c)) { st.me = c; save(); } };
   const setNick = n => { st.nick = String(n || '').trim().slice(0, 16); save(); };
   const friends = () => st.friends;
   const setFriends = f => { st.friends = f; save(); };
@@ -72,5 +73,5 @@ const Social = (() => {
       cali,
     };
   };
-  return { id, nick, setNick, friends, setFriends, link, publish, patch, profile, add, remove, sync, snapshot };
+  return { id, setId, nick, setNick, friends, setFriends, link, publish, patch, profile, add, remove, sync, snapshot };
 })();
