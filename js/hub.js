@@ -138,7 +138,7 @@
     paint();
   };
   const h = new Date().getHours();
-  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu dia</h1></div><img class="mark" src="icons/logo.svg" alt="VitaHub" width="44" height="44"></header>
+  document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu dia</h1></div><a class="mark-btn" href="ajustes.html" aria-label="Ajustes e conta"><img class="mark" src="icons/logo.svg" alt="" width="44" height="44"></a></header>
     <section class="card today"><div class="rings">${ring('sono', recent ? `${Math.floor(sleep.minutes / 60)}h${String(sleep.minutes % 60).padStart(2, '0')}` : '—', 'Sono', recent ? sleep.minutes / sleep.goal : 0)}${ring('water', water.ok ? `${(water.total / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L` : '—', 'Água', water.ok ? water.total / water.goal : 0)}${ring('food', eaten ? pt(eaten) : '—', 'kcal', kcalGoal ? eaten / kcalGoal : 0)}</div><p class="gap">${gap}</p></section>
     ${strip}<div class="tiles">${tiles}</div>${friendsStrip}<button class="link" id="tour">Ver apresentação</button>`;
   document.getElementById('tour').onclick = showIntro;

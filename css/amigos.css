@@ -19,3 +19,4 @@
 .fh{margin:22px 0 0}
 .empty{text-align:center;color:var(--muted);padding:18px 0}
 .fi{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;margin:8px 0 12px}
+a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}a.btn.ghost{color:var(--text)}a.btn.primary{color:var(--on)}

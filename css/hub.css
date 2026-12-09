@@ -119,3 +119,4 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 
 .strip.fr{margin-top:12px}.strip.fr .ti{width:44px;height:44px;border-radius:15px;background:var(--soft);display:grid;place-items:center;flex:none}.strip.fr .ti svg{width:22px;height:22px}
 .strip .chev{color:var(--muted);font-size:1.6rem;line-height:1}
+.mark-btn{display:block;flex:none;border-radius:15px;-webkit-tap-highlight-color:transparent}.mark-btn:active{transform:scale(.92)}.mark-btn:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
