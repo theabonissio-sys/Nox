@@ -116,3 +116,6 @@ html[data-theme="light"] .water{--c:#0b8a77}html[data-theme="light"] .gym{--c:#c
 #opening .go{background:radial-gradient(85% 55% at 50% 40%,rgba(255,90,31,.5),transparent 72%);animation:glo 1.8s 1.4s ease-out forwards}
 @keyframes glg{0%{opacity:0}35%{opacity:1}75%{opacity:1}100%{opacity:0}}
 @keyframes glo{0%{opacity:0;transform:scale(.6)}18%{opacity:1}100%{opacity:.0;transform:scale(1.25)}}
+
+.strip.fr{margin-top:12px}.strip.fr .ti{width:44px;height:44px;border-radius:15px;background:var(--soft);display:grid;place-items:center;flex:none}.strip.fr .ti svg{width:22px;height:22px}
+.strip .chev{color:var(--muted);font-size:1.6rem;line-height:1}

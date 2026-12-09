@@ -62,6 +62,9 @@
   /* apresentação: uma tela para cada área, deslizando ou tocando */
   const H = Hub.compute(records);
   const risk = H.streak.now > 0 && !H.streak.today;
+  const nfr = Object.keys(Social.friends()).length;
+  Social.publish(Social.snapshot(H));
+  const friendsStrip = `<a class="strip fr" href="amigos.html"><span class="ti">${icon('users')}</span><div class="grow"><b>Amigos</b><small>${nfr ? `${nfr} ${nfr === 1 ? 'amigo' : 'amigos'} · ranking da semana` : 'Convide alguém e compitam'}</small></div><span class="chev">›</span></a>`;
   const strip = `<a class="strip ${risk ? 'risk' : ''}" href="conquistas.html"><span class="fl">${Hub.flame(H.streak.now > 0)}</span><div class="grow"><b>${H.streak.now} ${H.streak.now === 1 ? 'dia seguido' : 'dias seguidos'}</b><small>${risk ? `Registre algo hoje para manter a sequência` : `Nível ${H.level.n} · ${H.level.title}`}</small></div><div class="lv"><span><i style="width:${H.level.pct * 100}%"></i></span><small>${H.level.xp} XP</small></div>${icon('right')}</a>`;
   // medalha nova: avisa uma vez (na primeira vez só guarda o que já existia)
   let toastMedal = null;
@@ -137,7 +140,7 @@
   const h = new Date().getHours();
   document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu dia</h1></div><img class="mark" src="icons/logo.svg" alt="VitaHub" width="44" height="44"></header>
     <section class="card today"><div class="rings">${ring('sono', recent ? `${Math.floor(sleep.minutes / 60)}h${String(sleep.minutes % 60).padStart(2, '0')}` : '—', 'Sono', recent ? sleep.minutes / sleep.goal : 0)}${ring('water', water.ok ? `${(water.total / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L` : '—', 'Água', water.ok ? water.total / water.goal : 0)}${ring('food', eaten ? pt(eaten) : '—', 'kcal', kcalGoal ? eaten / kcalGoal : 0)}</div><p class="gap">${gap}</p></section>
-    ${strip}<div class="tiles">${tiles}</div><button class="link" id="tour">Ver apresentação</button>`;
+    ${strip}<div class="tiles">${tiles}</div>${friendsStrip}<button class="link" id="tour">Ver apresentação</button>`;
   document.getElementById('tour').onclick = showIntro;
   let seen = false;
   try { seen = !!localStorage.getItem('vitahub-intro-2'); } catch { seen = true; }

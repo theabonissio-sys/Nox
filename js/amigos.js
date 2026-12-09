@@ -1,0 +1,94 @@
+/* VitaHub: amigos. Ranking da semana, estatísticas lado a lado e desafio na Calistenia. */
+(async () => {
+  'use strict';
+  const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const v = $('#view'), sheetEl = $('#sheet');
+  const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2600); };
+  const sheet = html => { sheetEl.innerHTML = `<div class="scrim" data-x></div><div class="panel">${html}<button class="btn ghost block" data-x>Fechar</button></div>`; sheetEl.hidden = false; };
+  const close = () => { sheetEl.hidden = true; };
+  const fmtMin = m => m ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : '—';
+  const ini = n => esc((n || '?').trim().charAt(0).toUpperCase());
+
+  let records = [];
+  try { await DB.open(); records = (await DB.load()).records; } catch { /* segue sem o sono */ }
+  const H = Hub.compute(records);
+  let mine = Social.snapshot(H), others = {};
+  const publish = () => Social.publish(mine);
+
+  const row = (rank, id, p, me, max) => `<button class="rk ${me ? 'me2' : ''}" ${me ? '' : `data-f="${id}"`}><span class="n">${rank}</span><span class="av sm">${ini(p.nick)}</span><span><b>${esc(me ? (Social.nick() || 'Você') + ' (você)' : p.nick)}</b><small>Nível ${p.lv || 1} · ${p.streak || 0} ${p.streak === 1 ? 'dia' : 'dias'} seguidos</small><span class="pb"><i style="width:${max ? Math.round((p.wk?.pts || 0) / max * 100) : 0}%"></i></span></span><span class="pts">${p.wk?.pts || 0}</span></button>`;
+
+  const render = () => {
+    const f = Social.friends(), ids = Object.keys(f);
+    const all = [{ id: Social.id(), p: { ...mine, nick: Social.nick() || 'Você' }, me: true }, ...ids.map(i => ({ id: i, p: others[i] || { nick: f[i], wk: {} } }))].sort((a, b) => (b.p.wk?.pts || 0) - (a.p.wk?.pts || 0));
+    const max = Math.max(1, ...all.map(x => x.p.wk?.pts || 0));
+    v.innerHTML = `<header class="top"><div><p>Compare e compita</p><h1>Amigos</h1></div><a class="brand" href="index.html">‹ VITAHUB</a></header>
+      <section class="card"><div class="me"><span class="av">${ini(Social.nick() || 'V')}</span><div><h2>${esc(Social.nick() || 'Seu nome')}</h2><small>Nível ${mine.lv} · ${mine.streak} ${mine.streak === 1 ? 'dia' : 'dias'} seguidos</small></div></div>
+        <label class="muted" style="display:block;margin-top:14px">Como seus amigos te veem</label><input class="fi" id="nick" maxlength="16" placeholder="Seu nome" value="${esc(Social.nick())}" style="margin-bottom:0">
+        <div class="acts"><button class="btn primary" id="inv">Convidar amigo</button><button class="btn ghost" id="addc">Usar código</button></div></section>
+      <h2 class="sec fh">Ranking da semana <span class="muted">${ids.length ? 'pontos dos últimos 7 dias' : ''}</span></h2>
+      <section class="card">${ids.length ? `<div class="rank">${all.map((x, i) => row(i + 1, x.id, x.p, x.me, max)).join('')}</div><p class="muted" style="margin:10px 0 0">Toque em um amigo para comparar.</p>` : '<p class="empty">Convide um amigo para ver as estatísticas dele e competir.</p>'}</section>`;
+    $('#nick').onchange = e => { Social.setNick(e.target.value); publish(); render(); };
+    $('#inv').onclick = invite; $('#addc').onclick = askCode;
+    v.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => compare(b.dataset.f); });
+  };
+
+  const invite = async () => {
+    if (!Social.nick()) { $('#nick').focus(); return toast('Coloque seu nome primeiro'); }
+    await publish();
+    const url = Social.link(), text = `${Social.nick()} te chamou para o VitaHub. Toque no link para ser meu amigo e competir comigo:`;
+    try { if (navigator.share) await navigator.share({ title: 'VitaHub', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copiado'); } } catch { /* cancelado */ }
+  };
+  const askCode = () => sheet(`<h2>Adicionar por código</h2><p class="muted">Peça o código de 6 letras do seu amigo. O seu é <b>${Social.id()}</b>.</p><input class="fi" id="fc" maxlength="6" autocapitalize="characters" placeholder="ABC123"><button class="btn primary block" id="go">Adicionar</button>`);
+  const addFriend = async id => {
+    if (!Social.nick()) Social.setNick('Amigo');
+    await publish();
+    const r = await Social.add(id);
+    if (r.err) return toast(r.err);
+    close(); toast(`${r.nick} é seu amigo agora`); await load(); render();
+  };
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-x]')) close();
+    if (e.target.id === 'go') addFriend($('#fc').value);
+  });
+
+  const STAT = [
+    ['Nível', p => p.lv || 1], ['Pontos da semana', p => p.wk?.pts || 0], ['Dias seguidos', p => p.streak || 0], ['Melhor sequência', p => p.best || 0], ['Medalhas', p => p.medals || 0],
+    ['Sono médio', p => p.wk?.sonoMin || 0, fmtMin], ['Dias com meta de água', p => p.wk?.agua || 0], ['Dias de treino', p => p.wk?.treino || 0],
+    ['Caminhada na semana', p => p.wk?.km || 0, x => x ? `${String(x).replace('.', ',')} km` : '—'], ['Repetições na semana', p => p.wk?.reps || 0],
+    ['Recorde de flexão', p => p.cali?.flexao || 0], ['Recorde de agachamento', p => p.cali?.agachamento || 0],
+  ];
+  const compare = async id => {
+    const p = others[id] || await Social.profile(id) || { nick: Social.friends()[id], wk: {} }, name = esc(p.nick || Social.friends()[id] || 'Amigo');
+    const rows = STAT.map(([l, g, fm = (x => x || '—')]) => { const a = g(mine), b = g(p); return `<span class="v ${a > b ? 'win' : ''}">${fm(a)}</span><span class="l">${l}</span><span class="v ${b > a ? 'win' : ''}">${fm(b)}</span>`; }).join('');
+    const old = p.at ? Math.round((Date.now() - p.at) / 864e5) : null;
+    sheet(`<h2>Você x ${name}</h2><div class="vs"><span class="h"><span class="av">${ini(Social.nick() || 'V')}</span>Você</span><span></span><span class="h"><span class="av">${ini(p.nick)}</span>${name}</span>${rows}</div>
+      ${old > 1 ? `<p class="muted">Os dados dele são de ${old} dias atrás. Atualizam quando ele abre o app.</p>` : ''}
+      <a class="btn primary block" href="academia/index.html?call=${id}">Chamar para batalha</a>
+      <button class="btn ghost block" id="rm">Remover amigo</button>`);
+    $('#rm').onclick = async () => { await Social.remove(id); close(); render(); };
+  };
+
+  const load = async () => {
+    await Social.sync();
+    const ids = Object.keys(Social.friends());
+    const ps = await Promise.all(ids.map(i => Social.profile(i)));
+    others = {}; ids.forEach((i, k) => { if (ps[k]) others[i] = ps[k]; });
+  };
+
+  /* chegou por um link de amigo */
+  const f = new URLSearchParams(location.search).get('f');
+  render(); publish();
+  if (f) {
+    history.replaceState(null, '', location.pathname);
+    const p = await Social.profile(f.toUpperCase().slice(0, 6));
+    if (!p) toast('Link de amigo inválido');
+    else if (f.toUpperCase().slice(0, 6) === Social.id()) toast('Esse é o seu próprio link');
+    else if (Social.friends()[f.toUpperCase().slice(0, 6)]) toast('Vocês já são amigos');
+    else {
+      sheet(`<p class="eyebrow">CONVITE</p><h2>${esc(p.nick || 'Alguém')} quer ser seu amigo</h2><p class="muted">Vocês vão poder ver as estatísticas um do outro e competir.</p>${Social.nick() ? '' : '<input class="fi" id="n2" maxlength="16" placeholder="Seu nome">'}<button class="btn primary block" id="ok">Aceitar</button>`);
+      $('#ok').onclick = () => { const n = $('#n2')?.value.trim(); if (n) Social.setNick(n); addFriend(f); };
+    }
+  }
+  await load(); render();
+  setInterval(async () => { if (!document.hidden && sheetEl.hidden) { await load(); render(); } }, 20000);
+})();

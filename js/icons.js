@@ -1,5 +1,6 @@
 /* NOX: ícones em traço (grade 24x24), usados na tela e nas imagens de compartilhamento. */
 const ICONS = {
+  users: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M22 21c0-3-2-5-4-5.600',
   home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5',
   calendar: 'M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1zM4 10h16M8 4v4M16 4v4',
   chart: 'M5 20v-7M10 20V6M15 20v-10M20 20V4',

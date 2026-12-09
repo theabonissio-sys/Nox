@@ -8,7 +8,9 @@
   ICONS.dumbbell = ICONS.dumbbell || 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12';
 
   let S = { week: {}, log: {} };
+  const social = () => { Object.defineProperties(S, { me: { get: () => Social.id(), enumerable: false, configurable: true }, nick: { get: () => Social.nick(), set: v => Social.setNick(v), enumerable: false, configurable: true }, friends: { get: () => Social.friends(), set: v => Social.setFriends(v), enumerable: false, configurable: true } }); };
   try { S = { ...S, ...JSON.parse(localStorage.getItem('academia') || '{}') }; } catch { /* começa vazio */ }
+  social();
   const save = () => { try { localStorage.setItem('academia', JSON.stringify(S)); } catch { toast('Não foi possível salvar'); } };
 
   let tab = 'hoje', day = new Date().getDay(), group = 'Todos', toastT, restT, shown;
@@ -288,7 +290,7 @@
   const FC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const me = () => { if (!S.me) { S.me = Array.from({ length: 6 }, () => FC[Math.random() * FC.length | 0]).join(''); save(); } return S.me; };
   const meLink = () => `${location.origin}${location.pathname}?f=${me()}`;
-  const pushProfile = () => { if (Room.on) Room.profile(me(), S.nick || 'Amigo', Object.fromEntries(CEX.map(([id]) => [id, best(id)]))); };
+  const pushProfile = () => { if (Room.on) Social.patch({ cali: Object.fromEntries(CEX.map(([id]) => [id, best(id)])) }); };
   const friendsCard = () => {
     const f = Object.entries(S.friends || {});
     return `<section class="card"><div class="row between"><h3>Amigos</h3><button class="btn ghost small" data-act="friendAdd">Adicionar</button></div>
@@ -444,8 +446,8 @@ ${Room.on ? friendsCard() : ''}
     });
   };
   Object.assign(acts, {
-    friendAdd: () => sheet(`<h2>Adicionar amigo</h2><label class="form">Seu nome<input id="nick2" maxlength="16" value="${esc(S.nick || '')}" placeholder="Como o amigo te vê"></label><p class="muted">Mande seu link. Quando ele abrir, vocês já viram amigos.</p><button class="btn primary block" data-act="friendShare">Enviar meu link</button><label class="form">Ou digite o código dele<input id="fcode" maxlength="6" autocapitalize="characters" placeholder="ABC123"></label><button class="btn ghost block" data-act="friendType">Adicionar pelo código</button><p class="muted">Seu código: <b>${me()}</b></p>`),
-    friendShare: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await Room.profile(me(), S.nick || 'Amigo', {}); pushProfile(); const url = meLink(); try { if (navigator.share) await navigator.share({ title: 'VitaHub', text: `${S.nick || 'Eu'} te chamou para ser amigo no VitaHub. Toque no link:`, url }); else { await navigator.clipboard.writeText(url); toast('Link copiado'); } } catch (e) {} },
+    friendAdd: () => { location.href = '../amigos.html'; },
+    friendShare: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); pushProfile(); const url = meLink(); try { if (navigator.share) await navigator.share({ title: 'VitaHub', text: `${S.nick || 'Eu'} te chamou para ser amigo no VitaHub. Toque no link:`, url }); else { await navigator.clipboard.writeText(url); toast('Link copiado'); } } catch (e) {} },
     friendType: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(($('#fcode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); },
     friendCall: id => { callTo = id; acts.battleNew(); },
     inviteGo: v => { const [from, code] = v.split('.'); Room.dropInvite(S.me, from); close(); joinRoom(code); },
@@ -475,14 +477,14 @@ ${Room.on ? friendsCard() : ''}
   } catch (e) { /* link inválido */ }
   const addFriend = async id => {
     if (!Room.on || id.length !== 6 || id === me()) return toast('Código inválido');
-    pushProfile(); await Room.profile(me(), S.nick || 'Amigo', Object.fromEntries(CEX.map(([k]) => [k, best(k)])));
+    pushProfile();
     const o = await Room.friendUp(me(), S.nick || 'Amigo', id);
     if (!o) return toast('Não achei esse amigo');
     S.friends = { ...(S.friends || {}), [id]: String(o.nick || 'Amigo').slice(0, 16) }; save(); close(); render(); toast(`${S.friends[id]} é seu amigo agora`);
   };
   if (Room.on) {
     pushProfile();
-    try { const f = new URLSearchParams(location.search).get('f'); if (f) { tab = 'calistenia'; history.replaceState(null, '', location.pathname); setTimeout(() => sheet(`<p class="eyebrow">CONVITE DE AMIZADE</p><h2>Adicionar este amigo?</h2><label class="form">Seu nome<input id="nick2" maxlength="16" value="${esc(S.nick || '')}" placeholder="Como o amigo te vê"></label><button class="btn primary block" data-act="friendLink" data-v="${esc(f.toUpperCase().slice(0, 6))}">Adicionar</button>`), 400); } } catch (e) {}
+    try { const f = new URLSearchParams(location.search).get('f'); if (f) location.replace('../amigos.html?f=' + encodeURIComponent(f)); const c = new URLSearchParams(location.search).get('call'); if (c && S.friends[c]) { tab = 'calistenia'; history.replaceState(null, '', location.pathname); setTimeout(() => { callTo = c; acts.battleNew(); }, 500); } } catch (e) {}
     Object.assign(acts, { friendLink: async id => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(id); } });
     setInterval(syncSocial, 6000); document.addEventListener('visibilitychange', syncSocial); setTimeout(syncSocial, 1500);
   }
