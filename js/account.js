@@ -2,7 +2,7 @@
    Cole a "Chave de API da Web" do Firebase em API_KEY. Vazio = o app funciona sem conta. */
 const Acct = (() => {
   'use strict';
-  const API_KEY = '';
+  const API_KEY = 'AIzaSyBW95FtQbWG7X-eNmUMph0xs75I1HXsHQ4';
   const DB_URL = 'https://vitahub-c0e6e-default-rtdb.firebaseio.com', KEY = 'vh_acct';
   const on = !!API_KEY;
   const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } };
