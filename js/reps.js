@@ -77,13 +77,18 @@ const Reps = (() => {
       },
     },
     polichinelo: {
-      name: 'Polichinelo', cue: 'Fique de frente, com o corpo todo no quadro', start: 'Em pé, braços para baixo e pés juntos', lo: 54, hi: 126, half: 90,
+      name: 'Polichinelo', cue: 'Fique de frente, com o corpo todo no quadro', start: 'Em pé, braços para baixo e pés juntos', lo: 72, hi: 118, half: 96,
       metric: (lm, a) => {
-        const ls = pt(lm, 11, a), rs = pt(lm, 12, a), lw = pt(lm, 15, a), rw = pt(lm, 16, a), la = pt(lm, 27, a), ra = pt(lm, 28, a);
-        if (Math.min(ls.v, rs.v, lw.v, rw.v, la.v, ra.v) < .45) return { ok: false };
+        const ls = pt(lm, 11, a), rs = pt(lm, 12, a), lw = pt(lm, 15, a), rw = pt(lm, 16, a);
+        // pés: usa os tornozelos; se o celular não pega os pés, vale os joelhos
+        let fl = pt(lm, 27, a), fr = pt(lm, 28, a);
+        let knees = false;
+        if (Math.min(fl.v, fr.v) < .35) { fl = pt(lm, 25, a); fr = pt(lm, 26, a); knees = true; }
+        if (Math.min(ls.v, rs.v, lw.v, rw.v, fl.v, fr.v) < .35) return { ok: false, hint: 'Apareça de frente, do joelho para cima pelo menos' };
         const w = Math.hypot(ls.x - rs.x, ls.y - rs.y) || .01;
-        const arms = (clamp((ls.y - lw.y) / (w * 1.2)) + clamp((rs.y - rw.y) / (w * 1.2))) / 2;
-        const legs = clamp((Math.abs(la.x - ra.x) / w - 1) / 1);
+        const arms = (clamp((ls.y - lw.y) / (w * .9)) + clamp((rs.y - rw.y) / (w * .9))) / 2; // mãos acima dos ombros
+        const gap = Math.abs(fl.x - fr.x) / w;
+        const legs = knees ? clamp((gap - .5) / .5) : clamp((gap - 1) / .8);                 // pés (ou joelhos) bem abertos
         return { ok: true, v: 180 * (1 - (arms + legs) / 2) };
       },
     },
@@ -99,7 +104,7 @@ const Reps = (() => {
   };
 
   /* tempo mínimo de uma repetição de verdade (ms): abaixo disso é tremida ou erro do detector */
-  const MIN_MS = { flexao: 550, agachamento: 650, abdominal: 500, polichinelo: 320, barra: 700 };
+  const MIN_MS = { flexao: 550, agachamento: 650, abdominal: 500, polichinelo: 120, barra: 700 };
 
   /* conferência rápida (substitui a calibração): vê se a pessoa está na posição certa de começo, firme por
      ~0,7 s. Na flexão de frente, guarda a altura dos ombros em ctx.ref para medir a descida dela. */
@@ -125,7 +130,7 @@ const Reps = (() => {
   };
 
   const createCounter = (id, ctx = {}) => {
-    const ex = EXS[id], L = { lo: ex.lo, hi: ex.hi, half: ex.half }, minMs = MIN_MS[id] || 500;
+    const ex = EXS[id], L = { lo: ex.lo, hi: ex.hi, half: ex.half }, minMs = MIN_MS[id] || 500, gap = id === 'polichinelo' ? 220 : 350;
     let phase = 'wait', reps = 0, v = null, raw = null, dip = 999, last = -1e9, lost = 0, downAt = 0, hiN = 0, loN = 0;
     const out = (o = {}) => ({ reps, phase, v, ok: true, ev: null, hint: '', progress: v == null ? 0 : clamp((L.hi - v) / (L.hi - L.lo)), ...o });
     const feed = (rawV, t) => {
@@ -144,7 +149,7 @@ const Reps = (() => {
       } else if (hiN >= 2) {
         phase = 'up'; dip = 999;
         if (t - downAt < minMs) hint = 'Mais devagar, com controle';
-        else if (t - last > 350) { reps++; last = t; ev = 'rep'; }
+        else if (t - last > gap) { reps++; last = t; ev = 'rep'; }
       }
       return out({ ev, hint });
     };
