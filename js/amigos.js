@@ -24,11 +24,11 @@
     v.innerHTML = `<header class="top"><div><p>Compare e compita</p><h1>Amigos</h1></div><a class="brand" href="index.html">‹ VITAHUB</a></header>
       <section class="card"><div class="me"><span class="av">${ini(Social.nick() || 'V')}</span><div><h2>${esc(Social.nick() || 'Seu nome')}</h2><small>Nível ${mine.lv} · ${mine.streak} ${mine.streak === 1 ? 'dia' : 'dias'} seguidos</small></div></div>
         ${Acct.on ? `<p class="muted" style="margin:14px 0 0">${esc(Acct.email())} · nome fixo para os amigos</p>` : `<label class="muted" style="display:block;margin-top:14px">Como seus amigos te veem</label><input class="fi" id="nick" maxlength="16" placeholder="Seu nome" value="${esc(Social.nick())}" style="margin-bottom:0">`}
-        <div class="acts"><button class="btn primary" id="inv">Convidar amigo</button><button class="btn ghost" id="addc">Usar código</button></div>${Acct.on ? '<div class="acts"><button class="btn ghost" id="bk">Salvar backup</button><button class="btn ghost" id="so">Sair da conta</button></div>' : ''}</section>
+        <div class="acts"><button class="btn primary" id="inv">Convidar amigo</button><button class="btn ghost" id="addc">Usar código</button></div>${Acct.on ? '<div class="acts"><button class="btn ghost" id="so" style="grid-column:1/-1">Sair da conta</button></div>' : ''}</section>
       <h2 class="sec fh">Ranking da semana <span class="muted">${ids.length ? 'pontos dos últimos 7 dias' : ''}</span></h2>
       <section class="card">${ids.length ? `<div class="rank">${all.map((x, i) => row(i + 1, x.id, x.p, x.me, max)).join('')}</div><p class="muted" style="margin:10px 0 0">Toque em um amigo para comparar.</p>` : '<p class="empty">Convide um amigo para ver as estatísticas dele e competir.</p>'}</section>`;
     if ($('#nick')) $('#nick').onchange = e => { Social.setNick(e.target.value); publish(); render(); };
-    if ($('#bk')) { $('#bk').onclick = async () => { toast((await Acct.backup()) ? 'Backup salvo' : 'Não consegui salvar. Tente de novo'); }; $('#so').onclick = () => sheet('<h2>Sair da conta?</h2><p class="muted">Seus dados continuam salvos na nuvem. Para voltar, entre com o mesmo e-mail e senha.</p><button class="btn primary block" id="so2">Sair</button>'); }
+    if ($('#so')) { $('#so').onclick = () => sheet('<h2>Sair da conta?</h2><p class="muted">Seus dados continuam salvos na nuvem. Para voltar, entre com o mesmo e-mail e senha.</p><button class="btn primary block" id="so2">Sair</button>'); }
     $('#inv').onclick = invite; $('#addc').onclick = askCode;
     v.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => compare(b.dataset.f); });
   };
