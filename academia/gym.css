@@ -118,3 +118,34 @@ a.brand{text-decoration:none;padding:6px 0}
 .plist .pl small{margin-left:auto;color:var(--muted)}
 .plist .slot{border:1px dashed var(--line);background:none;color:var(--muted);justify-content:center;animation:none}
 .pod .av.sm{width:38px;height:38px;border-radius:13px;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:800}
+
+/* Batalha: criar/entrar e sala em tela cheia */
+.chips button.on,.chips .chip.on{background:var(--acc);color:var(--on);border-color:transparent}
+.chips{justify-content:flex-start;margin-bottom:10px}
+.join{display:grid;grid-template-columns:1fr auto;gap:10px}
+.join input{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;font-weight:800;letter-spacing:.3em;text-align:center;text-transform:uppercase;min-width:0}
+#lobby{position:fixed;inset:0;z-index:45;background:var(--bg,#0b0e17);display:flex;flex-direction:column;animation:lbIn .3s ease-out}
+@keyframes lbIn{from{opacity:0;transform:translateY(24px)}}
+#lobby .lb-top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 8px}
+#lobby .lb-x{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--text);font-size:17px}
+#lobby .lb-c{text-align:center;cursor:pointer}#lobby .lb-c small{display:block;color:var(--muted);font-size:.7rem;letter-spacing:.14em}
+#lobby .lb-c b{font-size:2.6rem;letter-spacing:.2em;color:var(--acc);font-weight:800;margin-right:-.2em}
+#lobby .lb-n{text-align:right;color:var(--muted);font-weight:700}
+#lobby .lb-body{flex:1;overflow-y:auto;padding:8px 16px 120px}
+#lobby .lb-cfg small,#lobby .lb-h{display:block;color:var(--muted);font-size:.7rem;letter-spacing:.14em;margin:12px 0 8px}
+#lobby .lb-cfg h2{margin:0 0 6px}
+#lobby .pgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
+#lobby .pc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 6px 12px;border-radius:20px;background:var(--card);animation:pcIn .45s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i) * .06s)}
+#lobby .pc .a{width:52px;height:52px;border-radius:18px;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:800;font-size:22px}
+#lobby .pc b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobby .pc small{color:var(--muted);font-size:.72rem}
+#lobby .pc.me{outline:2px solid var(--acc)}
+#lobby .pc.slot{background:none;border:1px dashed var(--line);animation:none;justify-content:center}#lobby .pc.slot .a{background:var(--soft);color:var(--muted)}
+@keyframes pcIn{from{opacity:0;transform:scale(.7)}}
+#lobby .lb-share{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#lobby .lb-fr{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+#lobby .fr{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;padding:12px 4px;border-radius:18px;border:0;background:var(--card);color:var(--text);font:inherit;font-size:.85rem}
+#lobby .fr .a{width:40px;height:40px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-weight:800}
+#lobby .fr small{color:var(--acc);font-size:.7rem}#lobby .fr.sent small{color:var(--muted)}
+#lobby .lb-wait{text-align:center;margin-top:24px}
+#lobby .lb-bar{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);background:var(--bg,#0b0e17);border-top:1px solid var(--line)}

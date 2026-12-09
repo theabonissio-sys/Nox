@@ -31,6 +31,7 @@ const Room = (() => {
     return r2;
   };
   const leave = (code, uid) => api(`${code}/players/${uid}`, 'DELETE').catch(() => {});
+  const update = (code, o) => api(code, 'PATCH', o);
   const setState = (code, state) => api(code, 'PATCH', { state, at: Date.now() });
   /* acompanha a sala (lobby): chama cb(sala) a cada 1,2 s; sala null = fechada */
   const watch = (code, cb) => { let on = true; const t = setInterval(async () => { try { const r = await api(code); if (on) cb(r); } catch (e) {} }, 1200); return () => { on = false; clearInterval(t); }; };
@@ -74,5 +75,5 @@ const Room = (() => {
   const invite = (to, from, data) => api(`_i/${to}/${from}`, 'PUT', data).catch(() => {});
   const inbox = me => api(`_i/${me}`).catch(() => null);
   const dropInvite = (me, from) => api(`_i/${me}/${from}`, 'DELETE').catch(() => {});
-  return { on: !!base, MAX, profile, who, friendUp, friends, invite, inbox, dropInvite, create, peek, join, leave, setState, watch, ordered, remove, link };
+  return { on: !!base, MAX, profile, who, friendUp, friends, invite, inbox, dropInvite, create, peek, join, leave, update, setState, watch, ordered, remove, link };
 })();
