@@ -103,6 +103,23 @@ const Reps = (() => {
     },
   };
 
+  /* prancha: de tempo, não de repetições. Vale de lado: corpo reto do ombro ao tornozelo, quase na horizontal,
+     com o quadril um pouco acima do chão (nem deitado, nem caído, nem empinado). */
+  EXS.prancha = {
+    name: 'Prancha', hold: true, cue: 'Fique de lado para a câmera, com o corpo todo no quadro', start: 'Posição de prancha, corpo reto e um pouco acima do chão', lo: 0, hi: 150, half: 0,
+  };
+  EXS.prancha.metric = (lm, a) => {
+    const p = get(lm, a, ['sh', 'el', 'hi', 'an']);
+    if (!p.ok) return { ok: false, hint: 'Fique de lado, com o corpo todo no quadro' };
+    const dx = p.an.x - p.sh.x, dy = p.an.y - p.sh.y, len = Math.hypot(dx, dy) || .01;
+    if (Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI > 30) return { ok: true, v: 0, hint: 'Fique em posição de prancha, de lado para a câmera' };
+    const line = p.sh.y + dy * ((p.hi.x - p.sh.x) / (dx || .01)), dev = (p.hi.y - line) / len; // + = quadril caído
+    if (dev > .09) return { ok: true, v: 0, hint: 'Suba o quadril, corpo reto' };
+    if (dev < -.09) return { ok: true, v: 0, hint: 'Abaixe o quadril, corpo reto' };
+    if ((Math.max(p.el.y, p.an.y) - p.hi.y) / len < .07) return { ok: true, v: 0, hint: 'Levante o corpo do chão' };
+    return { ok: true, v: 180 };
+  };
+
   /* tempo mínimo de uma repetição de verdade (ms): abaixo disso é tremida ou erro do detector */
   const MIN_MS = { flexao: 550, agachamento: 650, abdominal: 500, polichinelo: 120, barra: 700 };
 
@@ -117,7 +134,7 @@ const Reps = (() => {
       const m = lm ? ex.metric(lm, asp, ctx) : { ok: false };
       if (!m.ok) { reset(); return { ok: false, ready: false, progress: 0, hint: m.hint || ex.cue }; }
       const val = m.front ? m.h : m.v;
-      if (m.front ? m.h < FRONT_MIN : m.v < ex.hi) { reset(); return { ok: true, ready: false, progress: 0, hint: ex.start }; }
+      if (m.front ? m.h < FRONT_MIN : m.v < ex.hi) { reset(); return { ok: true, ready: false, progress: 0, hint: m.hint || ex.start }; }
       if (buf.length && Math.abs(val - med(buf)) > (m.front ? .15 * med(buf) : 15)) reset(); // mexeu: recomeça
       if (!since) since = t;
       buf.push(val);
@@ -127,6 +144,27 @@ const Reps = (() => {
       return { ok: true, ready: true, progress: 1, hint: '' };
     };
     return { update, ctx };
+  };
+
+  /* cronômetro da prancha: começa quando a pose se firma (0,6 s) contando desde o primeiro quadro bom; para quando a
+     pose some por mais de 0,8 s, mas o tempo termina no ÚLTIMO quadro em que a pose valia (a queda), não 0,8 s depois */
+  const createHold = id => {
+    const ex = EXS[id], CONFIRM = 600, GRACE = 800;
+    let streak = 0, startT = 0, lastValid = 0, run = false, ended = false, ms = 0;
+    const update = (lm, asp, t) => {
+      const m = lm ? ex.metric(lm, asp) : { ok: false };
+      const valid = !!(m.ok && m.v >= ex.hi);
+      if (!ended) {
+        if (valid) { lastValid = t; if (!streak) streak = t; if (!run && t - streak >= CONFIRM) { run = true; startT = streak; } }
+        else if (!run) streak = 0;
+        else if (t - lastValid > GRACE) { ended = true; }
+        if (run) ms = lastValid - startT;
+      }
+      return { run, ended, ms, valid, ok: m.ok, hint: m.hint || (m.ok ? '' : ex.cue), progress: run ? 1 : streak ? clamp((t - streak) / CONFIRM) : 0 };
+    };
+    /* encerra na mão (botão): vale até agora se a pose está valendo, senão até a última vez que valeu */
+    const stop = (t, validNow) => { if (run && !ended) { ended = true; ms = (validNow ? t : lastValid) - startT; } return ended ? ms : 0; };
+    return { update, stop, get ms() { return ms; }, get running() { return run && !ended; } };
   };
 
   const createCounter = (id, ctx = {}) => {
@@ -172,5 +210,5 @@ const Reps = (() => {
     return { feed, update, reset, get reps() { return reps; } };
   };
 
-  return { EXS, LINES, angle, createCounter, createChecker };
+  return { EXS, LINES, angle, createCounter, createChecker, createHold };
 })();

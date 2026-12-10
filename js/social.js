@@ -92,7 +92,7 @@ const Social = (() => {
         pts, noites: week.filter(d => d.sono).length, sonoMin: sono.length ? Math.round(sono.reduce((a, d) => a + d.minutes, 0) / sono.length) : 0,
         agua: hit('agua'), treino: week.filter(d => d.treino).length,
         km: Math.round((g.walks || []).filter(w => back7.has(w.date)).reduce((a, w) => a + (+w.m || 0), 0) / 100) / 10,
-        reps: (g.cali || []).filter(x => back7.has(x.date)).reduce((a, x) => a + (+x.reps || 0), 0),
+        reps: (g.cali || []).filter(x => back7.has(x.date) && x.id !== 'prancha').reduce((a, x) => a + (+x.reps || 0), 0),
       },
       cali,
     };

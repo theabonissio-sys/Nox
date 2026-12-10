@@ -86,8 +86,10 @@ const Cali = (() => {
   const start = (id, done, opts = {}) => {
     const ex = Reps.EXS[id], B = opts.battle, rctx = {};
     let counter = Reps.createCounter(id, rctx), check = null;
+    const hold = ex.hold ? Reps.createHold(id) : null; // prancha: cronômetro em vez de repetições
+    let holdValid = false, holdShown = -1;
     const el = document.createElement('div');
-    el.id = 'cam'; if (B) el.classList.add('battle');
+    el.id = 'cam'; if (B) el.classList.add('battle'); if (hold) el.classList.add('hold');
     el.innerHTML = `<video playsinline muted></video><canvas class="cam-pose"></canvas>
       <div class="cam-vig"></div>
       <div class="cam-top"><b>${ex.name}</b><span class="cam-time" hidden></span><span class="cam-tb"><button data-snd aria-label="Som">${muted ? '🔇' : '🔊'}</button><button data-x aria-label="Fechar">✕</button></span></div>
@@ -161,15 +163,28 @@ const Cali = (() => {
       stream?.getTracks().forEach(t => t.stop());
       try { pose?.close(); } catch (e) {}
       el.remove();
-      const res = { id, reps: counter.reps, ms: Date.now() - t0 };
+      const hms = hold ? Math.round(hold.stop(performance.now(), holdValid)) : 0; // prancha: o tempo para na queda
+      const res = hold ? { id, reps: Math.round(hms / 1000), ms: hms } : { id, reps: counter.reps, ms: Date.now() - t0 };
       if (B && save) { const list = players.map(p => p.me ? { ...p, n: counter.reps } : p); const opp = Math.max(0, ...list.filter(p => !p.me).map(p => p.n)); done({ ...res, opp, players: list, battle: true }); }
-      else if (save && counter.reps > 0) done(res);
+      else if (save && (hold ? hms >= 1000 : counter.reps > 0)) done(res);
       else done(null);
     };
     const begin = () => {
       $('[data-skip]').hidden = true;
       if (B) { myReady = true; msg(B.host ? 'Esperando os outros ficarem prontos…' : 'Esperando todos ficarem prontos…'); send({ t: 'ready' }); tryGo(); }
       else countdown = performance.now() + 3000;
+    };
+    /* prancha: confirma a pose por 0,6 s e conta desde o primeiro quadro bom; ao cair ou sair, o tempo para na queda */
+    const clock = ms => { const s = ms / 1000 | 0; return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
+    const onHold = (lm, now) => {
+      const h = hold.update(lm, video.videoWidth / video.videoHeight, now); holdValid = h.valid;
+      if (!h.run) { rp.style.strokeDashoffset = C * (1 - h.progress); msg(!lm ? 'Não vejo você. Afaste o celular' : h.hint || ex.start); return; }
+      if (!t0) { t0 = Date.now(); $('[data-end]').hidden = false; slam('VAI!', '#38d6bb'); Sfx.go(); navigator.vibrate?.(60); }
+      const sec = h.ms / 1000 | 0;
+      if (sec !== holdShown) { holdShown = sec; $('.cam-n').textContent = clock(h.ms); if (sec > 0 && sec % 10 === 0) { pulse('.cam-core', 'ping', 500); Sfx.rep(2); } }
+      rp.style.strokeDashoffset = C * (1 - (h.ms % 60000) / 60000);
+      if (h.ended) { if (ending) return; ending = true; $('.cam-n').textContent = clock(h.ms); slam('FIM!', '#fff'); Sfx.end(); navigator.vibrate?.([80, 40, 80]); msg(''); setTimeout(() => alive && finish(true), 1200); return; }
+      msg(h.valid ? '' : h.hint || 'Volte para a posição!');
     };
     /* conferência rápida: vê se a pessoa está na posição de começo (cerca de 0,7 s) e já vai */
     const startCheck = () => { check = Reps.createChecker(id, rctx); checkT = performance.now(); $('[data-skip]').hidden = true; rp.style.strokeDashoffset = C; msg(ex.cue); };
@@ -214,6 +229,7 @@ const Cali = (() => {
       try { r = pose.detectForVideo(video, now); } catch (e) { return; }
       const lm = r?.landmarks?.[0];
       draw(lm);
+      if (hold) { onHold(lm, now); return; }
       if (check) {
         const c = check.update(lm, video.videoWidth / video.videoHeight, now);
         rp.style.strokeDashoffset = C * (1 - c.progress);
@@ -256,7 +272,7 @@ const Cali = (() => {
         pose = await load();
         if (!alive) return;
         loopOn = true; loop();
-        startCheck();
+        if (hold) { $('.cam-n').textContent = '0:00'; msg(ex.cue); } else startCheck();
       } catch (e) {
         const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
         msg(denied ? 'Permita a câmera para contar' : !pose ? 'Não consegui carregar o detector. Conecte à internet' : 'Algo deu errado');

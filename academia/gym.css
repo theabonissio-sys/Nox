@@ -84,6 +84,7 @@ a.brand{text-decoration:none;padding:6px 0}
 #cam .cam-core.ping::after{content:'';position:absolute;inset:6px;border-radius:50%;border:3px solid #b6f23a;animation:ping .5s ease-out forwards}
 @keyframes ping{to{transform:scale(1.5);opacity:0}}
 #cam .cam-n{font-size:112px;font-weight:800;line-height:1;color:#b6f23a;text-shadow:0 0 calc(10px + var(--k) * 5px) #b6f23a99,0 2px 18px #000a;font-variant-numeric:tabular-nums}
+#cam.hold .cam-n{font-size:68px}
 #cam .cam-n.pop{animation:nPop .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes nPop{0%{transform:scale(1.55) rotate(-4deg)}100%{transform:none}}
 #cam .cam-combo{position:absolute;bottom:-4px;font-size:calc(14px + var(--k) * 1px);font-weight:800;letter-spacing:.1em;color:#ff9442;text-shadow:0 0 14px #ff9442aa}

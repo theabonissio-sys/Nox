@@ -286,11 +286,15 @@
 
   ICONS.cali = 'M12 3a2 2 0 100 4 2 2 0 000-4zM5 9h14M12 9v6M12 15l-4 6M12 15l4 6';
   const CEX = [['flexao', 'Flexão'], ['agachamento', 'Agachamento'], ['abdominal', 'Abdominal'], ['polichinelo', 'Polichinelo'], ['barra', 'Barra']];
+  const CALL = [...CEX, ['prancha', 'Prancha']]; // a prancha é de tempo: treina sozinho, fora da batalha
+  const tmr = (s, tenths) => { s = Math.max(0, s); const m = s / 60 | 0, r = s - m * 60; return `${m}:${tenths ? (r < 10 ? '0' : '') + r.toFixed(1).replace('.', ',') : String(r | 0).padStart(2, '0')}`; };
+  const show = (id, n) => id === 'prancha' ? tmr(n) : n;
+  const what = (id, n) => id === 'prancha' ? `${tmr(n)} de prancha` : `${n} ${Reps.EXS[id].name.toLowerCase()}`;
   /* ---------- amigos ---------- */
   const FC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const me = () => { if (!S.me) { S.me = Array.from({ length: 6 }, () => FC[Math.random() * FC.length | 0]).join(''); save(); } return S.me; };
   const meLink = () => `${location.origin}${location.pathname}?f=${me()}`;
-  const pushProfile = () => { if (Room.on) Social.patch({ cali: Object.fromEntries(CEX.map(([id]) => [id, best(id)])) }); };
+  const pushProfile = () => { if (Room.on) Social.patch({ cali: Object.fromEntries(CALL.map(([id]) => [id, best(id)])) }); };
   const friendsCard = () => {
     const f = Object.entries(S.friends || {});
     return `<section class="card"><div class="row between"><h3>Amigos</h3><button class="btn ghost small" data-act="friendAdd">Adicionar</button></div>
@@ -318,9 +322,9 @@
       ${Room.on ? friendsCard() : ''}
       <section class="card"><div class="row between"><h3>Placar</h3><b>${d.length ? `${w} de ${d.length}` : '—'}</b></div>${d.length ? d.slice(0, 6).map(x => `<div class="row between"><span>${esc(x.who)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.mine} x ${x.theirs}</b></div>`).join('') : '<p class="muted">Suas batalhas aparecem aqui.</p>'}</section>`;
     return header('Calistenia', 'A câmera conta por você') + seg +
-      `<section class="card hero"><strong class="walk-dist">${today.reduce((a, x) => a + x.reps, 0)}</strong><span class="muted">repetições hoje</span></section>
-      <div class="cali-pick">${CEX.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${best(id) ? 'Recorde ' + best(id) : Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
-      <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${x.reps}x</b></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
+      `<section class="card hero"><strong class="walk-dist">${today.filter(x => x.id !== 'prancha').reduce((a, x) => a + x.reps, 0)}</strong><span class="muted">repetições hoje</span></section>
+      <div class="cali-pick">${CALL.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${best(id) ? 'Recorde ' + show(id, best(id)) : Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
+      <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${show(x.id, x.reps)}${x.id === 'prancha' ? '' : 'x'}</b></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
   };
   const link = (id, reps) => `${location.origin}${location.pathname}?d=${id}.${reps}.${encodeURIComponent(S.nick || 'Amigo')}`;
   const card = async (id, reps, rec) => {
@@ -329,7 +333,7 @@
     x.fillStyle = '#0b0e17'; x.fillRect(0, 0, 1080, 1350);
     x.fillStyle = '#b6f23a'; x.textAlign = 'center';
     x.font = `700 34px ${F}`; x.fillText('V I T A H U B   ·   D E S A F I O', 540, 150);
-    x.font = `800 440px ${F}`; x.fillText(String(reps), 540, 700);
+    const big = String(show(id, reps)); x.font = `800 ${big.length > 3 ? 300 : 440}px ${F}`; x.fillText(big, 540, 700);
     x.fillStyle = '#fff'; x.font = `800 84px ${F}`; x.fillText(Reps.EXS[id].name.toUpperCase(), 540, 850);
     x.fillStyle = '#9aa1b3'; x.font = `400 44px ${F}`;
     x.fillText((S.nick || 'Eu') + (rec ? ' bateu o recorde' : ' fez'), 540, 940);
@@ -337,7 +341,7 @@
     return new Promise(r => c.toBlob(r, 'image/png'));
   };
   const share = async (id, reps, rec) => {
-    const b = await card(id, reps, rec), f = new File([b], 'desafio.png', { type: 'image/png' }), text = `Fiz ${reps} ${Reps.EXS[id].name.toLowerCase()}. Consegue superar? ${link(id, reps)}`;
+    const b = await card(id, reps, rec), f = new File([b], 'desafio.png', { type: 'image/png' }), text = `Fiz ${what(id, reps)}. Consegue superar? ${link(id, reps)}`;
     try {
       if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], text });
       else if (navigator.share) await navigator.share({ text });
@@ -355,10 +359,10 @@
     if (chal && chal.id === id) {
       S.duels = [{ who: chal.who, id, mine: r.reps, theirs: chal.reps }, ...(S.duels || [])].slice(0, 30);
       res = r.reps > chal.reps ? `<p class="eyebrow">VOCÊ VENCEU ${esc(chal.who.toUpperCase())}</p>` : r.reps === chal.reps ? '<p class="eyebrow">EMPATE</p>' : `<p class="eyebrow">${esc(chal.who.toUpperCase())} VENCEU</p>`;
-      res += `<p class="muted">${r.reps} x ${chal.reps}</p>`;
+      res += `<p class="muted">${show(id, r.reps)} x ${show(id, chal.reps)}</p>`;
     } else if (rec) res = '<p class="eyebrow">NOVO RECORDE</p>';
     chal = null; last = { id, reps: r.reps, rec }; save(); pushProfile(); render();
-    sheet(`${res}<h2>${r.reps} ${Reps.EXS[id].name.toLowerCase()}</h2><button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>`);
+    sheet(`${res}<h2>${id === 'prancha' ? tmr(r.ms / 1000, true) + ' de prancha' : what(id, r.reps)}</h2><button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>`);
   }, opts);
   const battleEnd = r => {
     const list = (r.players || []).slice().sort((a, b) => b.n - a.n || (a.me ? -1 : 1)), pos = list.findIndex(p => p.me) + 1, medal = ['🥇', '🥈', '🥉'];
@@ -505,7 +509,7 @@
     if (m && Reps.EXS[m[0]] && +m[1] > 0) {
       chal = { id: m[0], reps: Math.min(999, +m[1]), who: decodeURIComponent(m.slice(2).join('.') || 'Amigo').slice(0, 16) };
       tab = 'calistenia'; history.replaceState(null, '', location.pathname);
-      setTimeout(() => sheet(`<p class="eyebrow">DESAFIO</p><h2>${esc(chal.who)} fez ${chal.reps} ${Reps.EXS[chal.id].name.toLowerCase()}</h2><button class="btn primary block" data-act="caliAccept">Aceitar desafio</button>`), 300);
+      setTimeout(() => sheet(`<p class="eyebrow">DESAFIO</p><h2>${esc(chal.who)} fez ${what(chal.id, chal.reps)}</h2><button class="btn primary block" data-act="caliAccept">Aceitar desafio</button>`), 300);
     }
     const b = new URLSearchParams(location.search).get('b');
     if (b) { tab = 'calistenia'; history.replaceState(null, '', location.pathname); setTimeout(() => joinRoom(b), 300); }

@@ -72,7 +72,7 @@
     ['Nível', p => p.lv || 1], ['Pontos da semana', p => p.wk?.pts || 0], ['Dias seguidos', p => p.streak || 0], ['Melhor sequência', p => p.best || 0], ['Medalhas', p => p.medals || 0],
     ['Sono médio', p => p.wk?.sonoMin || 0, fmtMin], ['Dias com meta de água', p => p.wk?.agua || 0], ['Dias de treino', p => p.wk?.treino || 0],
     ['Caminhada na semana', p => p.wk?.km || 0, x => x ? `${String(x).replace('.', ',')} km` : '—'], ['Repetições na semana', p => p.wk?.reps || 0],
-    ['Recorde de flexão', p => p.cali?.flexao || 0], ['Recorde de agachamento', p => p.cali?.agachamento || 0],
+    ['Recorde de flexão', p => p.cali?.flexao || 0], ['Recorde de agachamento', p => p.cali?.agachamento || 0], ['Recorde de prancha', p => p.cali?.prancha || 0, x => x ? `${x / 60 | 0}:${String(x % 60).padStart(2, '0')}` : '—'],
   ];
   const compare = async id => {
     const p = others[id] || await Social.profile(id) || { nick: Social.friends()[id], wk: {} }, name = esc(p.nick || Social.friends()[id] || 'Amigo');
