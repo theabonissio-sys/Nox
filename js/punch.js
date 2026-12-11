@@ -3,7 +3,7 @@
    A pessoa fica de frente para a câmera. Usa as coordenadas 3D "do mundo" (metros, origem no quadril). */
 const Punch = (() => {
   'use strict';
-  const NAMES = { jab: 'Jab', direto: 'Direto', gancho: 'Gancho', martelo: 'Martelo' };
+  const NAMES = { jab: 'Jab', direto: 'Direto', gancho: 'Gancho', martelo: 'Martelo', esquiva: 'Esquiva' };
   const IDX = { l: { sh: 11, el: 13, wr: 15 }, r: { sh: 12, el: 14, wr: 16 } };
   const SENS = { facil: 1.25, normal: 1, rigorosa: .8 };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -19,14 +19,20 @@ const Punch = (() => {
   const points = (res, asp = 4 / 3) => {
     const wl = res?.worldLandmarks?.[0], lm = res?.landmarks?.[0];
     if (!lm) return null;
-    if (wl) return wl.map((p, i) => ({ x: p.x, y: p.y, z: p.z, v: Math.min(p.visibility ?? 1, lm[i]?.visibility ?? 1) }));
+    // cabeça na imagem (para a esquiva abaixada): posição vertical em "larguras de ombro"
+    const sw = Math.max(.05, Math.hypot((lm[11].x - lm[12].x) * asp, lm[11].y - lm[12].y));
+    const out = wl ? wl.map((p, i) => ({ x: p.x, y: p.y, z: p.z, v: Math.min(p.visibility ?? 1, lm[i]?.visibility ?? 1) })) : null;
+    const flat = i => [lm[i].x * asp, lm[i].y];
+    const arm2 = { l: [flat(11), flat(13), flat(15)], r: [flat(12), flat(14), flat(16)] };
+    if (out) { out.img = { ny: lm[0].y, sw, nv: lm[0].visibility ?? 1, arm2 }; return out; }
     const k = .38 / Math.max(.05, Math.hypot((lm[11].x - lm[12].x) * asp, lm[11].y - lm[12].y));
-    return lm.map(p => ({ x: p.x * asp * k, y: p.y * k, z: (p.z || 0) * asp * k, v: p.visibility ?? 1 }));
+    const o2 = lm.map(p => ({ x: p.x * asp * k, y: p.y * k, z: (p.z || 0) * asp * k, v: p.visibility ?? 1 }));
+    o2.img = { ny: lm[0].y, sw, nv: lm[0].visibility ?? 1, arm2 }; return o2;
   };
   /* os dois braços aparecem inteiros? */
-  const visible = P => {
+  const visible = (P, th = .5) => {
     if (!P) return { ok: false, hint: 'Não vejo você. Afaste o celular' };
-    const ok = [11, 12, 13, 14, 15, 16].every(i => P[i] && P[i].v >= .5);
+    const ok = [11, 12, 13, 14, 15, 16].every(i => P[i] && P[i].v >= th);
     return { ok, hint: ok ? '' : 'Mostre os dois braços inteiros para a câmera' };
   };
 
@@ -34,9 +40,40 @@ const Punch = (() => {
 
   const createDetector = (opt = {}) => {
     const lead = opt.stance === 'canhoto' ? 'r' : 'l', k = SENS[opt.sens] || 1;
-    const V_ON = 1.0 * k, V_OFF = .55 * k, V_PEAK = 1.3 * k, MIN_TRAVEL = .17 * k, STRAIGHT = 125 - (k - 1) * 20;
+    const q = 1 / k; // k > 1 = mais fácil: exige menos velocidade, alcance e extensão
+    const V_ON = .8 * q, V_OFF = .45 * q, V_PEAK = 1.0 * q, MIN_TRAVEL = .13 * q, STRAIGHT = 130 - (k - 1) * 30;
     const A = { l: arm(), r: arm() };
     let seq = 0, pending = [], weaks = [];
+    /* esquiva: a cabeça sai do lugar para o lado (cintura mantém) ou desce (agachar). Referência = posição média recente */
+    const H = { bx: null, by: null, t: 0, hist: [], lock: null, cool: 0 };
+    const head = (P, t, out) => {
+      const n = P[0]; if (!n || n.v < .4) return;
+      const hips = P[23] && P[24] && P[23].v > .3 && P[24].v > .3 ? (P[23].x + P[24].x) / 2 : 0;
+      const lat = n.x - hips, img = P.img, dy = img && img.nv > .4 ? img.ny / img.sw : null;
+      if (H.bx == null) { H.bx = lat; H.by = dy; H.t = t; H.hist = []; return; }
+      const dt = Math.min(200, t - H.t); H.t = t;
+      const dx = lat - H.bx, dd = dy != null && H.by != null ? dy - H.by : 0;
+      H.hist.push({ t, dx, dd }); while (H.hist.length && t - H.hist[0].t > 500) H.hist.shift();
+      const thx = .11 * q, thy = .42 * q;
+      if (H.lock) {
+        const back = H.lock.dir === 'b' ? dd < thy * .4 : Math.abs(dx) < thx * .4;
+        if (back) { out.push({ kind: 'back', id: H.lock.id, ms: t - H.lock.t }); H.lock = null; H.cool = t + 150; }
+        else if (t - H.lock.t > 1500) { out.push({ kind: 'back', id: H.lock.id, ms: null }); H.lock = null; H.cool = t + 150; H.bx = lat; H.by = dy; }
+        return; // enquanto esquiva, a referência fica parada
+      }
+      // referência acompanha devagar (~1,5 s)
+      const a = Math.min(1, dt / 1500); H.bx += dx * a; if (dy != null) H.by = H.by == null ? dy : H.by + dd * a;
+      if (t < H.cool) return;
+      const fast = (f) => H.hist.some(h => Math.abs(f(h) - f(H.hist[H.hist.length - 1])) >= .06 * q);
+      let dir = null, depth = 0;
+      if (dd >= thy) { dir = 'b'; depth = dd / .8; }
+      else if (Math.abs(dx) >= thx) { dir = dx > 0 ? 'e' : 'd'; depth = Math.abs(dx) / .25; }
+      if (!dir) return;
+      const sp = dir === 'b' ? (Math.max(...H.hist.map(h => h.dd)) - Math.min(...H.hist.map(h => h.dd))) / .45 : (Math.max(...H.hist.map(h => h.dx)) - Math.min(...H.hist.map(h => h.dx))) / .45;
+      const gl = [A.l.last, A.r.last].filter(Boolean), guard = gl.length ? gl.reduce((s, x) => s + (x.W.y - x.S.y), 0) / gl.length : null;
+      const ev = { kind: 'punch', id: ++seq, type: 'esquiva', side: dir, t, speed: Math.max(.3, sp * 3), ang: 180, reach: 1, depth: clamp(depth), guard, back: null };
+      H.lock = { id: ev.id, t, dir }; out.push(ev);
+    };
 
     /* analisa um trecho de movimento rápido de um braço e diz que golpe foi (ou null) */
     const classify = (seg, side) => {
@@ -62,7 +99,7 @@ const Punch = (() => {
         return { kind: 'punch', id: ++seq, type, side, t: pk.t, speed: peakV, ang: pk.ang, reach: pk.reach, guard: other ? other.W.y - other.S.y : null, back: null };
       };
       let ev = null;
-      if (drop && drop.dy > .2 && rel(seg[drop.i]).y < -.05 && drop.dy >= .7 * drop.side) ev = mk('martelo', drop.j, drop.i);
+      if (drop && drop.dy > .2 && rel(seg[drop.i]).y < -.05 && drop.dy >= .7 * drop.side && drop.dy / Math.max(.03, (seg[drop.j].t - seg[drop.i].t) / 1000) >= 1.4 * q) ev = mk('martelo', drop.j, drop.i);
       else if (sweep && sweep.dx >= .13) {
         // a pose do golpe é a do momento mais rápido da varrida
         let iv = sweep.i; for (let q = sweep.i; q <= sweep.j; q++) if (seg[q].sv > seg[iv].sv) iv = q;
@@ -71,14 +108,17 @@ const Punch = (() => {
         if (maxAng < 135 && pk.ang >= 35 && elbowY > -.17 && elbowY < .14 && Math.abs(forearmY) < .15) ev = mk('gancho', iv, sweep.i);
       }
       if (!ev) {
-        const a = seg[ir], pk = seg[jr], T = sub(rel(pk), rel(a)), tz = Math.abs(T.z), straight = tz >= .15 && tz >= .7 * Math.max(Math.abs(T.x), Math.abs(T.y));
-        if (straight && pk.reach >= .8 && pk.reach - a.reach >= .25) {
-          if (pk.ang >= STRAIGHT) ev = mk(side === lead ? 'jab' : 'direto', jr, ir);
+        const a = seg[ir], pk = seg[jr], T = sub(rel(pk), rel(a)), tz = Math.abs(T.z), straight = tz >= .12 && tz >= .6 * Math.max(Math.abs(T.x), Math.abs(T.y));
+        // alternativa sem profundidade: o braço encurtou muito na imagem e o movimento não é lateral nem de cima para baixo
+        const fsMax = Math.max(...seg.slice(0, jr + 1).map(p => p.fs)), fsMin = Math.min(...seg.slice(ir).map(p => p.fs));
+        const short = fsMax - fsMin >= .32 && fsMin <= .72 && Math.abs(T.x) < .2 && T.y < .15;
+        if ((straight && pk.reach >= .78 && pk.reach - a.reach >= .22) || short) {
+          if (short || pk.ang >= STRAIGHT) ev = mk(side === lead ? 'jab' : 'direto', jr, ir);
           else if (peakV >= V_PEAK) return { weak: 'ext', t: pk.t };
         }
       }
       if (!ev) return null;
-      if (peakV < V_PEAK) return { weak: 'slow', t: ev.t };
+      if (peakV < (ev.type === 'jab' || ev.type === 'direto' ? 1.2 * q : V_PEAK)) return { weak: 'slow', t: ev.t };
       seq = ev.id;
       return ev;
     };
@@ -100,14 +140,27 @@ const Punch = (() => {
 
     const feed = (side, P, t, out) => {
       const a = A[side], i = IDX[side], S = P[i.sh], E = P[i.el], W = P[i.wr];
-      if (!S || !E || !W || Math.min(S.v, E.v, W.v) < .5) { a.sm = a.last = null; a.on = false; a.seg = []; a.buf = []; a.v = 0; return; }
+      if (!S || !E || !W || Math.min(S.v, E.v, W.v) < .3) {
+        // a mão some um instante quando está rápida (borrão): espera um pouco antes de zerar
+        if (a.seen && t - a.seen < 300) return;
+        a.sm = a.last = null; a.on = false; a.seg = []; a.buf = []; a.v = 0; a.seen = 0; return;
+      }
+      a.seen = t;
       const sm = a.sm ? { S: mix(a.sm.S, S, .6), E: mix(a.sm.E, E, .6), W: mix(a.sm.W, W, .6) } : { S, E, W };
       a.sm = sm;
       const up = len(sub(sm.E, sm.S)), fo = len(sub(sm.W, sm.E)), mx = (P[11].x + P[12].x) / 2;
-      const s = { t, S: sm.S, E: sm.E, W: sm.W, mx, ang: angle(sm.S, sm.E, sm.W), reach: len(sub(sm.W, sm.S)) / ((up + fo) || 1), sv: 0 };
+      // encurtamento do braço na imagem: ao socar em direção à câmera o braço "some" na vista de frente (não depende da profundidade)
+      let fs = 1;
+      const a2 = P.img?.arm2?.[side];
+      if (a2) {
+        const f2 = Math.hypot(a2[1][0] - a2[0][0], a2[1][1] - a2[0][1]) + Math.hypot(a2[2][0] - a2[1][0], a2[2][1] - a2[1][1]);
+        a.h = (a.h || []).filter(q => t - q.t < 1600); a.h.push({ t, f2 });
+        fs = f2 / Math.max(...a.h.map(q => q.f2), 1e-3);
+      }
+      const s = { t, fs, S: sm.S, E: sm.E, W: sm.W, mx, ang: angle(sm.S, sm.E, sm.W), reach: len(sub(sm.W, sm.S)) / ((up + fo) || 1), sv: 0 };
       // velocidade medida em ~90 ms (menos sensível ao tremor do detector que quadro a quadro)
       const ref = [...a.buf].reverse().find(q => t - q.t >= 85) || a.buf[0];
-      if (ref) { const dt = Math.max(.012, (t - ref.t) / 1000); a.v = a.v * .3 + len(sub(s.W, ref.W)) / dt * .7; } else a.v = 0;
+      if (ref) { const dt = Math.max(.012, (t - ref.t) / 1000), v3 = len(sub(s.W, ref.W)) / dt, v2 = Math.max(0, (ref.fs - s.fs) / dt) * .45; a.v = a.v * .3 + Math.max(v3, v2) * .7; } else a.v = 0;
       s.sv = a.v; a.last = s; a.buf.push(s); if (a.buf.length > 8) a.buf.shift();
       if (!a.on) {
         if (a.v >= V_ON && t >= a.cool) { a.on = true; a.seg = a.buf.slice(-4); a.quiet = 0; }
@@ -143,18 +196,22 @@ const Punch = (() => {
     const updatePoints = (P, t) => {
       const out = [];
       if (!P) { A.l = arm(); A.r = arm(); return out; }
-      feed('l', P, t, out); feed('r', P, t, out); watch(t, out);
+      feed('l', P, t, out); feed('r', P, t, out); watch(t, out); head(P, t, out);
       // aviso de golpe fraco só sai se nenhum golpe do mesmo braço o seguiu (o começo de um gancho parece um reto curto)
       weaks = weaks.filter(w => { if (t - w.t < 750) return true; out.push(w); return false; });
       return out;
     };
     const update = (res, asp, t) => updatePoints(points(res, asp), t);
-    return { update, updatePoints, lead, reset: () => { A.l = arm(); A.r = arm(); pending = []; weaks = []; } };
+    return { update, updatePoints, lead, reset: () => { A.l = arm(); A.r = arm(); pending = []; weaks = []; H.bx = H.by = null; H.lock = null; H.hist = []; } };
   };
 
   /* nota de um golpe (0 a 100 em cada item). back = tempo até a mão voltar à guarda (ms) */
   const rate = ev => {
-    const speed = clamp((ev.speed - 1.7) / 2.5) * 100;
+    if (ev.type === 'esquiva') {
+      const speed = clamp(ev.speed / 2) * 100, form = clamp((ev.depth - .25) / .6) * 100, guard = ev.guard == null ? 70 : clamp((.35 - ev.guard) / .25) * 100, back = ev.back == null ? 0 : clamp((1100 - ev.back) / 700) * 100;
+      return { speed: Math.round(speed), form: Math.round(form), guard: Math.round(guard), back: Math.round(back), total: Math.round(.2 * speed + .3 * form + .25 * guard + .25 * back) };
+    }
+    const speed = clamp((ev.speed - 1.2) / 2.5) * 100;
     const form = ev.type === 'gancho' ? 100 - clamp(Math.abs(ev.ang - 95) - 30, 0, 50) * 2 : clamp((ev.ang - (ev.type === 'martelo' ? 90 : 105)) / 45) * 100;
     const guard = ev.guard == null ? 70 : clamp((.35 - ev.guard) / .25) * 100;
     const back = ev.back == null ? 0 : clamp((1000 - ev.back) / 550) * 100;

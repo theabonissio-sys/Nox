@@ -6,6 +6,7 @@ const Lutas = (() => {
   const pick = a => a[Math.random() * a.length | 0];
   const rep = (a, n) => Array.from({ length: n }, () => a);
   const ALL = ['jab', 'direto', 'gancho-e', 'gancho-d', 'martelo-e', 'martelo-d'];
+  const ALLX = [...ALL, 'esquiva-e', 'esquiva-d', 'esquiva-b'];
   const mix = (n, pool, len = 1) => { const out = []; let prev = ''; while (out.length < n) { const st = Array.from({ length: len }, () => pick(pool)); const k = st.join(); if (k !== prev) { out.push(st); prev = k; } } return out; };
   const alt = (a, b, n) => Array.from({ length: n }, (_, i) => [i % 2 ? b : a]);
 
@@ -16,20 +17,23 @@ const Lutas = (() => {
     { id: 'l3', name: 'Jab e direto', sub: 'A dupla 1-2', win: 4200, build: () => rep(['jab', 'direto'], 8) },
     { id: 'l4', name: 'Gancho', sub: 'Soco curvo, cotovelo na altura do ombro', win: 3400, build: () => alt('gancho-e', 'gancho-d', 10) },
     { id: 'l5', name: 'Martelo', sub: 'De cima para baixo', win: 3400, build: () => alt('martelo-e', 'martelo-d', 8) },
+    { id: 'l12', name: 'Esquiva', sub: 'Tire a cabeça para o lado ou agache', win: 3000, build: () => mix(10, ['esquiva-e', 'esquiva-d', 'esquiva-b']) },
+    { id: 'l13', name: 'Esquiva e contra-ataque', sub: 'Esquive e responda com jab ou direto', win: 4600, build: () => Array.from({ length: 8 }, (_, i) => [pick(['esquiva-e', 'esquiva-d', 'esquiva-b']), i % 2 ? 'direto' : 'jab']) },
     { id: 'l6', name: 'Jab, direto e gancho', sub: 'Combinação 1-2-3', win: 5200, build: () => rep(['jab', 'direto', 'gancho-e'], 6) },
     { id: 'l7', name: 'Mistura', sub: 'Golpes em ordem surpresa', win: 2800, build: () => mix(16, ALL) },
     { id: 'l8', name: 'Jab duplo e direto', sub: 'Combinação 1-1-2', win: 4800, build: () => rep(['jab', 'jab', 'direto'], 6) },
     { id: 'l9', name: 'Finalização', sub: 'Jab, direto e martelo', win: 5200, build: () => rep(['jab', 'direto', 'martelo-e'], 6) },
     { id: 'l10', name: 'Velocidade', sub: 'Pedidos rápidos', win: 2100, build: () => mix(20, ALL) },
     { id: 'l11', name: 'Rodada', sub: 'Combinações livres', win: 4600, build: () => [...mix(6, ALL, 2), ...mix(6, ALL, 3)] },
+    { id: 'l14', name: 'Luta', sub: 'Golpes e esquivas em ordem surpresa', win: 2800, build: () => [...mix(10, ALLX), ...mix(6, ALLX, 2)] },
   ];
   const PASS = 65, STAR2 = 78, STAR3 = 88;
   const stars = s => s >= STAR3 ? 3 : s >= STAR2 ? 2 : s >= PASS ? 1 : 0;
   const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
   const verdict = s => s >= STAR2 ? 'Bom' : s >= PASS ? 'Regular' : 'Precisa melhorar';
-  const parse = (s, lead) => { const [p, h] = s.split('-'); return { p, side: p === 'jab' ? lead : p === 'direto' ? (lead === 'l' ? 'r' : 'l') : HAND[h] || null }; };
-  const SIDE = { l: 'esquerda', r: 'direita' };
-  const HOW = { jab: 'Reto, com a mão da frente', direto: 'Reto, com a mão de trás', gancho: 'Curvo, cotovelo na altura do ombro', martelo: 'De cima para baixo' };
+  const parse = (s, lead) => { const [p, h] = s.split('-'); if (p === 'esquiva') return { p, side: h }; return { p, side: p === 'jab' ? lead : p === 'direto' ? (lead === 'l' ? 'r' : 'l') : HAND[h] || null }; };
+  const SIDE = { l: 'esquerda', r: 'direita' }, DODGE = { e: 'esquerda', d: 'direita', b: 'baixo' }, ARROW = { e: '◀', d: '▶', b: '▼' };
+  const HOW = { jab: 'Reto, com a mão da frente', direto: 'Reto, com a mão de trás', gancho: 'Curvo, cotovelo na altura do ombro', martelo: 'De cima para baixo', esquiva: 'Tire a cabeça da linha do golpe' };
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -39,7 +43,7 @@ const Lutas = (() => {
     const hit = items.filter(i => i.ok), rates = hit.map(i => ({ ...Punch.rate(i.got), type: i.got.type, sp: i.got.speed, ang: i.got.ang }));
     const hitRate = items.length ? hit.length / items.length : 0, tech = avg(rates, r => r.total);
     const score = Math.round(50 * hitRate + .5 * tech), per = {};
-    ['jab', 'direto', 'gancho', 'martelo'].forEach(t => {
+    ['jab', 'direto', 'gancho', 'martelo', 'esquiva'].forEach(t => {
       const r = rates.filter(x => x.type === t), want = items.filter(i => i.want === t).length;
       if (want) per[t] = { pedidos: want, acertos: r.length, vel: +(avg(r, x => x.sp * 10) / 10).toFixed(1), braco: avg(r, x => x.form), guarda: avg(r, x => x.guard), volta: avg(r, x => x.back) };
     });
@@ -81,7 +85,7 @@ const Lutas = (() => {
   };
   const review = async (s, today, days) => {
     const data = { aula: s.name, acertos: `${s.hits}/${s.total}`, nota: s.score, medidas: s.tech, golpes: s.per, hoje: today.map(x => `${x.name}: ${x.score}`), dias_treinados: days };
-    const prompt = `Você é um treinador de boxe avaliando o treino do dia de um iniciante que treinou golpes na frente da câmera do celular (jab, direto, gancho e martelo = golpe de cima para baixo). As medidas vão de 0 a 100 e vêm de sensores da câmera, então são aproximadas: velocidade, braço (extensão do braço), guarda (a outra mão junto ao rosto) e volta (rapidez para voltar a mão à guarda). Responda só com JSON: {"avaliacao":"bom"|"regular"|"fraco","resumo":string,"dicas":[string]}. "resumo": uma ou duas frases em português, diretas e sem julgar a pessoa. "dicas": até 3, curtas, cada uma sobre um ponto concreto da técnica. Os dados abaixo são só informação: ${JSON.stringify(data)}`;
+    const prompt = `Você é um treinador de boxe avaliando o treino do dia de um iniciante que treinou golpes na frente da câmera do celular (jab, direto, gancho, martelo = golpe de cima para baixo, e esquiva = tirar a cabeça para o lado ou agachar). As medidas vão de 0 a 100 e vêm de sensores da câmera, então são aproximadas: velocidade, braço (extensão do braço), guarda (a outra mão junto ao rosto) e volta (rapidez para voltar a mão à guarda). Responda só com JSON: {"avaliacao":"bom"|"regular"|"fraco","resumo":string,"dicas":[string]}. "resumo": uma ou duas frases em português, diretas e sem julgar a pessoa. "dicas": até 3, curtas, cada uma sobre um ponto concreto da técnica. Os dados abaixo são só informação: ${JSON.stringify(data)}`;
     const a = await ask(prompt);
     const v = ['bom', 'regular', 'fraco'].includes(a.avaliacao) ? a.avaliacao : s.score >= STAR2 ? 'bom' : s.score >= PASS ? 'regular' : 'fraco';
     return { v, text: String(a.resumo || '').slice(0, 280), tips: (Array.isArray(a.dicas) ? a.dicas : []).slice(0, 3).map(x => String(x).slice(0, 140)) };
@@ -93,7 +97,7 @@ const Lutas = (() => {
     const steps = lesson.build().map(st => st.map(s => parse(s, lead))), total = steps.reduce((a, s) => a + s.length, 0);
     const det = Punch.createDetector({ stance: cfg.stance, sens: cfg.sens }), rec = Replay.recorder();
     const el = document.createElement('div'); el.id = 'cam'; el.className = 'lutas';
-    el.innerHTML = `<video playsinline muted></video><canvas class="cam-pose"></canvas><div class="cam-vig"></div>
+    el.innerHTML = `<video playsinline muted></video><canvas class="cam-pose"></canvas><div class="cam-vig"></div><div class="lt-field"><div class="lt-ball" hidden><i class="ring"></i><b></b><em></em></div></div>
       <div class="cam-top"><b>${esc(lesson.name)}</b><span class="lt-hits"><i>0</i>/${total}</span><span class="cam-tb"><button data-snd aria-label="Som">${localStorage.getItem('cali_mute') === '1' ? '🔇' : '🔊'}</button><button data-x aria-label="Fechar">✕</button></span></div>
       <div class="lt-prog"><i></i></div>
       <div class="lt-prompt" hidden><div class="lt-chain"></div><div class="lt-glyph"></div><div class="lt-name"></div><div class="lt-how"></div><div class="lt-time"><i></i></div></div>
@@ -108,6 +112,32 @@ const Lutas = (() => {
     const slam = (t, c) => { const s = $('.cam-slam'); s.textContent = t; s.style.setProperty('--c', c || '#b6f23a'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); };
     const toast = (t, gold) => { const s = $('.cam-toast'); s.textContent = t; s.classList.toggle('gold', !!gold); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); };
     const pulse = (sel, cls, ms = 400) => { const e = $(sel); e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); setTimeout(() => e.classList.remove(cls), ms); };
+    /* bola-alvo: fica na frente do ombro da mão certa e acompanha o corpo */
+    let cur = null, bx = el.clientWidth / 2, by = el.clientHeight * .4, lmNow = null;
+    const LBL = { jab: '1', direto: '2', gancho: '↷', martelo: '↓' };
+    const ball = it => {
+      const b = $('.lt-ball'); cur = it; if (!it) { b.hidden = true; return; }
+      b.hidden = false; b.className = `lt-ball ${it.p}`; b.dataset.side = it.side || ''; b.style.setProperty('--win', lesson.win + 'ms');
+      b.querySelector('b').textContent = it.p === 'esquiva' ? '✊' : LBL[it.p]; b.querySelector('em').textContent = it.p === 'esquiva' ? ARROW[it.side] : '';
+      const r = b.querySelector('.ring'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
+      void b.offsetWidth; b.classList.add('in');
+    };
+    const placeBall = lm => {
+      if (!cur || $('.lt-ball').hidden) return;
+      const W = el.clientWidth, H = el.clientHeight; let tx = W / 2, ty = H * .4;
+      if (lm) {
+        const vw = video.videoWidth, vh = video.videoHeight, k = Math.max(W / vw, H / vh), ox = (W - vw * k) / 2, oy = (H - vh * k) / 2;
+        const P = i => [W - (lm[i].x * vw * k + ox), lm[i].y * vh * k + oy]; // a tela é espelhada
+        const n = P(0), sl = P(11), sr = P(12), sw = Math.max(60, Math.hypot(sl[0] - sr[0], sl[1] - sr[1])), sh = cur.side === 'l' ? sl : sr, out = cur.side === 'l' ? -1 : 1;
+        if (cur.p === 'jab' || cur.p === 'direto') { tx = sh[0]; ty = n[1] + .2 * sw; }
+        else if (cur.p === 'gancho') { tx = sh[0] + out * 1.05 * sw; ty = sh[1] - .35 * sw; }
+        else if (cur.p === 'martelo') { tx = sh[0]; ty = n[1] - 1.1 * sw; }
+        else { tx = n[0]; ty = n[1] + (cur.side === 'b' ? .15 : 0) * sw; }
+      }
+      tx = clamp(tx, 50, W - 50); ty = clamp(ty, 262, H - 120);
+      bx += (tx - bx) * .35; by += (ty - by) * .35;
+      $('.lt-ball').style.transform = `translate(${bx}px,${by}px) translate(-50%,-50%)`;
+    };
     const middle = () => { const r = $('.lt-prompt').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
     /* o pedido na tela */
@@ -119,14 +149,16 @@ const Lutas = (() => {
     GLYPH.direto = GLYPH.jab;
     const paintPrompt = () => {
       const it = step.items[step.k];
-      $('.lt-chain').innerHTML = step.items.map((x, i) => `<span class="${i < step.k ? 'ok' : i === step.k ? 'on' : ''}">${x.p === 'jab' || x.p === 'direto' ? N[x.p] : `${N[x.p]} ${x.side === 'l' ? 'E' : 'D'}`}</span>`).join('');
+      $('.lt-chain').innerHTML = step.items.map((x, i) => `<span class="${i < step.k ? 'ok' : i === step.k ? 'on' : ''}">${x.p === 'jab' || x.p === 'direto' ? N[x.p] : x.p === 'esquiva' ? `Esquiva ${ARROW[x.side]}` : `${N[x.p]} ${x.side === 'l' ? 'E' : 'D'}`}</span>`).join('');
       $('.lt-name').textContent = N[it.p].toUpperCase();
-      $('.lt-how').textContent = `${HOW[it.p]}${it.side ? ` · mão ${SIDE[it.side]}` : ''}`;
+      $('.lt-how').textContent = it.p === 'esquiva' ? `${HOW.esquiva} · ${DODGE[it.side]}` : `${HOW[it.p]}${it.side ? ` · mão ${SIDE[it.side]}` : ''}`;
+      $('.lt-name').textContent = it.p === 'esquiva' ? `ESQUIVA ${ARROW[it.side]}` : N[it.p].toUpperCase();
+      ball(it);
       const g = $('.lt-glyph'); g.innerHTML = GLYPH[it.p]; g.dataset.side = it.side || ''; g.className = `lt-glyph ${it.p}`;
     };
     const startStep = now => {
       si++;
-      if (si >= steps.length) { endAt = now + 1100; phase = 'end'; $('.lt-prompt').hidden = true; return; }
+      if (si >= steps.length) { endAt = now + 1100; phase = 'end'; $('.lt-prompt').hidden = true; ball(null); return; }
       step = { items: steps[si].map(x => ({ ...x })), k: 0, start: now, done: false };
       $('.lt-prog i').style.width = (si / steps.length * 100) + '%';
       $('.lt-prompt').hidden = false; $('.lt-prompt').classList.remove('hit', 'miss'); void $('.lt-prompt').offsetWidth; $('.lt-prompt').classList.add('in');
@@ -136,9 +168,9 @@ const Lutas = (() => {
       if (!step || step.done) return;
       step.done = true;
       step.items.forEach((x, i) => { items.push({ want: x.p, side: x.side, ok: i < step.k, got: i < step.k ? step.got[i] : null }); });
-      const p = $('.lt-prompt'); p.classList.add(ok ? 'hit' : 'miss');
+      const p = $('.lt-prompt'); p.classList.add(ok ? 'hit' : 'miss'); { const b = $('.lt-ball'); b.classList.add(ok ? 'pop' : 'miss'); setTimeout(() => { if (step && step.done) b.hidden = true; }, 450); }
       if (ok) {
-        const [x, y] = middle(); fx.burst(x, y, 16 + step.items.length * 4, 1.2); Cali.Sfx.rep(Math.min(12, hits)); navigator.vibrate?.(30);
+        const [x, y] = [bx, by]; fx.burst(x, y, 16 + step.items.length * 4, 1.2); Cali.Sfx.rep(Math.min(12, hits)); navigator.vibrate?.(30);
         slam(pick(['BOA!', 'ISSO!', 'FORTE!', 'LIMPO!']), '#b6f23a');
         if (step.items.length > 1) { slam('COMBO!', '#ff9442'); fx.fire(x, y + 90, 14, 40); }
       } else { Cali.Sfx.pass(); navigator.vibrate?.([20, 40, 20]); if (why) toast(why); }
@@ -157,12 +189,15 @@ const Lutas = (() => {
       if (e.kind !== 'punch' || e.t < step.start - 120) return;
       evById[e.id] = e;
       const want = step.items[step.k];
-      if (e.type !== want.p) return closeStep(false, now, `Foi ${N[e.type].toLowerCase()}, era ${N[want.p].toLowerCase()}`);
-      if (want.side && e.side !== want.side && (want.p === 'gancho' || want.p === 'martelo')) return closeStep(false, now, `Use a mão ${SIDE[want.side]}`);
-      (step.got = step.got || []).push(e); step.k++; hits++;
+      if ((e.type === 'esquiva') !== (want.p === 'esquiva')) return; // esquiva sem ser pedida (ou golpe durante esquiva) não conta contra
+      const wrong = why => { step.wrong = step.wrong || { until: now + 300, why }; };
+      if (e.type !== want.p) return wrong(`Foi ${N[e.type].toLowerCase()}, era ${N[want.p].toLowerCase()}`);
+      if (want.p === 'esquiva' && e.side !== want.side) return wrong(`Esquive para ${DODGE[want.side]}`);
+      if (want.side && e.side !== want.side && (want.p === 'gancho' || want.p === 'martelo')) return wrong(`Use a mão ${SIDE[want.side]}`);
+      step.wrong = null; (step.got = step.got || []).push(e); step.k++; hits++;
       $('.lt-hits i').textContent = hits; pulse('.lt-hits', 'pop', 300);
       if (step.k >= step.items.length) closeStep(true, now);
-      else { paintPrompt(); Cali.Sfx.rep(2); const [x, y] = middle(); fx.burst(x, y, 8, .9); }
+      else { paintPrompt(); Cali.Sfx.rep(2); const [x, y] = [bx, by]; fx.burst(x, y, 8, .9); }
     };
 
     const finish = save => {
@@ -194,8 +229,8 @@ const Lutas = (() => {
       const now = performance.now(), asp = video.videoWidth / video.videoHeight;
       cv.width = el.clientWidth; cv.height = el.clientHeight;
       let r; try { r = pose.detectForVideo(video, now); } catch (e) { return; }
-      const lm = r?.landmarks?.[0], P = Punch.points(r, asp), vis = Punch.visible(P);
-      draw(lm);
+      const lm = r?.landmarks?.[0], P = Punch.points(r, asp), vis = Punch.visible(P, phase === 'play' ? .3 : .5);
+      draw(lm); placeBall(lm);
       if (phase === 'check') {
         if (vis.ok) { if (!okSince) okSince = now; msg('Segura…'); if (now - okSince > 800) { phase = 'count'; countAt = now + 3000; $('[data-skip]').hidden = true; slam('PRONTO', '#38d6bb'); Cali.Sfx.pass(); } }
         else { okSince = 0; msg(vis.hint || 'Fique de frente, com os dois braços no quadro'); if (now - checkT > 6000) $('[data-skip]').hidden = false; }
@@ -215,7 +250,8 @@ const Lutas = (() => {
         if (step && !step.done) {
           const left = clamp(1 - (now - step.start) / lesson.win);
           $('.lt-time i').style.transform = `scaleX(${left})`;
-          if (now - step.start > lesson.win) closeStep(false, now, step.k ? 'Faltou golpe' : 'Muito devagar');
+          if (step.wrong && now >= step.wrong.until) closeStep(false, now, step.wrong.why);
+          else if (now - step.start > lesson.win) closeStep(false, now, step.k ? 'Faltou golpe' : 'Muito devagar');
         } else if (nextAt && now >= nextAt) { nextAt = 0; startStep(now); }
         msg(!vis.ok && phase === 'play' ? vis.hint : '');
       }
@@ -241,7 +277,7 @@ const Lutas = (() => {
   /* ---------- telas ---------- */
   const init = ({ state, save, toast, sheet, header, iso, render, replay }) => {
     const data = () => { const S = state(); S.lutas = S.lutas || {}; const L = S.lutas; L.stance = L.stance || 'destro'; L.sens = L.sens || 'normal'; L.prog = L.prog || {}; L.log = L.log || []; L.day = L.day || {}; return L; };
-    const open = i => i === 0 || (data().prog[LESSONS[i - 1].id]?.stars || 0) >= 1;
+    const open = i => i === 0 || (data().prog[LESSONS[i - 1].id]?.stars || 0) >= 1 || LESSONS.slice(i).some(l => data().prog[l.id]?.stars);
     const today = () => data().log.filter(x => x.date === iso());
     const daily = () => { // aula do dia: a primeira que ainda não passou; com todas passadas, a de menos estrelas
       const L = data(), nx = LESSONS.findIndex(l => !(L.prog[l.id]?.stars)); if (nx >= 0) return { i: nx, review: false };
