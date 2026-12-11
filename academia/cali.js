@@ -87,6 +87,7 @@ const Cali = (() => {
     const ex = Reps.EXS[id], B = opts.battle, rctx = {};
     let counter = Reps.createCounter(id, rctx), check = null;
     const hold = ex.hold ? Reps.createHold(id) : null; // prancha: cronômetro em vez de repetições
+    const rec = Replay.recorder(); // esqueleto do treino, para rever depois
     let holdValid = false, holdShown = -1;
     const el = document.createElement('div');
     el.id = 'cam'; if (B) el.classList.add('battle'); if (hold) el.classList.add('hold');
@@ -165,6 +166,7 @@ const Cali = (() => {
       el.remove();
       const hms = hold ? Math.round(hold.stop(performance.now(), holdValid)) : 0; // prancha: o tempo para na queda
       const res = hold ? { id, reps: Math.round(hms / 1000), ms: hms } : { id, reps: counter.reps, ms: Date.now() - t0 };
+      if (save && (hold ? hms >= 1000 : counter.reps > 0)) res.rid = Replay.save(rec.done({ title: `${ex.name} · ${hold ? clock(hms) : counter.reps + ' repetições'}`, unit: hold ? 'time' : 'reps' }));
       if (B && save) { const list = players.map(p => p.me ? { ...p, n: counter.reps } : p); const opp = Math.max(0, ...list.filter(p => !p.me).map(p => p.n)); done({ ...res, opp, players: list, battle: true }); }
       else if (save && (hold ? hms >= 1000 : counter.reps > 0)) done(res);
       else done(null);
@@ -207,6 +209,7 @@ const Cali = (() => {
     /* a cada repetição: festa */
     const onRep = (n, now) => {
       streak = now - lastRep < 2800 ? streak + 1 : 1; lastRep = now;
+      rec.event(now, { n });
       const num = $('.cam-n'); num.textContent = n; num.style.setProperty('--k', Math.min(streak, 10)); pulse('.cam-n', 'pop', 300); pulse('.cam-core', 'ping', 500); pulse('.cam-vig', 'flash', 350);
       const cb = $('.cam-combo'); cb.textContent = streak >= 3 ? `COMBO x${streak}` : ''; cb.style.setProperty('--k', Math.min(streak, 10)); if (streak >= 3) pulse('.cam-combo', 'hit', 300);
       const [x, y] = centre(); fx.burst(x, y, 8 + Math.min(streak, 10), 1 + Math.min(streak, 10) * .05);
@@ -229,7 +232,7 @@ const Cali = (() => {
       try { r = pose.detectForVideo(video, now); } catch (e) { return; }
       const lm = r?.landmarks?.[0];
       draw(lm);
-      if (hold) { onHold(lm, now); return; }
+      if (hold) { onHold(lm, now); if (t0 && !ending) rec.add(lm, now, video.videoWidth / video.videoHeight); return; }
       if (check) {
         const c = check.update(lm, video.videoWidth / video.videoHeight, now);
         rp.style.strokeDashoffset = C * (1 - c.progress);
@@ -247,6 +250,7 @@ const Cali = (() => {
         msg(''); return;
       }
       if (!t0) { t0 = Date.now(); if (!B) $('[data-end]').hidden = false; $('.cam-cd').classList.remove('go'); $('.cam-cd').textContent = ''; }
+      if (!ending) rec.add(lm, now, video.videoWidth / video.videoHeight);
       if (B) {
         const left = Math.max(0, Math.ceil((endAt - now) / 1000));
         const tm = $('.cam-time'); tm.textContent = left + 's'; tm.classList.toggle('hot', left <= 10);
@@ -279,5 +283,5 @@ const Cali = (() => {
       }
     })();
   };
-  return { start, celebrate, Sfx };
+  return { start, celebrate, Sfx, load, mkFx };
 })();

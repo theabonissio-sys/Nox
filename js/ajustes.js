@@ -15,7 +15,7 @@
       <section class="card"><div class="me"><span class="av">${ini}</span><div><h2>${esc(name)}</h2><small>${esc(Acct.email() || 'Sem conta neste aparelho')}</small></div></div>
         <div class="acts"><button class="btn ghost" id="cp">Meu código: ${Social.id()}</button><button class="btn ghost" id="fr">Amigos</button></div></section>
       <h2 class="sec fh">Dados pessoais</h2>
-      <section class="card"><p class="muted" style="margin:0 0 4px">Usados no plano de calorias da Saúde e nas contas de calorias das caminhadas.</p>
+      <section class="card"><p class="muted" style="margin:0 0 4px">Usados no plano de calorias da Saúde.</p>
         <label class="muted">Sexo<select class="fi" data-f="sex"><option value="">Escolher</option><option value="m" ${p.sex === 'm' ? 'selected' : ''}>Masculino</option><option value="f" ${p.sex === 'f' ? 'selected' : ''}>Feminino</option></select></label>
         <label class="muted">Idade<input class="fi" data-f="age" type="number" inputmode="numeric" placeholder="anos" value="${esc(p.age ?? '')}"></label>
         <label class="muted">Altura (cm)<input class="fi" data-f="height" type="number" inputmode="numeric" placeholder="cm" value="${esc(p.height ?? '')}"></label>

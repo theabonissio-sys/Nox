@@ -11,6 +11,7 @@
   const social = () => { Object.defineProperties(S, { me: { get: () => Social.id(), enumerable: false, configurable: true }, nick: { get: () => Social.nick(), set: v => Social.setNick(v), enumerable: false, configurable: true }, friends: { get: () => Social.friends(), set: v => Social.setFriends(v), enumerable: false, configurable: true } }); };
   try { S = { ...S, ...JSON.parse(localStorage.getItem('academia') || '{}') }; } catch { /* começa vazio */ }
   social();
+  delete S.walks; delete S.walking; delete S.walkGoal; // o Caminhar saiu do app
   const save = () => { try { localStorage.setItem('academia', JSON.stringify(S)); } catch { toast('Não foi possível salvar'); } };
 
   let tab = 'hoje', day = new Date().getDay(), group = 'Todos', toastT, restT, shown;
@@ -28,7 +29,7 @@
     const sub = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     if (!p.items.length) {
       return header(p.name ? esc(p.name) : 'Sem treino hoje', sub) + `<section class="card empty">${icon('dumbbell')}<h3>${DAYS[d]} está livre</h3><p>Descanse, ou monte o treino deste dia em poucos toques.</p><button class="btn primary block" data-act="build" data-v="${d}">${icon('plus')} Montar treino</button></section>
-        <section class="card"><div class="row between"><div><h3>Prefere se mexer?</h3><p class="muted">Registre uma caminhada com distância e mapa.</p></div><button class="btn ghost small" data-act="go" data-v="caminhada">${icon('walk')} Caminhar</button></div></section>`;
+        <section class="card"><div class="row between"><div><h3>Prefere lutar?</h3><p class="muted">Aulas de golpes com a câmera.</p></div><button class="btn ghost small" data-act="go" data-v="lutas">${icon('fight')} Lutar</button></div></section>`;
     }
     const done = p.items.filter(it => log[it.key]?.done).length;
     return header(esc(p.name || `Treino de ${DAYS[d].toLowerCase()}`), sub) +
@@ -141,149 +142,7 @@
     },
   };
 
-  /* ---------- caminhada: distância pelo GPS, só com o app aberto ---------- */
-  ICONS.walk = 'M13 3a2 2 0 100 4 2 2 0 000-4zM12 9l-1 6 4 3 1 4M11 15l-3 7M12 9l-4 2v3M12 9l3 3 3 1';
-  let watch = null, walkT = null, lock = null, anchor = null, lastFix = 0, gps = '';
-  const meters = (a, b) => {
-    const r = Math.PI / 180, h = Math.sin((b.latitude - a.latitude) * r / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin((b.longitude - a.longitude) * r / 2) ** 2;
-    return 12742000 * Math.asin(Math.sqrt(h));
-  };
-  const dist = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(2).replace('.', ',')} km`;
-  const clock = ms => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600); return `${h ? `${h}:` : ''}${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-  /* números da caminhada: ritmo, calorias (MET por velocidade x peso) e passos (passada ~ 41,5% da altura) */
-  const body = () => { try { const p = JSON.parse(localStorage.getItem('saude') || '{}').profile || {}; return { kg: +p.weight || 70, cm: +p.height || 170 }; } catch (e) { return { kg: 70, cm: 170 }; } };
-  const stats = (m, ms) => {
-    const km = m / 1000, h = ms / 36e5, v = h > 0 ? km / h : 0, b = body();
-    const met = v < 3 ? 2.3 : v < 4 ? 2.9 : v < 5.5 ? 3.5 : v < 6.5 ? 4.5 : v < 8 ? 7 : 9;
-    return { v, kcal: Math.round(met * b.kg * h), steps: Math.round(m / (b.cm * .00415)), pace: km >= .05 ? ms / 6e4 / km : 0 };
-  };
-  const pace = p => p && p < 60 ? `${Math.floor(p)}:${String(Math.round((p % 1) * 60) % 60).padStart(2, '0')}` : '—';
-  const goalKm = () => S.walkGoal || 3;
-  const mini = (n, l, id) => `<div><b${id ? ` id="${id}"` : ''}>${n}</b><small>${l}</small></div>`;
-  // mapa simples: quadros do OpenStreetMap e o trajeto desenhado por cima (null separa trechos)
-  const drawMap = (box, path) => {
-    if (!box) return;
-    const pts = (path || []).filter(Boolean);
-    box.hidden = !pts.length;
-    if (!pts.length) return;
-    const W = box.clientWidth, H = box.clientHeight;
-    const world = ([lat, lon]) => { const s = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * 256, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256]; };
-    const xy = pts.map(world), xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
-    const box0 = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    let z = 17;
-    while (z > 2 && ((box0[1] - box0[0]) * 2 ** z > W - 50 || (box0[3] - box0[2]) * 2 ** z > H - 50)) z--;
-    const k = 2 ** z, left = (box0[0] + box0[1]) / 2 * k - W / 2, top = (box0[2] + box0[3]) / 2 * k - H / 2;
-    const at = p => { const [x, y] = world(p); return `${(x * k - left).toFixed(1)} ${(y * k - top).toFixed(1)}`; };
-    let tiles = '';
-    for (let x = Math.floor(left / 256); x * 256 < left + W; x++) {
-      for (let y = Math.floor(top / 256); y * 256 < top + H; y++) tiles += `<img src="https://tile.openstreetmap.org/${z}/${(x % k + k) % k}/${y}.png" alt="" style="left:${x * 256 - left}px;top:${y * 256 - top}px">`;
-    }
-    let d = '', pen = 'M';
-    path.forEach(p => { if (!p) { pen = 'M'; return; } d += `${pen}${at(p)} `; pen = 'L'; });
-    const dot = (p, cls) => { const [x, y] = at(p).split(' '); return `<circle class="${cls}" cx="${x}" cy="${y}" r="7"/>`; };
-    box.innerHTML = `${tiles}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Trajeto da caminhada"><path d="${d}"/>${dot(pts[0], 'from')}${dot(pts[pts.length - 1], 'to')}</svg><small>© OpenStreetMap</small>`;
-  };
-  let drawn = 0;
-  const liveMap = force => {
-    const path = S.walking?.path || [];
-    if (!force && path.length === drawn) return;
-    drawn = path.length;
-    drawMap($('#w-map'), path);
-  };
-  const paintWalk = () => {
-    if (tab !== 'caminhada' || !S.walking) return;
-    $('#w-dist').textContent = dist(S.walking.m);
-    $('#w-time').textContent = clock(Date.now() - S.walking.start);
-    $('#w-gps').textContent = gps;
-    const st = stats(S.walking.m, Date.now() - S.walking.start);
-    $('#w-pace').textContent = pace(st.pace); $('#w-kcal').textContent = st.kcal; $('#w-steps').textContent = st.steps.toLocaleString('pt-BR');
-    $('#w-goal').style.width = Math.min(100, S.walking.m / goalKm() / 10) + '%';
-    liveMap();
-  };
-  const onFix = ({ coords, timestamp }) => {
-    // sinal parado por muito tempo (tela apagada): recomeça daqui, sem inventar o trecho
-    if (timestamp - lastFix > 30000) anchor = null;
-    lastFix = timestamp;
-    if (coords.accuracy > 30) { gps = 'Sinal de GPS fraco. Vá para um lugar aberto.'; return paintWalk(); }
-    gps = 'GPS ativo';
-    const point = { latitude: coords.latitude, longitude: coords.longitude, time: timestamp };
-    const here = [+coords.latitude.toFixed(5), +coords.longitude.toFixed(5)];
-    const path = (S.walking.path = S.walking.path || []);
-    const cut = () => { if (path.length && path[path.length - 1]) path.push(null); };
-    if (!anchor) { anchor = point; cut(); path.push(here); save(); }
-    else {
-      const d = meters(anchor, point), speed = d / Math.max(1, (timestamp - anchor.time) / 1000);
-      // ignora o tremor do GPS parado e saltos rápidos demais para quem anda
-      if (d >= Math.max(6, coords.accuracy / 2)) { if (speed <= 5) { S.walking.m += d; path.push(here); } else { cut(); path.push(here); } anchor = point; save(); }
-    }
-    paintWalk();
-  };
-  const awake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* a tela pode apagar */ } };
-  const follow = () => {
-    anchor = null; lastFix = 0; gps = 'Procurando o GPS…';
-    watch = navigator.geolocation.watchPosition(onFix, e => { gps = e.code === 1 ? 'Permita a localização para este site nas configurações do Chrome.' : 'Não achei o GPS. Verifique se a localização está ligada.'; paintWalk(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
-    walkT = setInterval(paintWalk, 1000);
-    awake();
-  };
-  const unfollow = () => { navigator.geolocation.clearWatch(watch); clearInterval(walkT); lock?.release().catch(() => {}); watch = lock = null; };
-  const weekBars = () => {
-    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = iso(d); return { k, l: 'DSTQQSS'[d.getDay()], m: (S.walks || []).filter(w => w.date === k).reduce((a, w) => a + w.m, 0) }; });
-    const mx = Math.max(goalKm() * 1000, ...days.map(d => d.m));
-    const tot = days.reduce((a, d) => a + d.m, 0), ms = (S.walks || []).filter(w => days.some(d => d.k === w.date)).reduce((a, w) => a + w.ms, 0);
-    return `<section class="card"><div class="row between"><h3>Esta semana</h3><b>${dist(tot)}</b></div>
-      <div class="wk">${days.map(d => `<div class="${d.k === iso() ? 'now' : ''}"><i style="height:${Math.max(4, d.m / mx * 100)}%" class="${d.m >= goalKm() * 1000 ? 'hit' : ''}"></i><span>${d.l}</span></div>`).join('')}</div>
-      <p class="muted">${tot ? `Ritmo médio ${pace(ms / 6e4 / (tot / 1000))} min/km` : 'Sem caminhadas nos últimos 7 dias'}</p></section>`;
-  };
-  const recordsCard = () => {
-    const w = S.walks || []; if (!w.length) return '';
-    const far = Math.max(...w.map(x => x.m)), fast = Math.min(...w.filter(x => x.m >= 500).map(x => x.ms / 6e4 / (x.m / 1000)), 99);
-    return `<section class="card"><h3>Recordes</h3><div class="mini3">${mini(dist(far), 'mais longe')}${mini(pace(fast), 'melhor ritmo')}${mini(w.length, 'caminhadas')}</div></section>`;
-  };
-  const walkView = () => header('Caminhada', 'Distância pelo GPS') + (S.walking
-    ? `<section class="card hero"><p class="eyebrow">VOCÊ ANDOU</p><strong class="walk-dist" id="w-dist">${dist(S.walking.m)}</strong><span class="muted" id="w-time">${clock(Date.now() - S.walking.start)}</span>
-      <div class="pbar" style="margin:14px 0 4px"><u id="w-goal" style="width:${Math.min(100, S.walking.m / goalKm() / 10)}%"></u></div><small class="muted">Meta de hoje: ${String(goalKm()).replace('.', ',')} km</small>
-      <div class="mini3">${mini('—', 'min/km', 'w-pace')}${mini(0, 'kcal', 'w-kcal')}${mini(0, 'passos', 'w-steps')}</div>
-      <p class="muted" id="w-gps">${gps}</p><button class="btn primary block" data-act="walkStop">Terminar caminhada</button></section><div class="map" id="w-map" hidden></div>`
-    : `<section class="card hero"><span class="stat-ico">${icon('walk')}</span><button class="btn primary block" data-act="walkStart">Começar caminhada</button><button class="btn ghost block" data-act="walkGoal">Meta: ${String(goalKm()).replace('.', ',')} km por dia</button></section>`) +
-    (S.walking ? '' : ((S.walks || []).some(w => w.path?.length) ? `<button class="btn ghost block" data-act="walkAll">Mapa de todos os lugares</button>` : '') + weekBars() + recordsCard()) +
-    `<p class="muted">Deixe o app aberto e a tela ligada. Os valores são aproximados. O mapa vem do OpenStreetMap e precisa de internet.</p>
-    <section class="card"><h3>Últimas caminhadas</h3>${(S.walks || []).slice(0, 15).map((w, i) => `<button class="row between walk-row" data-act="walkMap" data-v="${i}" ${w.path ? '' : 'disabled'}><span>${w.date.slice(8)}/${w.date.slice(5, 7)}</span><b>${dist(w.m)}</b><small class="muted">${clock(w.ms)} · ${pace(w.ms / 6e4 / (w.m / 1000))}/km${w.kcal ? ' · ' + w.kcal + ' kcal' : ''}</small></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
-  Object.assign(acts, {
-    walkGoal: () => sheet(`<h2>Meta diária</h2><div class="cali-pick">${[1, 2, 3, 5, 8, 10].map(k => `<button data-act="walkGoalSet" data-v="${k}"><b>${k} km</b></button>`).join('')}</div>`),
-    walkGoalSet: k => { S.walkGoal = +k; save(); close(); render(); },
-    walkMap: i => {
-      const w = (S.walks || [])[+i];
-      if (!w?.path) return;
-      const st = stats(w.m, w.ms);
-      sheet(`<h2>${dist(w.m)} em ${clock(w.ms)}</h2><div class="mini3">${mini(pace(st.pace), 'min/km')}${mini(w.kcal || st.kcal, 'kcal')}${mini(st.steps.toLocaleString('pt-BR'), 'passos')}</div><div class="map" id="s-map"></div><button class="btn ghost block" data-act="walkAll">Ver todos os lugares que andei</button>`);
-      drawMap($('#s-map'), w.path);
-    },
-    walkAll: () => {
-      const ws = (S.walks || []).filter(w => w.path?.length), path = [];
-      ws.forEach(w => { if (path.length) path.push(null); path.push(...w.path); });
-      if (!path.length) return toast('Nenhum trajeto salvo ainda');
-      const km = ws.reduce((a, w) => a + w.m, 0);
-      sheet(`<h2>Todos os lugares</h2><div class="mini3">${mini(dist(km), 'no total')}${mini(ws.length, 'trajetos')}${mini(new Set(ws.map(w => w.date)).size, 'dias')}</div><div class="map" id="s-map"></div>`);
-      drawMap($('#s-map'), path);
-    },
-    walkStart: () => {
-      if (!navigator.geolocation) return toast('Este aparelho não informa a localização');
-      S.walking = { m: 0, start: Date.now() }; save(); follow(); render();
-    },
-    walkStop: () => {
-      unfollow();
-      const w = S.walking;
-      if (w.m >= 1) S.walks = [{ date: iso(), m: Math.round(w.m), ms: Date.now() - w.start, path: w.path, kcal: stats(w.m, Date.now() - w.start).kcal }, ...(S.walks || [])].slice(0, 40);
-      toast(`Você andou ${dist(w.m)}`);
-      delete S.walking; save(); render();
-      // ao terminar, já abre o trajeto feito
-      if (w.m >= 1 && w.path) acts.walkMap(0);
-    },
-  });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.walking) awake(); });
-  // o app foi fechado no meio: retoma a contagem (até 6 h depois)
-  if (S.walking && Date.now() - S.walking.start < 216e5) { tab = 'caminhada'; follow(); } else delete S.walking;
-
+  ICONS.fight = 'M6 11a5 5 0 015-5h2.5a4.5 4.5 0 014.5 4.5V14a4 4 0 01-4 4H9a3 3 0 01-3-3zM9 18v3h7v-3M6 12.5h4.5';
   ICONS.cali = 'M12 3a2 2 0 100 4 2 2 0 000-4zM5 9h14M12 9v6M12 15l-4 6M12 15l4 6';
   const CEX = [['flexao', 'Flexão'], ['agachamento', 'Agachamento'], ['abdominal', 'Abdominal'], ['polichinelo', 'Polichinelo'], ['barra', 'Barra']];
   const CALL = [...CEX, ['prancha', 'Prancha']]; // a prancha é de tempo: treina sozinho, fora da batalha
@@ -324,7 +183,7 @@
     return header('Calistenia', 'A câmera conta por você') + seg +
       `<section class="card hero"><strong class="walk-dist">${today.filter(x => x.id !== 'prancha').reduce((a, x) => a + x.reps, 0)}</strong><span class="muted">repetições hoje</span></section>
       <div class="cali-pick">${CALL.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${best(id) ? 'Recorde ' + show(id, best(id)) : Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
-      <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${show(x.id, x.reps)}${x.id === 'prancha' ? '' : 'x'}</b></button>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
+      <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<div class="row between lt-row"><button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${show(x.id, x.reps)}${x.id === 'prancha' ? '' : 'x'}</b></button>${x.rid && Replay.has(x.rid) ? `<button class="btn ghost small" data-act="replayOpen" data-v="${x.rid}" aria-label="Rever treino">▶ Rever</button>` : ''}</div>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
   };
   const link = (id, reps) => `${location.origin}${location.pathname}?d=${id}.${reps}.${encodeURIComponent(S.nick || 'Amigo')}`;
   const card = async (id, reps, rec) => {
@@ -354,7 +213,7 @@
     if (!r) { chal = null; render(); return; }
     if (r.battle) return battleEnd(r);
     const rec = r.reps > best(id);
-    S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms }, ...(S.cali || [])].slice(0, 60);
+    S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms, rid: r.rid }, ...(S.cali || [])].slice(0, 60);
     let res = '';
     if (chal && chal.id === id) {
       S.duels = [{ who: chal.who, id, mine: r.reps, theirs: chal.reps }, ...(S.duels || [])].slice(0, 30);
@@ -362,14 +221,14 @@
       res += `<p class="muted">${show(id, r.reps)} x ${show(id, chal.reps)}</p>`;
     } else if (rec) res = '<p class="eyebrow">NOVO RECORDE</p>';
     chal = null; last = { id, reps: r.reps, rec }; save(); pushProfile(); render();
-    sheet(`${res}<h2>${id === 'prancha' ? tmr(r.ms / 1000, true) + ' de prancha' : what(id, r.reps)}</h2><button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>`);
+    sheet(`${res}<h2>${id === 'prancha' ? tmr(r.ms / 1000, true) + ' de prancha' : what(id, r.reps)}</h2><button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
   }, opts);
   const battleEnd = r => {
     const list = (r.players || []).slice().sort((a, b) => b.n - a.n || (a.me ? -1 : 1)), pos = list.findIndex(p => p.me) + 1, medal = ['🥇', '🥈', '🥉'];
-    if (r.reps > 0) S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms }, ...(S.cali || [])].slice(0, 60);
+    if (r.reps > 0) S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms, rid: r.rid }, ...(S.cali || [])].slice(0, 60);
     S.duels = [{ who: list.filter(p => !p.me).map(p => p.nick).join(', ').slice(0, 24) || 'Amigo', id: r.id, mine: r.reps, theirs: r.opp }, ...(S.duels || [])].slice(0, 30);
     save(); pushProfile(); render();
-    sheet(`${pos === 1 ? '<div class="crown">👑</div>' : ''}<p class="eyebrow">${pos === 1 ? 'VOCÊ VENCEU' : `VOCÊ FICOU EM ${pos}º`}</p><h2>${r.reps} ${Reps.EXS[r.id].name.toLowerCase()}</h2><div class="pod">${list.map((p, i) => `<div class="pr ${p.me ? 'me' : ''} ${i === 0 ? 'w1' : ''}"><span class="md">${medal[i] || i + 1}</span><span class="av sm">${esc((p.nick || '?').charAt(0).toUpperCase())}</span><span class="nm">${p.me ? 'Você' : esc(p.nick)}</span><span class="pn">${p.n}</span></div>`).join('')}</div>`);
+    sheet(`${pos === 1 ? '<div class="crown">👑</div>' : ''}<p class="eyebrow">${pos === 1 ? 'VOCÊ VENCEU' : `VOCÊ FICOU EM ${pos}º`}</p><h2>${r.reps} ${Reps.EXS[r.id].name.toLowerCase()}</h2><div class="pod">${list.map((p, i) => `<div class="pr ${p.me ? 'me' : ''} ${i === 0 ? 'w1' : ''}"><span class="md">${medal[i] || i + 1}</span><span class="av sm">${esc((p.nick || '?').charAt(0).toUpperCase())}</span><span class="nm">${p.me ? 'Você' : esc(p.nick)}</span><span class="pn">${p.n}</span></div>`).join('')}</div>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
     Cali.celebrate(pos === 1 ? 160 : 70); pos === 1 ? Cali.Sfx.win() : Cali.Sfx.end(); navigator.vibrate?.(pos === 1 ? [60, 40, 60, 40, 120] : 60);
   };
   /* batalha ao vivo: os dois celulares se ligam direto (PeerJS), só o placar viaja */
@@ -527,13 +386,14 @@
     Object.assign(acts, { friendLink: async id => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(id); } });
     setInterval(syncSocial, 6000); document.addEventListener('visibilitychange', syncSocial); setTimeout(syncSocial, 1500);
   }
-  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali'], ['caminhada', 'Caminhada', 'walk']];
+  const lutas = Lutas.init({ state: () => S, save, toast, sheet, header, iso, render });
+  Object.assign(acts, lutas.acts, { replayOpen: id => { if (!Replay.open(id)) toast('Replay não está mais guardado'); } });
+  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali'], ['lutas', 'Lutas', 'fight']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {
     const v = $('#view');
     v.className = tab === shown ? 'still' : 'enter'; shown = tab;
-    v.innerHTML = { hoje: todayView, rotina: routineView, aparelhos: gearView, calistenia: caliView, caminhada: walkView }[tab]();
-    if (tab === 'caminhada') liveMap(true);
+    v.innerHTML = { hoje: todayView, rotina: routineView, aparelhos: gearView, calistenia: caliView, lutas: lutas.view }[tab]();
     wheel.select(TABS.findIndex(t => t[0] === tab));
   }
   document.addEventListener('click', e => {

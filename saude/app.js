@@ -29,7 +29,7 @@
   /* ---------- telas ---------- */
   const planView = () => {
     const p = plan(), g = gym(), e = eaten();
-    if (!p) return header('Seu plano', 'Saúde') + `<section class="card empty">${icon('user')}<h3>Conte sobre você</h3><p>Com idade, altura e peso eu calculo suas calorias.</p><button class="btn primary block" data-act="go" data-v="perfil">Preencher dados</button></section>` + daily.mealsCard() + daily.walkCard();
+    if (!p) return header('Seu plano', 'Saúde') + `<section class="card empty">${icon('user')}<h3>Conte sobre você</h3><p>Com idade, altura e peso eu calculo suas calorias.</p><button class="btn primary block" data-act="go" data-v="perfil">Preencher dados</button></section>` + daily.mealsCard();
     return header('Seu plano', S.profile.goal === 'manter' ? 'Manter o peso' : 'Ganhar massa') + `
       <section class="card hero"><p class="eyebrow">COMA POR DIA</p><strong class="big">${p.kcal}</strong><span class="muted">kcal · você gasta cerca de ${p.spend}</span>${bar(e.kcal / p.kcal)}<span class="muted">Hoje: ${e.kcal} kcal${e.kcal < p.kcal ? ` · faltam ${p.kcal - e.kcal}` : ''}</span></section>
       <div class="macros"><div class="card"><small>Proteína</small><b>${p.protein} g</b><small>hoje ${e.protein} g</small></div><div class="card"><small>Carbo</small><b>${p.carbs} g</b></div><div class="card"><small>Gordura</small><b>${p.fat} g</b></div></div>
@@ -37,7 +37,7 @@
       ${S.profile.goal === 'manter' ? '' : '<p class="note">Para ganhar massa não é preciso queimar uma meta de calorias: o caminho é treinar força, comer um pouco acima do que gasta, bater a proteína e dormir bem.</p>'}
       <button class="btn ghost block" data-act="review">${icon('sparkle')} Avaliar com IA</button></section>
       <button class="btn ghost block" data-act="whatNow">${icon('food')} O que como agora?</button>
-      ${daily.mealsCard()}${daily.walkCard()}${NOTE}`;
+      ${daily.mealsCard()}${NOTE}`;
   };
 
   const historyCard = () => `<section class="card"><h3>Histórico de produtos</h3>${S.products.map((p, i) => `<div class="mini"><button class="grow hist" data-act="open" data-v="${i}"><b>${esc(p.name)}</b><small>${num(p.kcal)} kcal · ${esc(p.portion)}</small></button><button class="icon-btn" aria-label="Remover do histórico" data-act="forget" data-v="${i}">${icon('trash')}</button></div>`).join('') || '<p class="muted">Os produtos que você escanear aparecem aqui.</p>'}</section>`;

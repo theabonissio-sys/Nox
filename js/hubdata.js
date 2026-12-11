@@ -21,7 +21,7 @@ const Hub = (() => {
       const items = gym.week?.[dow(d)]?.items || [], done = items.filter(it => l?.[it.key]?.done).length;
       if (done) { const x = D(d); x.treino = 1; x.series = done; if (done === items.length) x.treinoHit = 1; }
     });
-    (gym.walks || []).forEach(w => { const x = D(w.date); x.treino = 1; x.walk = (x.walk || 0) + (Number(w.m) || 0); if (x.walk >= 1000) x.treinoHit = 1; });
+    ((gym.lutas || {}).log || []).forEach(l => { const x = D(l.date); x.treino = 1; if (l.score >= 65) x.treinoHit = 1; });
     Object.entries(food.log || {}).forEach(([d, meals]) => {
       if (!Array.isArray(meals) || !meals.length) return;
       const x = D(d), kcal = sum(meals, m => m.kcal);
@@ -65,8 +65,8 @@ const Hub = (() => {
     { id: 'z20', name: 'Sono de campeão', desc: '20 noites dormindo a sua meta.', tier: 'ouro', target: 20, n: c => c.hits.sono },
     { id: 'a5', name: 'Hidratado', desc: 'Meta de água batida em 5 dias.', tier: 'bronze', target: 5, n: c => c.hits.agua },
     { id: 'a20', name: 'Maré cheia', desc: 'Meta de água batida em 20 dias.', tier: 'prata', target: 20, n: c => c.hits.agua },
-    { id: 't3', name: 'Treino em dia', desc: '3 dias de treino completo ou caminhada de 1 km.', tier: 'bronze', target: 3, n: c => c.hits.treino },
-    { id: 't12', name: 'Máquina', desc: '12 dias de treino completo ou caminhada de 1 km.', tier: 'prata', target: 12, n: c => c.hits.treino },
+    { id: 't3', name: 'Treino em dia', desc: '3 dias de treino completo ou aula de luta aprovada.', tier: 'bronze', target: 3, n: c => c.hits.treino },
+    { id: 't12', name: 'Máquina', desc: '12 dias de treino completo ou aula de luta aprovada.', tier: 'prata', target: 12, n: c => c.hits.treino },
     { id: 'c7', name: 'Prato certo', desc: '7 dias comendo perto da sua meta de calorias.', tier: 'prata', target: 7, n: c => c.hits.comida },
     { id: 'm5', name: 'Dia multiárea', desc: '5 dias usando 3 ou mais áreas.', tier: 'bronze', target: 5, n: c => c.multi },
     { id: 'm7', name: 'Dia completo', desc: '7 dias usando as 4 áreas.', tier: 'ouro', target: 7, n: c => c.full },

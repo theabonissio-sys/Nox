@@ -33,16 +33,6 @@ function Daily({ S, save, render, sheet, close, ask, hasAI, esc, num, iso, plan,
       ${list.map(([m, i]) => `<div class="mini"><div class="grow"><span>${esc(m.name)}</span><small>${m.kcal} kcal · ${m.protein} g proteína</small></div><button class="icon-btn star ${isFav(m) ? 'on' : ''}" aria-label="Favorito" data-act="fav" data-v="${i}">★</button><button class="icon-btn" aria-label="Excluir" data-act="del" data-v="${i}">${icon('trash')}</button></div>`).join('')}</div>`;
     }).join('')}</section>`;
 
-  // caminhada de hoje, anotada na Academia
-  const walkCard = () => {
-    let walks = [];
-    try { walks = JSON.parse(localStorage.getItem('academia'))?.walks || []; } catch { /* sem dados */ }
-    const m = walks.filter(w => w.date === iso()).reduce((s, w) => s + (Number(w.m) || 0), 0);
-    if (!m) return '';
-    const kg = Number(S.profile.weight) || 0;
-    return `<section class="card"><h3>Caminhada de hoje</h3><p class="muted">${(m / 1000).toFixed(2).replace('.', ',')} km${kg ? ` · cerca de ${Math.round(kg * m / 1000 * .7)} kcal gastas` : ''}</p></section>`;
-  };
-
   let draft = null, token = 0;
   const addSheet = () => {
     draft = null; token++;
@@ -185,5 +175,5 @@ function Daily({ S, save, render, sheet, close, ask, hasAI, esc, num, iso, plan,
     import: importFile,
   };
 
-  return { acts, add, mealsCard, walkCard, historyView, shopCard, toShop, backupCard };
+  return { acts, add, mealsCard, historyView, shopCard, toShop, backupCard };
 }
