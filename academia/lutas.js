@@ -97,7 +97,7 @@ const Lutas = (() => {
     const steps = lesson.build().map(st => st.map(s => parse(s, lead))), total = steps.reduce((a, s) => a + s.length, 0);
     const det = Punch.createDetector({ stance: cfg.stance, sens: cfg.sens }), rec = Replay.recorder();
     const el = document.createElement('div'); el.id = 'cam'; el.className = 'lutas';
-    el.innerHTML = `<video playsinline muted></video><canvas class="cam-pose"></canvas><div class="cam-vig"></div><div class="lt-field"><div class="lt-ball" hidden><i class="ring"></i><b></b><em></em></div></div>
+    el.innerHTML = `<video playsinline muted></video><canvas class="cam-pose"></canvas><div class="cam-vig"></div><div class="lt-field"><div class="lt-ball" hidden><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="29"/><circle class="arc" cx="32" cy="32" r="29" pathLength="100"/></svg><i class="dot"></i><em></em></div></div>
       <div class="cam-top"><b>${esc(lesson.name)}</b><span class="lt-hits"><i>0</i>/${total}</span><span class="cam-tb"><button data-snd aria-label="Som">${localStorage.getItem('cali_mute') === '1' ? '🔇' : '🔊'}</button><button data-x aria-label="Fechar">✕</button></span></div>
       <div class="lt-prog"><i></i></div>
       <div class="lt-prompt" hidden><div class="lt-chain"></div><div class="lt-glyph"></div><div class="lt-name"></div><div class="lt-how"></div><div class="lt-time"><i></i></div></div>
@@ -118,8 +118,8 @@ const Lutas = (() => {
     const ball = it => {
       const b = $('.lt-ball'); cur = it; if (!it) { b.hidden = true; return; }
       b.hidden = false; b.className = `lt-ball ${it.p}`; b.dataset.side = it.side || ''; b.style.setProperty('--win', lesson.win + 'ms');
-      b.querySelector('b').textContent = it.p === 'esquiva' ? '✊' : LBL[it.p]; b.querySelector('em').textContent = it.p === 'esquiva' ? ARROW[it.side] : '';
-      const r = b.querySelector('.ring'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
+      b.querySelector('em').textContent = it.p === 'esquiva' ? ARROW[it.side] : it.p === 'martelo' ? '↓' : it.p === 'gancho' ? (it.side === 'l' ? '↷' : '↶') : '';
+      const r = b.querySelector('.arc'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
       void b.offsetWidth; b.classList.add('in');
     };
     const placeBall = lm => {
@@ -134,8 +134,8 @@ const Lutas = (() => {
         else if (cur.p === 'martelo') { tx = sh[0]; ty = n[1] - 1.1 * sw; }
         else { tx = n[0]; ty = n[1] + (cur.side === 'b' ? .15 : 0) * sw; }
       }
-      tx = clamp(tx, 50, W - 50); ty = clamp(ty, 262, H - 120);
-      bx += (tx - bx) * .35; by += (ty - by) * .35;
+      tx = clamp(tx, 50, W - 50); ty = clamp(ty, 195, H - 120);
+      if (Math.hypot(tx - bx, ty - by) > 8) { bx += (tx - bx) * .12; by += (ty - by) * .12; } // parada mínima: não treme com o ruído da câmera
       $('.lt-ball').style.transform = `translate(${bx}px,${by}px) translate(-50%,-50%)`;
     };
     const middle = () => { const r = $('.lt-prompt').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
