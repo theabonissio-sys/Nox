@@ -162,7 +162,6 @@ const Cali = (() => {
     const finish = save => {
       alive = false; cancelAnimationFrame(raf);
       stream?.getTracks().forEach(t => t.stop());
-      try { pose?.close(); } catch (e) {}
       el.remove();
       const hms = hold ? Math.round(hold.stop(performance.now(), holdValid)) : 0; // prancha: o tempo para na queda
       const res = hold ? { id, reps: Math.round(hms / 1000), ms: hms } : { id, reps: counter.reps, ms: Date.now() - t0 };

@@ -202,7 +202,6 @@ const Lutas = (() => {
 
     const finish = save => {
       alive = false; cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop());
-      try { pose?.close(); } catch (e) {}
       el.remove();
       if (!save) return onDone(null);
       Object.values(evById).forEach(e => { if (e.back === null && false) e.back = null; });
