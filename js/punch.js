@@ -41,7 +41,7 @@ const Punch = (() => {
   const createDetector = (opt = {}) => {
     const lead = opt.stance === 'canhoto' ? 'r' : 'l', k = SENS[opt.sens] || 1;
     const q = 1 / k; // k > 1 = mais fácil: exige menos velocidade, alcance e extensão
-    const V_ON = .8 * q, V_OFF = .45 * q, V_PEAK = 1.0 * q, MIN_TRAVEL = .13 * q, STRAIGHT = 130 - (k - 1) * 30;
+    const V_ON = .7 * q, V_OFF = .4 * q, V_PEAK = .85 * q, MIN_TRAVEL = .11 * q, STRAIGHT = 130 - (k - 1) * 30;
     const A = { l: arm(), r: arm() };
     let seq = 0, pending = [], weaks = [];
     /* esquiva: a cabeça sai do lugar para o lado (cintura mantém) ou desce (agachar). Referência = posição média recente */
@@ -99,7 +99,7 @@ const Punch = (() => {
         return { kind: 'punch', id: ++seq, type, side, t: pk.t, speed: peakV, ang: pk.ang, reach: pk.reach, guard: other ? other.W.y - other.S.y : null, back: null };
       };
       let ev = null;
-      if (drop && drop.dy > .2 && rel(seg[drop.i]).y < -.05 && drop.dy >= .7 * drop.side && drop.dy / Math.max(.03, (seg[drop.j].t - seg[drop.i].t) / 1000) >= 1.4 * q) ev = mk('martelo', drop.j, drop.i);
+      if (drop && drop.dy > .25 && rel(seg[drop.i]).y < -.2 && drop.dy >= .7 * drop.side && drop.dy / Math.max(.03, (seg[drop.j].t - seg[drop.i].t) / 1000) >= 1.1 * q) ev = mk('martelo', drop.j, drop.i);
       else if (sweep && sweep.dx >= .13) {
         // a pose do golpe é a do momento mais rápido da varrida
         let iv = sweep.i; for (let q = sweep.i; q <= sweep.j; q++) if (seg[q].sv > seg[iv].sv) iv = q;
@@ -108,17 +108,17 @@ const Punch = (() => {
         if (maxAng < 135 && pk.ang >= 35 && elbowY > -.17 && elbowY < .14 && Math.abs(forearmY) < .15) ev = mk('gancho', iv, sweep.i);
       }
       if (!ev) {
-        const a = seg[ir], pk = seg[jr], T = sub(rel(pk), rel(a)), tz = Math.abs(T.z), straight = tz >= .12 && tz >= .6 * Math.max(Math.abs(T.x), Math.abs(T.y));
+        const a = seg[ir], pk = seg[jr], T = sub(rel(pk), rel(a)), tz = Math.abs(T.z), straight = tz >= .12 && tz >= .6 * Math.max(Math.abs(T.x), Math.abs(T.y)) && Math.abs(T.y) < .2;
         // alternativa sem profundidade: o braço encurtou muito na imagem e o movimento não é lateral nem de cima para baixo
         const fsMax = Math.max(...seg.slice(0, jr + 1).map(p => p.fs)), fsMin = Math.min(...seg.slice(ir).map(p => p.fs));
-        const short = fsMax - fsMin >= .32 && fsMin <= .72 && Math.abs(T.x) < .2 && T.y < .15;
+        const short = fsMax - fsMin >= .32 && fsMin <= .72 && Math.abs(T.x) < .2 && Math.abs(T.y) < .08;
         if ((straight && pk.reach >= .78 && pk.reach - a.reach >= .22) || short) {
           if (short || pk.ang >= STRAIGHT) ev = mk(side === lead ? 'jab' : 'direto', jr, ir);
           else if (peakV >= V_PEAK) return { weak: 'ext', t: pk.t };
         }
       }
       if (!ev) return null;
-      if (peakV < (ev.type === 'jab' || ev.type === 'direto' ? 1.2 * q : V_PEAK)) return { weak: 'slow', t: ev.t };
+      if (peakV < (ev.type === 'jab' || ev.type === 'direto' ? 1.0 * q : V_PEAK)) return { weak: 'slow', t: ev.t };
       seq = ev.id;
       return ev;
     };
@@ -211,7 +211,7 @@ const Punch = (() => {
       const speed = clamp(ev.speed / 2) * 100, form = clamp((ev.depth - .25) / .6) * 100, guard = ev.guard == null ? 70 : clamp((.35 - ev.guard) / .25) * 100, back = ev.back == null ? 0 : clamp((1100 - ev.back) / 700) * 100;
       return { speed: Math.round(speed), form: Math.round(form), guard: Math.round(guard), back: Math.round(back), total: Math.round(.2 * speed + .3 * form + .25 * guard + .25 * back) };
     }
-    const speed = clamp((ev.speed - 1.2) / 2.5) * 100;
+    const speed = clamp((ev.speed - .6) / 2.2) * 100;
     const form = ev.type === 'gancho' ? 100 - clamp(Math.abs(ev.ang - 95) - 30, 0, 50) * 2 : clamp((ev.ang - (ev.type === 'martelo' ? 90 : 105)) / 45) * 100;
     const guard = ev.guard == null ? 70 : clamp((.35 - ev.guard) / .25) * 100;
     const back = ev.back == null ? 0 : clamp((1000 - ev.back) / 550) * 100;

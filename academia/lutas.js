@@ -170,9 +170,9 @@ const Lutas = (() => {
       step.items.forEach((x, i) => { items.push({ want: x.p, side: x.side, ok: i < step.k, got: i < step.k ? step.got[i] : null }); });
       const p = $('.lt-prompt'); p.classList.add(ok ? 'hit' : 'miss'); { const b = $('.lt-ball'); b.classList.add(ok ? 'pop' : 'miss'); setTimeout(() => { if (step && step.done) b.hidden = true; }, 450); }
       if (ok) {
-        const [x, y] = [bx, by]; fx.burst(x, y, 16 + step.items.length * 4, 1.2); Cali.Sfx.rep(Math.min(12, hits)); navigator.vibrate?.(30);
+        const [x, y] = [bx, by]; fx.burst(x, y, 8 + step.items.length * 2, .8); Cali.Sfx.rep(Math.min(12, hits)); navigator.vibrate?.(30);
         slam(pick(['BOA!', 'ISSO!', 'FORTE!', 'LIMPO!']), '#b6f23a');
-        if (step.items.length > 1) { slam('COMBO!', '#ff9442'); fx.fire(x, y + 90, 14, 40); }
+        if (step.items.length > 1) { slam('COMBO!', '#ff9442');  }
       } else { Cali.Sfx.pass(); navigator.vibrate?.([20, 40, 20]); if (why) toast(why); }
       rec.event(now, { n: hits, txt: ok ? 'Acertou' : (why || 'Errou'), ok });
       step.hint = ''; nextAt = now + (ok ? 700 : 1100);
@@ -197,7 +197,7 @@ const Lutas = (() => {
       step.wrong = null; (step.got = step.got || []).push(e); step.k++; hits++;
       $('.lt-hits i').textContent = hits; pulse('.lt-hits', 'pop', 300);
       if (step.k >= step.items.length) closeStep(true, now);
-      else { paintPrompt(); Cali.Sfx.rep(2); const [x, y] = [bx, by]; fx.burst(x, y, 8, .9); }
+      else { paintPrompt(); Cali.Sfx.rep(2); const [x, y] = [bx, by]; fx.burst(x, y, 5, .7); }
     };
 
     const finish = save => {
