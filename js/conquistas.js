@@ -30,24 +30,9 @@
       <button class="btn primary block" id="share">Compartilhar minha semana</button></section>`;
 
   const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.className = 'show'; setTimeout(() => { el.className = ''; }, 2200); };
-  document.getElementById('share').onclick = async () => {
-    try {
-      await document.fonts.ready;
-      const W = 1080, Hh = 1350, c = document.createElement('canvas');
-      c.width = W; c.height = Hh;
-      const x = c.getContext('2d'), F = '"DM Sans", system-ui, sans-serif';
-      x.fillStyle = '#0a0c12'; x.fillRect(0, 0, W, Hh);
-      x.fillStyle = '#8fb4ff'; x.font = `700 40px ${F}`; x.fillText('SUA SEMANA NO VITAHUB', 80, 130);
-      x.fillStyle = '#f4f5f8'; x.font = `800 360px ${F}`; x.fillText(String(H.streak.now), 70, 520);
-      x.font = `700 54px ${F}`; x.fillStyle = '#aab1c1'; x.fillText(H.streak.now === 1 ? 'dia seguido' : 'dias seguidos', 80, 600);
-      x.fillStyle = '#8fb4ff'; x.font = `800 64px ${F}`; x.fillText(`Nível ${lv.n} · ${lv.title}`, 80, 720);
-      const rows = [['Noites na meta', sum.metaSono], ['Dias com meta de água', sum.agua], ['Dias com treino', sum.treino], ['Média de calorias', kcalAvg ? kcalAvg.toLocaleString('pt-BR') : '—']];
-      rows.forEach(([l, n], i) => { const y = 860 + i * 110; x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(80, y + 40, 920, 3); x.fillStyle = '#aab1c1'; x.font = `600 44px ${F}`; x.fillText(l, 80, y + 20); x.fillStyle = '#f4f5f8'; x.font = `800 56px ${F}`; x.textAlign = 'right'; x.fillText(String(n), 1000, y + 24); x.textAlign = 'left'; });
-      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-      const file = new File([blob], 'minha-semana-vitahub.png', { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Minha semana no VitaHub' }); return; }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast('Imagem salva');
-    } catch (e) { if (e?.name !== 'AbortError') toast('Não consegui compartilhar'); }
+  document.getElementById('share').onclick = () => {
+    const ds = H.streak.now;
+    Share.open({ spec: { theme: 'violet', kicker: 'Minha semana', num: { text: String(ds), unit: ds === 1 ? 'dia seguido' : 'dias seguidos' }, title: `Nível ${lv.n} · ${lv.title}`, sub: `${sum.metaSono} noites na meta de sono, ${sum.agua} dias com meta de água e ${sum.treino} de treino.`, stats: [{ v: sum.metaSono, l: 'Noites na meta' }, { v: sum.agua, l: 'Dias de água' }, { v: sum.treino, l: 'Treinos' }], cta: 'Consegue me alcançar?' },
+      text: `Minha semana no VitaHub: ${ds} ${ds === 1 ? 'dia seguido' : 'dias seguidos'}.`, name: 'minha-semana-vitahub' });
   };
 })();

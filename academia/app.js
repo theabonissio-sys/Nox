@@ -184,26 +184,10 @@
       <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<div class="row between lt-row"><button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${show(x.id, x.reps)}${x.id === 'prancha' ? '' : 'x'}</b></button>${x.rid && Replay.has(x.rid) ? `<button class="btn ghost small" data-act="replayOpen" data-v="${x.rid}" aria-label="Rever treino">▶ Rever</button>` : ''}</div>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
   };
   const link = (id, reps) => `${location.origin}${location.pathname}?d=${id}.${reps}.${encodeURIComponent(S.nick || 'Amigo')}`;
-  const card = async (id, reps, rec) => {
-    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d'), F = 'DM Sans, system-ui, sans-serif';
-    try { await document.fonts.load('800 100px "DM Sans"'); } catch (e) {}
-    x.fillStyle = '#0b0e17'; x.fillRect(0, 0, 1080, 1350);
-    x.fillStyle = '#b6f23a'; x.textAlign = 'center';
-    x.font = `700 34px ${F}`; x.fillText('V I T A H U B   ·   D E S A F I O', 540, 150);
-    const big = String(show(id, reps)); x.font = `800 ${big.length > 3 ? 300 : 440}px ${F}`; x.fillText(big, 540, 700);
-    x.fillStyle = '#fff'; x.font = `800 84px ${F}`; x.fillText(Reps.EXS[id].name.toUpperCase(), 540, 850);
-    x.fillStyle = '#9aa1b3'; x.font = `400 44px ${F}`;
-    x.fillText((S.nick || 'Eu') + (rec ? ' bateu o recorde' : ' fez'), 540, 940);
-    x.fillStyle = '#b6f23a'; x.fillRect(340, 1080, 400, 96); x.fillStyle = '#0b0e17'; x.font = `800 44px ${F}`; x.fillText('CONSEGUE SUPERAR?', 540, 1142);
-    return new Promise(r => c.toBlob(r, 'image/png'));
-  };
-  const share = async (id, reps, rec) => {
-    const b = await card(id, reps, rec), f = new File([b], 'desafio.png', { type: 'image/png' }), text = `Fiz ${what(id, reps)}. Consegue superar? ${link(id, reps)}`;
-    try {
-      if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], text });
-      else if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard?.writeText(text); toast('Link copiado'); }
-    } catch (e) { /* cancelado */ }
+  const share = (id, reps, rec) => {
+    const big = String(show(id, reps)), name = Reps.EXS[id].name, who = S.nick || '';
+    Share.open({ spec: { theme: 'lime', kicker: rec ? 'Novo recorde' : 'Desafio', num: { text: big, unit: id === 'prancha' ? 'de prancha' : 'repetições' }, title: name, sub: `${who || 'Eu'}${rec ? ' bateu o recorde.' : ' fez.'} Dá para você superar?`, stats: [{ v: S.cali?.length || 1, l: 'Séries' }, { v: Math.max(reps || 0, best(id)) > 0 && id !== 'prancha' ? best(id) : '—', l: 'Recorde' }], cta: 'Consegue superar?', who },
+      text: `Fiz ${what(id, reps)}. Consegue superar?`, url: link(id, reps), name: 'desafio-vitahub' });
   };
   let chal = null, last = null;
   const run = (id, opts) => Cali.start(id, r => {
@@ -338,7 +322,7 @@
   };
   Object.assign(acts, {
     friendAdd: () => { location.href = '../amigos.html'; },
-    friendShare: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); pushProfile(); const url = meLink(); try { if (navigator.share) await navigator.share({ title: 'VitaHub', text: `${S.nick || 'Eu'} te chamou para ser amigo no VitaHub. Toque no link:`, url }); else { await navigator.clipboard.writeText(url); toast('Link copiado'); } } catch (e) {} },
+    friendShare: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); pushProfile(); const url = meLink(); Share.open({ spec: { theme: 'violet', kicker: 'Convite', num: { text: 'BORA?', unit: 'ser meu amigo' }, title: `${S.nick || 'Eu'} te chamou`, sub: 'Entre no VitaHub, aceite o convite e vamos competir.', stats: [{ v: 'Sono', l: 'Dormir bem' }, { v: 'Água', l: 'Meta diária' }, { v: 'Treino', l: 'Desafios' }], cta: 'Toque no link e entre', who: S.nick || '' }, text: `${S.nick || 'Eu'} te chamou para ser amigo no VitaHub. Toque no link:`, url, name: 'convite-vitahub' }); },
     friendType: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(($('#fcode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); },
     friendCall: id => { callTo = id; hostRoom(bsel.id, bsel.secs); },
     caliGo: id => run(id),
@@ -353,7 +337,7 @@
     roomLeave: () => { rClose(); closeLobby(); },
     roomCode: () => { if (rcode) { navigator.clipboard?.writeText(rcode).then(() => toast('Código copiado'), () => {}); } },
     battleJoin: () => joinRoom($('#bcode')?.value),
-    battleInvite: async code => { const url = `${location.origin}${location.pathname}?b=${code}`, text = `Bora uma batalha de calistenia (até 6 pessoas)? Toque no link e já entra na sala (código ${code})`; try { if (navigator.share) await navigator.share({ title: 'Batalha VitaHub', text, url }); else { await navigator.clipboard?.writeText(`${text} ${url}`); toast('Convite copiado'); } } catch (e) {} },
+    battleInvite: async code => { const url = `${location.origin}${location.pathname}?b=${code}`, text = `Bora uma batalha de calistenia (até 6 pessoas)? Toque no link e já entra na sala (código ${code})`; Share.open({ spec: { theme: 'orange', kicker: 'Batalha de calistenia', num: { text: code, unit: 'código da sala' }, title: 'Bora uma batalha?', sub: 'Até 6 pessoas. Toque no link e já entra na sala.', stats: [{ v: '6', l: 'Jogadores' }, { v: 'Ao vivo', l: 'Câmera' }], cta: 'Entre na sala', who: S.nick || '' }, text, url, name: 'batalha-vitahub' }); },
     battleCopy: async code => { try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?b=${code}`); toast('Link copiado'); } catch (e) { toast('Não consegui copiar'); } },
     caliSend: () => last && share(last.id, last.reps, last.rec),
     caliShare: i => { const x = (S.cali || [])[+i]; if (x) share(x.id, x.reps, x.reps >= best(x.id)); },

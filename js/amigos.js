@@ -38,7 +38,7 @@
     if (!Social.nick()) { $('#nick')?.focus(); return toast('Coloque seu nome primeiro'); }
     await publish();
     const url = Social.link(), text = `${Social.nick()} te chamou para o VitaHub. Toque no link para ser meu amigo e competir comigo:`;
-    try { if (navigator.share) await navigator.share({ title: 'VitaHub', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copiado'); } } catch { /* cancelado */ }
+    Share.open({ spec: { theme: 'violet', kicker: 'Convite', num: { text: 'BORA?', unit: 'ser meu amigo' }, title: `${Social.nick()} te chamou`, sub: 'Entre no VitaHub, aceite o convite e vamos competir.', stats: [{ v: 'Sono', l: 'Dormir bem' }, { v: 'Água', l: 'Meta diária' }, { v: 'Treino', l: 'Desafios' }], cta: 'Toque no link e entre', who: Social.nick() }, text, url, name: 'convite-vitahub' });
   };
   const askCode = () => sheet(`<h2>Adicionar por código</h2><p class="muted">Peça o código de 6 letras do seu amigo. O seu é <b>${Social.id()}</b>.</p><input class="fi" id="fc" maxlength="6" autocapitalize="characters" placeholder="ABC123"><p class="muted">Ele recebe um pedido e só vira seu amigo depois de aceitar.</p><button class="btn primary block" id="go">Enviar pedido</button>`);
   /* por código: manda um pedido e espera o aceite (se o outro já tinha pedido, vira amizade na hora) */

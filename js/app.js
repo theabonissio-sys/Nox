@@ -679,21 +679,11 @@
     }
     toast('Mensagem copiada', 'ok');
   };
-  const openShare = async (card, text) => {
-    try {
-      const canvas = Share.render(card), blob = await Share.toBlob(canvas);
-      const file = new File([blob], 'nox-conquista.png', { type: 'image/png' });
-      const el = openSheet(`<h2>Compartilhar</h2><img class="share-img" alt="Cartão: ${esc(card.title)}" src="${canvas.toDataURL('image/png')}">
-        <button class="btn primary block" id="sh">${icon('share')} Compartilhar</button>
-        <div class="two"><button class="btn ghost" id="dl">${icon('download')} Baixar</button><button class="btn ghost" id="cp">${icon('copy')} Copiar texto</button></div>`);
-      $('#sh', el).onclick = async () => {
-        if (!navigator.canShare?.({ files: [file] })) return toast('Este navegador não compartilha imagens direto. Use "Baixar".', 'bad');
-        try { await navigator.share({ files: [file], text }); }
-        catch (e) { if (e.name !== 'AbortError') toast('Não deu para compartilhar. Use "Baixar".', 'bad'); }
-      };
-      $('#dl', el).onclick = () => download(blob, file.name, 'Download iniciado');
-      $('#cp', el).onclick = () => copy(text);
-    } catch { toast('Não foi possível gerar a imagem.', 'bad'); }
+  const openShare = (card, text) => {
+    const theme = card.band === 'MISSÃO' ? 'cyan' : card.band === 'RECORDE' ? 'violet' : ({ 1: 'orange', 2: 'blue', 3: 'lime', 4: 'cyan' })[card.tier] || 'lime';
+    const who = typeof Social !== 'undefined' && Social.nick ? Social.nick() : '';
+    Share.open({ spec: { theme, kicker: card.kicker, medal: { tier: card.tier, num: card.num ?? null, color: card.color, band: card.band }, title: String(card.title), sub: card.desc, stats: [{ v: card.date, l: 'Desbloqueado' }], cta: 'Consegue me alcançar?', who },
+      text, name: 'vitahub-conquista' });
   };
   const shareMedal = id => {
     const m = L.MEDALS.find(x => x.id === id), r = reward(`a:${id}`);

@@ -101,14 +101,7 @@ function clean(d){const date=/^\d{4}-\d\d-\d\d$/,time=/^([01]\d|2[0-3]):[0-5]\d$
 for(const[k,v]of Object.entries(d.days)){if(!date.test(k)||!(v.goal>=1000&&v.goal<=3500))throw 0;s.days[k]={goal:+v.goal,log:v.log.map(l=>{if(!(l.ml>=50&&l.ml<=1000)||!time.test(l.time))throw 0;return{ml:+l.ml,time:l.time}})}}
 s.ok=true;s.goal=Math.max(1000,Math.min(3500,+d.goal||2000));s.frozen=(d.frozen||[]).filter(k=>date.test(k));for(const k of['w','m','c'])s.seen[k]=d.seen?.[k]?1:0;s.light=!!d.light;s.remind=[60,120,180].includes(d.remind)?d.remind:0;if(time.test(d.from))s.from=d.from;if(time.test(d.to))s.to=d.to;return s}
 async function restore(f){try{S=clean(JSON.parse(await f.text()));save();render();toast('Restaurado')}catch(e){toast('Arquivo inválido')}}
-function share(){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),A='#38d6bb',F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-x.fillStyle='#07141a';x.fillRect(0,0,W,H);x.lineWidth=4;[[1.28,.2]].forEach(([k,al])=>{x.globalAlpha=al;x.strokeStyle=A;x.beginPath();Medal.hexAt(540,480,270*k).forEach(([u,v],i)=>x[i?'lineTo':'moveTo'](u,v));x.closePath();x.stroke()});x.globalAlpha=1;
-x.textAlign='center';x.fillStyle='#fff';x.font='700 30px '+F;x.fillText('V I T A H U B',540,96);
-Medal.draw(x,540,480,540,{tier:3,num:streak(),on:true,color:A,band:'SEQUÊNCIA'},F);
-x.fillStyle=A;x.font='700 28px '+F;x.fillText('S E Q U Ê N C I A   D E   Á G U A',540,860);
-x.fillStyle='#fff';x.font='800 84px '+F;x.fillText(`Nível ${level()}`,540,965);x.fillStyle='#9aa1b3';x.font='400 38px '+F;x.fillText(`${count(medals(),m=>m[3])} medalhas conquistadas`,540,1040);
-x.fillStyle=A;x.fillRect(510,1230,60,6);
-c.toBlob(async b=>{const f=new File([b],'agua.png',{type:'image/png'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else download(b,f.name)})}
+function share(){const n=count(medals(),m=>m[3]);Share.open({spec:{theme:'cyan',kicker:'Sequência de água',medal:{tier:3,num:streak(),color:'#38d6bb',band:'SEQUÊNCIA'},title:`Nível ${level()}`,sub:'Bebendo água todos os dias.',stats:[{v:streak(),l:'Dias seguidos'},{v:n,l:'Medalhas'},{v:level(),l:'Nível'}],cta:'Consegue me alcançar?'},text:`Estou há ${streak()} dias batendo a meta de água no VitaHub.`,name:'agua-vitahub'})}
 
 // ---- introdução e tutorial ----
 let tour=false;
