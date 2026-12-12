@@ -247,6 +247,8 @@ const Lutas = (() => {
         det.updatePoints(P, now).forEach(e => onEvent(e, now));
         if (phase === 'end') { if (now >= endAt) finish(true); return; }
         if (step && !step.done) {
+          if (!vis.ok) { step.start += now - (step.seen || now); } // sem ver o corpo, o tempo do pedido para
+          step.seen = now;
           const left = clamp(1 - (now - step.start) / lesson.win);
           $('.lt-time i').style.transform = `scaleX(${left})`;
           if (step.wrong && now >= step.wrong.until) closeStep(false, now, step.wrong.why);

@@ -24,14 +24,15 @@ const Punch = (() => {
     const out = wl ? wl.map((p, i) => ({ x: p.x, y: p.y, z: p.z, v: Math.min(p.visibility ?? 1, lm[i]?.visibility ?? 1) })) : null;
     const flat = i => [lm[i].x * asp, lm[i].y];
     const arm2 = { l: [flat(11), flat(13), flat(15)], r: [flat(12), flat(14), flat(16)] };
-    if (out) { out.img = { ny: lm[0].y, sw, nv: lm[0].visibility ?? 1, arm2 }; return out; }
+    if (out) { out.img = { ny: lm[0].y, sw, nv: lm[0].visibility ?? 1, arm2, asp }; return out; }
     const k = .38 / Math.max(.05, Math.hypot((lm[11].x - lm[12].x) * asp, lm[11].y - lm[12].y));
     const o2 = lm.map(p => ({ x: p.x * asp * k, y: p.y * k, z: (p.z || 0) * asp * k, v: p.visibility ?? 1 }));
-    o2.img = { ny: lm[0].y, sw, nv: lm[0].visibility ?? 1, arm2 }; return o2;
+    o2.img = { ny: lm[0].y, sw, nv: lm[0].visibility ?? 1, arm2, asp }; return o2;
   };
   /* os dois braços aparecem inteiros? */
   const visible = (P, th = .5) => {
     if (!P) return { ok: false, hint: 'Não vejo você. Afaste o celular' };
+    if (P.img && P.img.sw / (P.img.asp || 1) > .46) return { ok: false, hint: 'Muito perto. Afaste-se uns passos' };
     const ok = [11, 12, 13, 14, 15, 16].every(i => P[i] && P[i].v >= th);
     return { ok, hint: ok ? '' : 'Mostre os dois braços inteiros para a câmera' };
   };
