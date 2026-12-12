@@ -384,7 +384,7 @@
     Object.assign(acts, { friendLink: async id => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(id); } });
     setInterval(syncSocial, 6000); document.addEventListener('visibilitychange', syncSocial); setTimeout(syncSocial, 1500);
   }
-  Object.assign(acts, { replayOpen: id => { if (!Replay.open(id)) toast('Replay não está mais guardado'); } });
+  Object.assign(acts, { replayOpen: async id => { if (!(await Replay.open(id))) { toast('O vídeo já foi apagado (12 horas)'); render(); } } });
   const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {

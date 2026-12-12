@@ -46,5 +46,5 @@ Ao mudar qualquer arquivo, aumente o número da versão do cache em `sw.js` e pu
 - A câmera confere a posição de começo por cerca de 0,7 s (sem calibração) e já conta. A flexão funciona de frente (melhor) e de lado.
 - Na batalha, o fogo marca só os marcos (a cada 10 repetições, liderança, fim) e o aviso de liderança aparece no máximo 3 vezes.
 - Convites de batalha e pedidos de amizade aparecem em qualquer tela (`js/avisos.js`). Pelo código, a amizade só vale depois que o outro aceita; pelo link, quem abre o link aceita na hora.
-- Replay: cada série de calistenia guarda só o esqueleto (13 pontos, ~12 quadros por segundo) no aparelho, nunca o vídeo. O botão Rever desenha o treino de novo, com contador, linha do tempo e velocidade 0,5x, 1x e 2x (`academia/replay.js`). Guarda as últimas 24, até cerca de 1,3 MB.
+- Replay: cada série de calistenia grava o vídeo da câmera (sem esqueleto) no aparelho (IndexedDB). O botão Rever toca o vídeo com linha do tempo e velocidade 0,5x/1x/2x. O vídeo se apaga sozinho depois de 12 horas e nada sai do aparelho.
 

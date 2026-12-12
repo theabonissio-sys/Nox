@@ -1,143 +1,106 @@
-/* VitaHub: replay dos treinos. Guarda só o esqueleto (13 pontos, ~12 quadros por segundo), nunca o vídeo.
-   Fica no aparelho (localStorage). O replay desenha o esqueleto de novo, com contador e linha do tempo. */
+/* VitaHub: rever treino. Grava o vídeo da câmera durante a série (sem esqueleto) e guarda no aparelho.
+   O vídeo se apaga sozinho depois de 12 horas. Nada sai do aparelho. */
 const Replay = (() => {
   'use strict';
-  const KEY = 'academia-replay', PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
-  const BONES = [[1, 2], [1, 3], [3, 5], [2, 4], [4, 6], [1, 7], [2, 8], [7, 8], [7, 9], [9, 11], [8, 10], [10, 12]]; // índices de PTS
-  const JOINTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-  const STEP = 80, MAX_FRAMES = 4000, KEEP = 24, CAP = 1.3e6, ROW = PTS.length * 2 + 2;
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const IDX = 'academia-replay-idx', TTL = 12 * 3600e3, KEEP = 8, DB = 'vitahub-replay';
+  try { localStorage.removeItem('academia-replay'); } catch (e) {} // replay antigo (esqueleto)
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const clock = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const idx = () => { try { return JSON.parse(localStorage.getItem(IDX)) || {}; } catch (e) { return {}; } };
+  const setIdx = o => { try { localStorage.setItem(IDX, JSON.stringify(o)); } catch (e) {} };
 
-  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-  const unb64 = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  /* ---------- armazenamento (IndexedDB guarda o vídeo; o índice fica no localStorage) ---------- */
+  const db = () => new Promise((ok, fail) => {
+    if (!window.indexedDB) return fail(new Error('sem IndexedDB'));
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('clips');
+    r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+  });
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, fail) => { const t = d.transaction('clips', mode), q = fn(t.objectStore('clips')); t.oncomplete = () => { d.close(); ok(q?.result); }; t.onerror = t.onabort = () => { d.close(); fail(t.error); }; }); };
+  const put = (id, blob) => tx('readwrite', s => s.put(blob, id));
+  const get = id => tx('readonly', s => s.get(id));
+  const del = id => tx('readwrite', s => s.delete(id));
+  const keys = () => tx('readonly', s => s.getAllKeys());
+
+  /* apaga o que passou de 12 horas, mais o que sobrou sem registro */
+  const purge = async () => {
+    const i = idx(), now = Date.now(); let changed = false;
+    for (const [id, m] of Object.entries(i)) if (m.exp <= now) { delete i[id]; changed = true; try { await del(id); } catch (e) {} }
+    const old = Object.entries(i).sort((a, b) => b[1].exp - a[1].exp).slice(KEEP); // guarda só os mais novos
+    for (const [id] of old) { delete i[id]; changed = true; try { await del(id); } catch (e) {} }
+    if (changed) setIdx(i);
+    try { for (const k of await keys()) if (!i[k] && !pend[k]) await del(k); } catch (e) {}
+  };
+  const pend = {};
+  const has = id => { const m = idx()[id]; return !!m && m.exp > Date.now(); };
+  const remove = id => { const i = idx(); delete i[id]; setIdx(i); del(id).catch(() => {}); };
 
   /* ---------- gravar ---------- */
-  const recorder = () => {
-    const rows = []; const ev = []; let t0 = null, last = -1e9, asp = 4 / 3;
+  const recorder = stream => {
+    let mr = null, chunks = [], started = 0, mime = '';
+    try {
+      mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+      mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 1.2e6 } : { videoBitsPerSecond: 1.2e6 });
+      mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    } catch (e) { mr = null; }
     return {
-      /* lm = 33 pontos normalizados do MediaPipe; t = relógio em ms */
-      add(lm, t, aspect) {
-        if (t0 == null) t0 = t;
-        const rt = t - t0;
-        if (rt - last < STEP || rows.length >= MAX_FRAMES) return;
-        last = rt; if (aspect) asp = aspect;
-        const row = new Uint8Array(ROW), t10 = Math.min(65535, Math.round(rt / 10));
-        row[0] = t10 & 255; row[1] = t10 >> 8;
-        PTS.forEach((p, i) => {
-          const q = lm?.[p], ok = q && (q.visibility ?? 1) >= .4;
-          row[2 + i * 2] = ok ? clamp(Math.round(q.x * 250), 0, 250) : 255;
-          row[3 + i * 2] = ok ? clamp(Math.round(q.y * 250), 0, 250) : 255;
+      start() { if (mr && mr.state === 'inactive' && !started) { chunks = []; started = Date.now(); try { mr.start(1000); } catch (e) { mr = null; } } },
+      cancel() { started = 0; try { if (mr && mr.state !== 'inactive') mr.stop(); } catch (e) {} chunks = []; },
+      /* encerra e guarda; devolve o id já (o vídeo termina de salvar em seguida) */
+      stop(meta) {
+        if (!mr || !started) return null;
+        const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, ms = Date.now() - started; started = 0;
+        const i = idx(); i[id] = { exp: Date.now() + TTL, title: meta.title || 'Treino', ms }; setIdx(i);
+        pend[id] = new Promise(done => {
+          const fin = async () => {
+            const blob = new Blob(chunks, { type: mime || 'video/webm' });
+            try { if (blob.size < 3000) throw 0; await put(id, blob); done(true); } catch (e) { const j = idx(); delete j[id]; setIdx(j); done(false); }
+            delete pend[id]; purge();
+          };
+          mr.onstop = fin;
+          try { if (mr.state !== 'inactive') mr.stop(); else fin(); } catch (e) { fin(); }
         });
-        rows.push(row);
-      },
-      /* marca um momento: n = contagem na tela; txt = texto rápido; ok = deu certo? */
-      event(t, o) { if (t0 != null) ev.push({ t: Math.max(0, Math.round(t - t0)), ...o }); },
-      get frames() { return rows.length; },
-      /* fecha a gravação. meta: { title, unit: 'reps' | 'time' | 'hits' } */
-      done(meta = {}) {
-        if (rows.length < 8) return null;
-        const u = new Uint8Array(rows.length * ROW); rows.forEach((r, i) => u.set(r, i * ROW));
-        const ms = (rows[rows.length - 1][0] | rows[rows.length - 1][1] << 8) * 10;
-        return { id: `r${Date.now().toString(36)}${(Math.random() * 1296 | 0).toString(36)}`, at: Date.now(), asp: +asp.toFixed(3), ms, ev: ev.slice(-400), d: b64(u), ...meta };
+        return id;
       },
     };
   };
 
-  /* ---------- guardar ---------- */
-  const read = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
-  const write = list => {
-    list = list.slice(-KEEP);
-    for (;;) {
-      try { const s = JSON.stringify(list); if (s.length > CAP && list.length > 1) { list.shift(); continue; } localStorage.setItem(KEY, s); return true; }
-      catch (e) { if (list.length <= 1) return false; list.shift(); }
-    }
-  };
-  const save = rec => { if (!rec) return null; return write([...read(), rec]) ? rec.id : null; };
-  const get = id => read().find(r => r.id === id) || null;
-  const has = id => !!id && read().some(r => r.id === id);
-  const remove = id => write(read().filter(r => r.id !== id));
-
-  /* ---------- ver de novo ---------- */
-  let view = null;
-  const close = () => { if (!view) return; cancelAnimationFrame(view.raf); view.el.remove(); view = null; };
-  const clock = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
-
-  const open = id => {
-    const rec = get(id);
-    if (!rec) return false;
-    close();
-    const u = unb64(rec.d), n = u.length / ROW | 0, T = new Array(n), X = new Array(n);
-    for (let i = 0; i < n; i++) {
-      T[i] = (u[i * ROW] | u[i * ROW + 1] << 8) * 10;
-      X[i] = PTS.map((_, k) => { const x = u[i * ROW + 2 + k * 2], y = u[i * ROW + 3 + k * 2]; return x === 255 ? null : [x / 250, y / 250]; });
-    }
-    const total = Math.max(T[n - 1], rec.ms || 0, 1000), ev = (rec.ev || []).slice().sort((a, b) => a.t - b.t);
+  /* ---------- rever ---------- */
+  let view = null, url = '';
+  const close = () => { if (!view) return; view.pause?.(); view.el.remove(); if (url) URL.revokeObjectURL(url); url = ''; view = null; };
+  const open = async id => {
+    close(); await purge();
+    if (pend[id]) await pend[id];
+    const m = idx()[id];
+    if (!m || m.exp <= Date.now()) return false;
+    let blob; try { blob = await get(id); } catch (e) { return false; }
+    if (!blob) { remove(id); return false; }
+    url = URL.createObjectURL(blob);
+    const left = Math.max(0, m.exp - Date.now()), h = Math.floor(left / 3600e3), mi = Math.floor(left % 3600e3 / 60e3);
     const el = document.createElement('div'); el.id = 'replay';
-    el.innerHTML = `<canvas></canvas><div class="rp-top"><b>${esc(rec.title || 'Replay')}</b><button data-x aria-label="Fechar">✕</button></div>
-      <div class="rp-big"><b></b><small></small></div><div class="rp-flash"></div>
-      <div class="rp-bar"><div class="rp-line"><button data-play aria-label="Pausar">⏸</button><input type="range" min="0" max="${total}" step="10" value="0" aria-label="Linha do tempo"><span class="rp-t">0:00</span></div>
+    el.innerHTML = `<video playsinline src="${url}"></video><div class="rp-top"><b>${esc(m.title)}</b><button data-x aria-label="Fechar">✕</button></div>
+      <p class="rp-del">Some em ${h ? h + ' h ' : ''}${mi} min</p>
+      <div class="rp-bar"><div class="rp-line"><button data-play aria-label="Tocar">▶</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Linha do tempo"><span class="rp-t">0:00</span></div>
       <div class="rp-speed">${[['.5', '0,5x'], ['1', '1x'], ['2', '2x']].map(([v, l]) => `<button data-s="${v}" class="${v === '1' ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
     document.body.appendChild(el);
-    const cv = el.querySelector('canvas'), x = cv.getContext('2d'), range = el.querySelector('input'), play = el.querySelector('[data-play]');
-    const big = el.querySelector('.rp-big b'), sub = el.querySelector('.rp-big small'), flash = el.querySelector('.rp-flash'), tt = el.querySelector('.rp-t');
-    const S = view = { el, raf: 0 };
-    let cur = 0, speed = 1, playing = true, last = performance.now(), shownN = null, flashAt = -1, pos = 0, evI = 0;
-
-    const size = () => { const dpr = Math.min(2, devicePixelRatio || 1); cv.width = el.clientWidth * dpr; cv.height = el.clientHeight * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    size(); addEventListener('resize', size);
-    /* esqueleto no instante t (mistura os dois quadros vizinhos) */
-    const at = t => {
-      while (pos < n - 1 && T[pos + 1] <= t) pos++;
-      while (pos > 0 && T[pos] > t) pos--;
-      const a = X[pos], b = X[Math.min(n - 1, pos + 1)], k = pos < n - 1 && T[pos + 1] > T[pos] ? clamp((t - T[pos]) / (T[pos + 1] - T[pos]), 0, 1) : 0;
-      return a.map((p, i) => p && b[i] ? [p[0] + (b[i][0] - p[0]) * k, p[1] + (b[i][1] - p[1]) * k] : (p || b[i]));
-    };
-    const draw = () => {
-      const W = el.clientWidth, H = el.clientHeight;
-      x.clearRect(0, 0, W, H);
-      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0e1424'); g.addColorStop(1, '#070a12'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-      // moldura do quadro da câmera, no mesmo formato em que foi gravado
-      const asp = rec.asp || 4 / 3, bh = Math.min(H * .66, (W - 24) / asp), bw = bh * asp, ox = (W - bw) / 2, oy = H * .5 - bh / 2 + 6;
-      x.strokeStyle = '#ffffff14'; x.lineWidth = 1; x.strokeRect(ox, oy, bw, bh);
-      const P = at(cur).map(p => p && [ox + (1 - p[0]) * bw, oy + p[1] * bh]); // espelhado, como na câmera
-      x.lineCap = 'round'; x.lineWidth = 5; x.strokeStyle = '#b6f23a'; x.shadowColor = '#b6f23a'; x.shadowBlur = 14;
-      BONES.forEach(([a, b]) => { if (P[a] && P[b]) { x.beginPath(); x.moveTo(...P[a]); x.lineTo(...P[b]); x.stroke(); } });
-      x.fillStyle = '#fff';
-      JOINTS.forEach(i => { if (P[i]) { x.beginPath(); x.arc(P[i][0], P[i][1], 6, 0, 7); x.fill(); } });
-      if (P[0] && P[1] && P[2]) { x.lineWidth = 4; x.beginPath(); x.arc(P[0][0], P[0][1], Math.hypot(P[1][0] - P[2][0], P[1][1] - P[2][1]) * .42, 0, 7); x.stroke(); }
-      x.shadowBlur = 0;
-    };
-    /* contador e avisos conforme o tempo */
-    const hud = () => {
-      let c = null, f = null;
-      for (let i = 0; i < ev.length && ev[i].t <= cur; i++) { if (ev[i].n != null) c = ev[i].n; if (ev[i].txt && cur - ev[i].t < 1100) f = ev[i]; }
-      if (rec.unit === 'time') { big.textContent = clock(cur); sub.textContent = ''; }
-      else { const v = c ?? 0; if (v !== shownN) { shownN = v; big.textContent = v; big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop'); } sub.textContent = rec.unit === 'hits' ? 'acertos' : 'repetições'; }
-      if (f && f.t !== flashAt) { flashAt = f.t; flash.textContent = f.txt; flash.classList.remove('go'); flash.classList.toggle('bad', f.ok === false); void flash.offsetWidth; flash.classList.add('go'); }
-      if (!f) flashAt = -1;
-      tt.textContent = `${clock(cur)} / ${clock(total)}`; range.value = cur;
-    };
-    const tick = now => {
-      S.raf = requestAnimationFrame(tick);
-      const dt = now - last; last = now;
-      if (playing) { cur += dt * speed; if (cur >= total) { cur = total; playing = false; play.textContent = '↻'; play.setAttribute('aria-label', 'Rever'); } }
-      draw(); hud();
-    };
-    const seek = t => { cur = clamp(t, 0, total); pos = 0; shownN = null; };
-    el.querySelector('[data-x]').onclick = () => { removeEventListener('resize', size); close(); };
-    play.onclick = () => {
-      if (cur >= total) { seek(0); playing = true; } else playing = !playing;
-      play.textContent = playing ? '⏸' : '▶'; play.setAttribute('aria-label', playing ? 'Pausar' : 'Tocar'); last = performance.now();
-    };
-    let was = true;
-    range.addEventListener('pointerdown', () => { was = playing; playing = false; });
-    range.addEventListener('input', () => { seek(+range.value); });
-    range.addEventListener('change', () => { playing = was && cur < total; play.textContent = playing ? '⏸' : (cur >= total ? '↻' : '▶'); last = performance.now(); });
-    el.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { speed = +b.dataset.s; el.querySelectorAll('[data-s]').forEach(o => o.classList.toggle('on', o === b)); }; });
-    S.raf = requestAnimationFrame(tick);
+    const v = el.querySelector('video'), range = el.querySelector('input'), play = el.querySelector('[data-play]'), tt = el.querySelector('.rp-t');
+    view = { el, pause: () => v.pause() };
+    let total = (m.ms || 0) / 1000, drag = false;
+    const dur = () => (isFinite(v.duration) && v.duration > 0 ? v.duration : total); // webm gravado ao vivo pode não trazer a duração
+    // o navegador só descobre a duração de um webm gravado ao vivo se for até o fim uma vez
+    v.addEventListener('loadedmetadata', () => { if (!isFinite(v.duration)) { v.currentTime = 1e9; v.addEventListener('timeupdate', function fix() { v.removeEventListener('timeupdate', fix); total = v.duration; v.currentTime = 0; v.play().catch(() => {}); }); } });
+    const paint = () => { const d = dur(); if (!drag) range.value = d ? Math.min(1000, v.currentTime / d * 1000) : 0; tt.textContent = `${clock(v.currentTime * 1000)} / ${clock(d * 1000)}`; play.textContent = v.paused ? (v.ended ? '↻' : '▶') : '⏸'; };
+    ['timeupdate', 'play', 'pause', 'ended', 'durationchange'].forEach(e => v.addEventListener(e, paint));
+    play.onclick = () => { if (v.ended) v.currentTime = 0; v.paused ? v.play().catch(() => {}) : v.pause(); };
+    range.addEventListener('pointerdown', () => { drag = true; });
+    range.addEventListener('input', () => { v.currentTime = range.value / 1000 * dur(); });
+    range.addEventListener('change', () => { drag = false; });
+    el.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { v.playbackRate = +b.dataset.s; el.querySelectorAll('[data-s]').forEach(o => o.classList.toggle('on', o === b)); }; });
+    el.querySelector('[data-x]').onclick = close;
+    v.play().catch(() => {});
     return true;
   };
 
-  return { recorder, save, get, has, remove, open, close, count: () => read().length };
+  purge(); setInterval(purge, 60000);
+  return { recorder, has, remove, open, close, purge, count: () => Object.keys(idx()).length };
 })();
