@@ -83,7 +83,7 @@
       { k: 'sono', n: '02', title: 'Sono', text: 'Toque em “Vou dormir” ou anote suas horas. Veja gráficos, missões e conquistas.', to: 462, f: 'time', unit: 'por noite',
         bars: [.78, .9, .62, 1, .84, .94, .88], goal: .85, cap: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] },
       { k: 'water', n: '03', title: 'Água', text: 'Registre o que bebeu em um toque e acompanhe a meta do dia.', to: 1800, f: 'liters', unit: 'litros hoje', cells: 8, filled: 7 },
-      { k: 'gym', n: '04', title: 'Academia', text: 'Aprenda os aparelhos, monte a rotina, abra o treino do dia e treine golpes de luta com a câmera.', to: 12, f: 'plain', unit: 'repetições',
+      { k: 'gym', n: '04', title: 'Academia', text: 'Aprenda os aparelhos, monte a rotina, abra o treino do dia.', to: 12, f: 'plain', unit: 'repetições',
         rows: [['Série 1', '12 × 40 kg', 1], ['Série 2', '12 × 40 kg', 1], ['Série 3', '10 × 40 kg', .83], ['Série 4', '—', 0]] },
       { k: 'food', n: '05', title: 'Saúde', text: 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.', to: 2320, f: 'kcal', unit: 'kcal por dia',
         rows: [['Proteína', '122 g', .62], ['Carbo', '321 g', .8], ['Gordura', '61 g', .45]] },

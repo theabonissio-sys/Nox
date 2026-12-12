@@ -71,7 +71,7 @@
   const STAT = [
     ['Nível', p => p.lv || 1], ['Pontos da semana', p => p.wk?.pts || 0], ['Dias seguidos', p => p.streak || 0], ['Melhor sequência', p => p.best || 0], ['Medalhas', p => p.medals || 0],
     ['Sono médio', p => p.wk?.sonoMin || 0, fmtMin], ['Dias com meta de água', p => p.wk?.agua || 0], ['Dias de treino', p => p.wk?.treino || 0],
-    ['Golpes na semana', p => p.wk?.golpes || 0], ['Repetições na semana', p => p.wk?.reps || 0],
+    ['Repetições na semana', p => p.wk?.reps || 0],
     ['Recorde de flexão', p => p.cali?.flexao || 0], ['Recorde de agachamento', p => p.cali?.agachamento || 0], ['Recorde de prancha', p => p.cali?.prancha || 0, x => x ? `${x / 60 | 0}:${String(x % 60).padStart(2, '0')}` : '—'],
   ];
   const compare = async id => {

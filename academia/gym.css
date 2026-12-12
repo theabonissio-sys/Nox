@@ -142,38 +142,7 @@ a.brand{text-decoration:none;padding:6px 0}
 #lobby .lb-bar{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);background:var(--bg,#0b0e17);border-top:1px solid var(--line)}
 
 /* Lutas */
-.lt-hero{text-align:center}.lt-hero h2{font-size:2rem;margin:4px 0}.lt-hero .btn{margin:14px 0 8px}
-.lt-stars{color:#f4c542;letter-spacing:.12em;font-size:.95rem;white-space:nowrap}
-.lt-path{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.lt-les{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--soft);color:inherit;text-align:left}
-.lt-les .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--card)}.lt-les .n svg{width:16px;height:16px}
-.lt-les .t{display:flex;flex-direction:column;min-width:0}.lt-les small{color:var(--muted)}
-.lt-les.now{border-color:var(--acc)}.lt-les.now .n{background:var(--acc);color:var(--on)}.lt-les.lock{opacity:.5}
 .lt-row{gap:8px}.lt-row .walk-row{flex:1}
-.lt-score{display:flex;align-items:center;gap:16px;margin:10px 0}.lt-score strong{font-size:3.6rem;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.lt-score div{display:flex;flex-direction:column;gap:2px}.lt-score small{color:var(--muted)}
-.lt-bars{display:flex;flex-direction:column;gap:8px;margin:12px 0}
-.lt-bar{display:grid;grid-template-columns:86px 1fr 30px;gap:10px;align-items:center;font-size:.85rem}
-.lt-bar i{height:8px;border-radius:99px;background:var(--soft);position:relative;overflow:hidden}.lt-bar i::after{content:'';position:absolute;inset:0;width:var(--p);background:var(--acc);border-radius:99px}.lt-bar b{text-align:right}
-.lt-ai{margin:12px 0;padding:12px 14px;border-radius:16px;background:var(--soft)}.lt-ai p{margin:4px 0}.lt-ai ul{margin:6px 0 0;padding-left:18px}.lt-ai li{margin:3px 0}
-.lt-acts{display:flex;gap:8px;margin:12px 0}.lt-acts .btn{flex:1}
-#cam.lutas .lt-hits{font-weight:800;font-size:20px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px #000}#cam.lutas .lt-hits i{font-style:normal;color:#b6f23a}#cam.lutas .lt-hits.pop{animation:nPop .3s}
-#cam .lt-prog{position:absolute;z-index:5;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 58px);height:5px;border-radius:3px;background:#fff3}#cam .lt-prog i{display:block;height:100%;width:0;border-radius:3px;background:#b6f23a;transition:width .3s}
-#cam .lt-prompt{position:absolute;z-index:4;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 76px);padding:8px 16px 12px;border-radius:22px;background:#0b0e17b8;backdrop-filter:blur(10px);border:2px solid #ffffff22;text-align:center;color:#fff}
-#cam .lt-prompt.in{animation:ltIn .28s cubic-bezier(.3,1.5,.5,1)}
-#cam .lt-prompt.hit{border-color:#b6f23a;box-shadow:0 0 30px #b6f23a66}#cam .lt-prompt.miss{border-color:#ff5470;box-shadow:0 0 30px #ff547066}
-#cam .lt-chain{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}#cam .lt-chain span{padding:4px 10px;border-radius:99px;background:#fff2;font-size:.72rem;font-weight:700}#cam .lt-chain .on{background:#b6f23a;color:#0b0e17}#cam .lt-chain .ok{background:#2f9e44}
-#cam .lt-glyph{width:52px;height:52px;margin:0 auto}#cam .lt-glyph svg{width:100%;height:100%;fill:none;stroke:#b6f23a;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-#cam .lt-glyph circle{transform-origin:40px 40px;animation:ltRing 1s ease-out infinite}#cam .lt-glyph .g2{animation-delay:.15s}#cam .lt-glyph .g3{animation-delay:.3s}
-#cam .lt-glyph .ga,#cam .lt-glyph .gd{stroke-dasharray:120;animation:ltDraw .9s ease-out infinite}#cam .lt-glyph .gh{stroke:#fff}
-#cam .lt-name{font-size:36px;font-weight:900;letter-spacing:-.02em;line-height:1.05;color:#b6f23a}
-#cam .lt-how{font-size:.85rem;opacity:.85;margin:0 0 8px}
-#cam .lt-time{height:6px;border-radius:3px;background:#fff2;overflow:hidden}#cam .lt-time i{display:block;height:100%;background:#fff;transform-origin:left}
-#cam.lutas .cam-toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 150px)}
-#cam.lutas .cam-slam{top:62%}
-@keyframes ltIn{from{transform:scale(.92);opacity:0}}
-@keyframes ltRing{0%{opacity:0;transform:scale(.3)}40%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
-@keyframes ltDraw{from{stroke-dashoffset:120}to{stroke-dashoffset:0}}
 /* Replay */
 #replay{position:fixed;inset:0;z-index:90;background:#070a12;color:#fff;overflow:hidden}
 #replay canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -187,24 +156,3 @@ a.brand{text-decoration:none;padding:6px 0}
 .rp-line input{flex:1;accent-color:#b6f23a;min-width:0}.rp-t{font-variant-numeric:tabular-nums;font-size:.85rem;min-width:84px;text-align:right}
 .rp-speed{display:flex;gap:8px;justify-content:center;margin-top:10px}.rp-speed button{padding:8px 16px;border-radius:99px;border:1px solid #ffffff33;background:none;color:#fff}.rp-speed .on{background:#fff;color:#0b0e17}
 @keyframes rpFlash{0%{opacity:0;transform:scale(.8)}15%{opacity:1;transform:scale(1.1)}70%{opacity:1}100%{opacity:0}}
-/* bola-alvo das lutas: um círculo fino com ponto e um arco que esvazia com o tempo */
-#cam .lt-glyph,#cam .lt-how{display:none}
-#cam .lt-prompt{padding:6px 14px 10px;border-radius:18px}#cam .lt-name{font-size:28px}
-#cam .lt-field{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
-#cam .lt-ball{position:absolute;left:0;top:0;width:64px;height:64px;--c:#fff;will-change:transform}
-#cam .lt-ball[hidden]{display:none}
-#cam .lt-ball[data-side=r]{--c:#ffb86b}#cam .lt-ball[data-side=l]{--c:#7de8d6}#cam .lt-ball.esquiva{--c:#ff7a8e}
-#cam .lt-ball svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:3}
-#cam .lt-ball .trk{stroke:#fff3}
-#cam .lt-ball .arc{stroke:var(--c);stroke-linecap:round;stroke-dasharray:100;animation:ltArc var(--win,3s) linear forwards}
-#cam .lt-ball .dot{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c)}
-#cam .lt-ball em{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-style:normal;font-size:0;color:var(--c)}
-#cam .lt-ball.esquiva .dot{background:none;border:3px solid var(--c);box-shadow:none}
-#cam .lt-ball.gancho em,#cam .lt-ball.martelo em,#cam .lt-ball.esquiva em{font-size:22px;top:-12px;text-shadow:0 1px 6px #000}
-#cam .lt-ball.esquiva[data-side=e] em{top:50%;left:-16px}#cam .lt-ball.esquiva[data-side=d] em{top:50%;left:auto;right:-30px;transform:translate(0,-50%)}#cam .lt-ball.esquiva[data-side=b] em{top:auto;bottom:-26px}
-#cam .lt-ball.in{animation:ltBallIn .25s ease-out}
-#cam .lt-ball.pop{animation:ltPop .35s ease-out forwards}#cam .lt-ball.miss{--c:#ff5470;animation:ltMiss .35s ease-out forwards}
-@keyframes ltArc{to{stroke-dashoffset:100}}
-@keyframes ltBallIn{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
-@keyframes ltPop{to{scale:1.8;opacity:0}}
-@keyframes ltMiss{to{scale:.5;opacity:0}}

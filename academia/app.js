@@ -28,8 +28,7 @@
     const now = new Date(), d = now.getDay(), p = plan(d), date = iso(now), log = S.log[date] || {};
     const sub = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     if (!p.items.length) {
-      return header(p.name ? esc(p.name) : 'Sem treino hoje', sub) + `<section class="card empty">${icon('dumbbell')}<h3>${DAYS[d]} está livre</h3><p>Descanse, ou monte o treino deste dia em poucos toques.</p><button class="btn primary block" data-act="build" data-v="${d}">${icon('plus')} Montar treino</button></section>
-        <section class="card"><div class="row between"><div><h3>Prefere lutar?</h3><p class="muted">Aulas de golpes com a câmera.</p></div><button class="btn ghost small" data-act="go" data-v="lutas">${icon('fight')} Lutar</button></div></section>`;
+      return header(p.name ? esc(p.name) : 'Sem treino hoje', sub) + `<section class="card empty">${icon('dumbbell')}<h3>${DAYS[d]} está livre</h3><p>Descanse, ou monte o treino deste dia em poucos toques.</p><button class="btn primary block" data-act="build" data-v="${d}">${icon('plus')} Montar treino</button></section>`;
     }
     const done = p.items.filter(it => log[it.key]?.done).length;
     return header(esc(p.name || `Treino de ${DAYS[d].toLowerCase()}`), sub) +
@@ -142,8 +141,7 @@
     },
   };
 
-  ICONS.fight = 'M6 11a5 5 0 015-5h2.5a4.5 4.5 0 014.5 4.5V14a4 4 0 01-4 4H9a3 3 0 01-3-3zM9 18v3h7v-3M6 12.5h4.5';
-  ICONS.cali = 'M12 3a2 2 0 100 4 2 2 0 000-4zM5 9h14M12 9v6M12 15l-4 6M12 15l4 6';
+    ICONS.cali = 'M12 3a2 2 0 100 4 2 2 0 000-4zM5 9h14M12 9v6M12 15l-4 6M12 15l4 6';
   const CEX = [['flexao', 'Flexão'], ['agachamento', 'Agachamento'], ['abdominal', 'Abdominal'], ['polichinelo', 'Polichinelo'], ['barra', 'Barra']];
   const CALL = [...CEX, ['prancha', 'Prancha']]; // a prancha é de tempo: treina sozinho, fora da batalha
   const tmr = (s, tenths) => { s = Math.max(0, s); const m = s / 60 | 0, r = s - m * 60; return `${m}:${tenths ? (r < 10 ? '0' : '') + r.toFixed(1).replace('.', ',') : String(r | 0).padStart(2, '0')}`; };
@@ -386,14 +384,13 @@
     Object.assign(acts, { friendLink: async id => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(id); } });
     setInterval(syncSocial, 6000); document.addEventListener('visibilitychange', syncSocial); setTimeout(syncSocial, 1500);
   }
-  const lutas = Lutas.init({ state: () => S, save, toast, sheet, header, iso, render });
-  Object.assign(acts, lutas.acts, { replayOpen: id => { if (!Replay.open(id)) toast('Replay não está mais guardado'); } });
-  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali'], ['lutas', 'Lutas', 'fight']];
+  Object.assign(acts, { replayOpen: id => { if (!Replay.open(id)) toast('Replay não está mais guardado'); } });
+  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {
     const v = $('#view');
     v.className = tab === shown ? 'still' : 'enter'; shown = tab;
-    v.innerHTML = { hoje: todayView, rotina: routineView, aparelhos: gearView, calistenia: caliView, lutas: lutas.view }[tab]();
+    v.innerHTML = { hoje: todayView, rotina: routineView, aparelhos: gearView, calistenia: caliView }[tab]();
     wheel.select(TABS.findIndex(t => t[0] === tab));
   }
   document.addEventListener('click', e => {

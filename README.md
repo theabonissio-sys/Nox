@@ -48,9 +48,3 @@ Ao mudar qualquer arquivo, aumente o número da versão do cache em `sw.js` e pu
 - Convites de batalha e pedidos de amizade aparecem em qualquer tela (`js/avisos.js`). Pelo código, a amizade só vale depois que o outro aceita; pelo link, quem abre o link aceita na hora.
 - Replay: cada série de calistenia guarda só o esqueleto (13 pontos, ~12 quadros por segundo) no aparelho, nunca o vídeo. O botão Rever desenha o treino de novo, com contador, linha do tempo e velocidade 0,5x, 1x e 2x (`academia/replay.js`). Guarda as últimas 24, até cerca de 1,3 MB.
 
-## Lutas
-- Uma bola-alvo segue o corpo e mostra onde socar (na frente do ombro da mão pedida, ao lado para o gancho, acima da cabeça para o martelo); na esquiva, uma bola vermelha com seta mostra para onde sair.
-- Aba que substituiu o Caminhar. `js/punch.js` reconhece jab, direto, gancho, martelo (de cima para baixo) e esquiva (cabeça para o lado ou agachar) pelos pontos do corpo (3D e encurtamento do braço na imagem, que não depende de profundidade); `academia/lutas.js` tem a trilha de 14 aulas, a câmera e a avaliação.
-- A pessoa fica de frente, a uns 2 m, com os dois braços no quadro. A tela pede o golpe, a câmera confere, e a nota junta acertos e técnica (velocidade, braço esticado, guarda e volta da mão). Passa com 65; 78 e 88 dão a 2ª e a 3ª estrela. A aula seguinte só abre depois de passar na anterior.
-- Os limites de `js/punch.js` foram testados com movimentos simulados, não com câmera real. A tela de ajustes tem Destro/Canhoto e detecção Fácil/Normal/Rigorosa para acertar na prática.
-- A avaliação da IA (Gemini, pelo mesmo intermediário da Saúde) recebe só números do treino, nenhuma imagem. Sem internet, aparecem dicas locais.
