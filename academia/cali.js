@@ -11,6 +11,14 @@ const Cali = (() => {
     return mk('GPU').catch(() => mk('CPU'));
   }).catch(e => { lib = null; throw e; }));
 
+  /* baixa o detector em segundo plano na primeira vez com internet, para a câmera funcionar offline depois */
+  const warm = () => {
+    if (!navigator.onLine || !('serviceWorker' in navigator)) return;
+    try { if (localStorage.getItem('cali_warm') === '1') return; } catch (e) { /* segue */ }
+    Promise.all([CDN + '/vision_bundle.mjs', CDN + '/wasm/vision_wasm_internal.js', CDN + '/wasm/vision_wasm_internal.wasm', MODEL].map(u => fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); })))
+      .then(() => { try { localStorage.setItem('cali_warm', '1'); } catch (e) { /* sem armazenamento */ } }).catch(() => {});
+  };
+
   /* ---------- sons (sintetizados, nada para baixar) ---------- */
   let ac, muted = false;
   try { muted = localStorage.getItem('cali_mute') === '1'; } catch (e) {}
@@ -282,5 +290,5 @@ const Cali = (() => {
       }
     })();
   };
-  return { start, celebrate, Sfx, load, mkFx };
+  return { start, celebrate, Sfx, load, mkFx, warm };
 })();

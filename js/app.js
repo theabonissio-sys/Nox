@@ -64,7 +64,7 @@
       return `
       <header class="top"><div><p class="date">${cap(fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
         <h1>${hello}${S.settings.name ? `, ${esc(S.settings.name)}` : ''}</h1></div><a class="brand" href="index.html">‹ VITAHUB</a></header>
-      ${installCard()}${sleepCard()}
+      ${sleepCard()}${installCard()}
       <section class="card hero">
         <p class="eyebrow">SEU SONO${when ? ` · ${when}` : ''}</p>
         ${ring(pct, last ? `<strong>${L.fmtDur(last.minutes)}</strong><span>Meta: ${L.fmtDur(last.goal)}</span><em>${Math.round(pct * 100)}%</em>`
@@ -742,7 +742,7 @@
     ['Só seu', 'Sem login e sem cadastro. Os registros ficam neste aparelho e só saem se você compartilhar ou exportar.',
       () => `<div class="t-moon safe"><span>${icon('shield')}</span></div>`],
   ];
-  let step = 'tour', slide = 0, setup = { name: '', age: 'a', goal: 480 };
+  let step = 'goal', slide = 0, setup = { name: '', age: 'a', goal: 480 };
 
   const paintTour = () => {
     const track = $('#track');
@@ -984,7 +984,7 @@
     try { history.replaceState(null, '', location.href); } catch { /* sem histórico */ }
     applyTheme(); render(true);
     // quem já usava vê a apresentação uma vez, sem interromper um cronômetro ligado
-    if (!S.settings.onboarded || (!S.settings.tour && !S.session)) onboard();
+    if (S.settings.onboarded && !S.settings.tour && !S.session) { S.settings.tour = true; saveSettings({ tour: true }); } else if (!S.settings.onboarded) onboard();
     if (S.settings.onboarded) navigator.storage?.persist?.().catch(() => {});
     $('#splash')?.remove();
     if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').then(watchUpdates).catch(() => {});

@@ -411,9 +411,6 @@
   /* ---------- tutorial ---------- */
   const SLIDES = [
     ['food', 'Área Saúde', 'Calorias, proteína e scanner de comida.'],
-    ['target', 'Seu plano', 'Com seus dados e a rotina da Academia, você vê quanto comer por dia.'],
-    ['plus', 'Anote suas refeições', 'Escreva o que comeu, use favoritos ou repita o dia anterior.'],
-    ['box', 'Scaneador de produto', 'Aponte para a embalagem e veja se cabe na sua dieta.'],
     ['scan', 'Scanear prato', 'A IA estima o prato pela foto, que é enviada ao Google. Isso é apenas uma aproximação e não substitui um nutricionista.'],
   ];
   let slide = 0;

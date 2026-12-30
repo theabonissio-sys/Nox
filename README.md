@@ -48,3 +48,9 @@ Ao mudar qualquer arquivo, aumente o número da versão do cache em `sw.js` e pu
 - Convites de batalha e pedidos de amizade aparecem em qualquer tela (`js/avisos.js`). Pelo código, a amizade só vale depois que o outro aceita; pelo link, quem abre o link aceita na hora.
 - Replay: cada série de calistenia grava o vídeo da câmera (sem esqueleto) no aparelho (IndexedDB). O botão Rever toca o vídeo com linha do tempo e velocidade 0,5x/1x/2x. O vídeo se apaga sozinho depois de 12 horas e nada sai do aparelho.
 
+
+## Programa de 12 semanas (Academia > Programa)
+- 3 treinos por semana (empurrar, pernas, puxar), com metas que saem do seu recorde e sobem sozinhas; semanas 4, 8 e 12 são de descanso ativo.
+- Recordes ficam guardados à parte e não se apagam. Série sem câmera pode ser anotada à mão.
+- Sugere a variação mais difícil de cada exercício quando o recorde passa do limite.
+- Conta é opcional: só aparece em Amigos. Na primeira abertura com internet o detector de corpo é baixado para a câmera funcionar offline.

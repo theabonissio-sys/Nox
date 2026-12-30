@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const fresh=()=>({ok:false,goal:2000,days:{},frozen:[],seen:{},light:false,remind:0,from:'09:00',to:'21:00'});
 let S=fresh();try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não foi possível salvar')}};
-let tab=0,step=0,range=7,month=0,tt;
+let tab=0,step=5,range=7,month=0,tt;
 function toast(m){const t=$('#toast'),d=$('#dlg');(d.open?d:document.body).append(t);t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
 
 // ---- tudo é calculado a partir dos registros ----
@@ -114,7 +114,7 @@ const SLIDES=[
 ['flame','Mantenha a sequência','Cada dia na meta conta. O Cristal recupera um dia perdido.',chip('flame','Sequência',0)+chip('gem','Cristal',1)+chip('trophy','Medalhas',2)],
 ['right','Navegue','Arraste a barra de baixo para trocar de aba.','']];
 function next(){if(step===5)S.goal=Math.max(1000,Math.min(3500,Math.round(+$('#goal').value)||2000));
-if(tour&&step===4){tour=false;S.ok=true}else if(step===LAST)S.ok=true;else step++;save();render()}
+if(tour&&step===4){tour=false;S.ok=true}else if(!tour&&step===5)S.ok=true;else if(step===LAST)S.ok=true;else step++;save();render()}
 function back(){if(step>0){step--;render()}}
 function skip(){if(tour){tour=false;S.ok=true}else step=5;save();render()}
 function replayTour(){tour=true;step=0;S.ok=false;render()}
@@ -140,7 +140,10 @@ function render(){document.documentElement.dataset.theme=S.light?'light':'dark';
 if(!S.ok){renderIntro();return}
 if($('#intro').firstChild)endIntro();
 const v=$('#view'),key=tab+sub;v.className=key===shown?'still':'enter';shown=key;v.innerHTML=views[tab]();
-if(!wheel)wheel=Wheel({nav:$('#nav'),items:TABS,onPick:i=>go(+i),onStep:()=>navigator.vibrate?.(12)});wheel.select(tab)}
+if(!wheel)wheel=Wheel({nav:$('#nav'),items:TABS,onPick:i=>go(+i),onStep:()=>navigator.vibrate?.(12)});wheel.select(tab);pend()}
+/* toque rápido vindo do início: ?add=250 registra um copo assim que a meta existir */
+try{const q=+new URLSearchParams(location.search).get('add');if(q>=50&&q<=1000){sessionStorage.setItem('agua-add',String(q));history.replaceState(null,'',location.pathname)}}catch(e){}
+function pend(){try{const q=+sessionStorage.getItem('agua-add');if(!q||!S.ok)return;sessionStorage.removeItem('agua-add');add(q)}catch(e){}}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.v)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.ok)render()});
 

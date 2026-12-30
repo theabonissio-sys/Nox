@@ -78,9 +78,9 @@
   const showIntro = () => {
     const fmt = { int: v => String(Math.round(v)).padStart(2, '0'), time: v => `${Math.floor(v / 60)}h${String(Math.round(v % 60)).padStart(2, '0')}`, liters: v => (v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), plain: v => String(Math.round(v)), kcal: v => Math.round(v).toLocaleString('pt-BR') };
     const slides = [
-      { k: 'hub', n: '01', title: 'Seu dia em um só lugar', text: 'Sono, água, treino e comida juntos, com tudo o que importa à vista.', to: 4, f: 'int', unit: 'áreas',
+      { k: 'hub', n: '01', title: 'Seu dia em um só lugar', text: 'Sono, água, treino e comida juntos. Números de exemplo, os seus começam vazios.', to: 4, f: 'int', unit: 'áreas',
         rows: [['Sono', '7h42', .92], ['Água', '1,8 L', .75], ['Treino', '3 séries', .6], ['Comida', '2.320 kcal', .8]] },
-      { k: 'sono', n: '02', title: 'Sono', text: 'Toque em “Vou dormir” ou anote suas horas. Veja gráficos, missões e conquistas.', to: 462, f: 'time', unit: 'por noite',
+      /*sono*/{ k: 'sono', n: '02', title: 'Sono', text: 'Toque em “Vou dormir” ou anote suas horas. Veja gráficos, missões e conquistas.', to: 462, f: 'time', unit: 'por noite',
         bars: [.78, .9, .62, 1, .84, .94, .88], goal: .85, cap: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] },
       { k: 'water', n: '03', title: 'Água', text: 'Registre o que bebeu em um toque e acompanhe a meta do dia.', to: 1800, f: 'liters', unit: 'litros hoje', cells: 8, filled: 7 },
       { k: 'gym', n: '04', title: 'Academia', text: 'Aprenda os aparelhos, monte a rotina, abra o treino do dia.', to: 12, f: 'plain', unit: 'repetições',
@@ -88,6 +88,7 @@
       { k: 'food', n: '05', title: 'Saúde', text: 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.', to: 2320, f: 'kcal', unit: 'kcal por dia',
         rows: [['Proteína', '122 g', .62], ['Carbo', '321 g', .8], ['Gordura', '61 g', .45]] },
     ];
+    slides.length = 1; /* só a primeira tela; o resto se descobre usando */
     const el = document.createElement('section');
     el.id = 'intro';
     el.className = 'vh';
@@ -108,7 +109,7 @@
     const paint = () => {
       const d = slides[i];
       el.dataset.k = d.k;
-      el.innerHTML = `<div class="vtop"><span class="brand">VITAHUB</span><span class="idx">${d.n} / 05</span><button class="link" data-go="skip">Pular</button></div>
+      el.innerHTML = `<div class="vtop"><span class="brand">VITAHUB</span><span class="idx"></span><button class="link" data-go="skip">Pular</button></div>
         <div class="vnum"><b data-to="${d.to}">${fmt[d.f](0)}</b><small>${d.unit}</small></div>
         ${visual(d)}
         <div class="vtext"><h1>${d.title}</h1><p>${d.text}</p></div>
@@ -140,7 +141,7 @@
   const h = new Date().getHours();
   document.getElementById('view').innerHTML = `<header class="top"><div><p>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}</p><h1>Seu dia</h1></div><a class="mark-btn" href="ajustes.html" aria-label="Ajustes e conta"><img class="mark" src="icons/logo.svg" alt="" width="44" height="44"></a></header>
     <section class="card today"><div class="rings">${ring('sono', recent ? `${Math.floor(sleep.minutes / 60)}h${String(sleep.minutes % 60).padStart(2, '0')}` : '—', 'Sono', recent ? sleep.minutes / sleep.goal : 0)}${ring('water', water.ok ? `${(water.total / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L` : '—', 'Água', water.ok ? water.total / water.goal : 0)}${ring('food', eaten ? pt(eaten) : '—', 'kcal', kcalGoal ? eaten / kcalGoal : 0)}</div><p class="gap">${gap}</p></section>
-    ${strip}<div class="tiles">${tiles}</div>${friendsStrip}<button class="link" id="tour">Ver apresentação</button>`;
+    ${strip}<a class="btn primary block" href="agua/?add=250" style="margin:0 0 12px;text-align:center">${icon('drop')} Beber um copo (+250 ml)</a><div class="tiles">${tiles}</div>${friendsStrip}<button class="link" id="tour">Ver apresentação</button>`;
   document.getElementById('tour').onclick = showIntro;
   let seen = false;
   try { seen = !!localStorage.getItem('vitahub-intro-2'); } catch { seen = true; }

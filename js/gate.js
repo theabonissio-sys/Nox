@@ -3,6 +3,8 @@
   'use strict';
   if (typeof Acct === 'undefined' || !Acct.on) return;
   if (Acct.ready()) { addEventListener('load', () => setTimeout(Acct.backupSoon, 4000)); document.addEventListener('visibilitychange', () => { if (document.hidden) Acct.backupSoon(); }); return; }
+  /* conta é opcional: só aparece em Amigos (onde ela é necessária) */
+  if (!/amigos/.test(location.pathname)) return;
   const css = document.createElement('style'); css.textContent = `#gate{position:fixed;inset:0;z-index:1000;background:#0b0e17;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto;font-family:'DM Sans',system-ui,sans-serif}
 #gate .gc{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;animation:gIn .4s ease-out}
 @keyframes gIn{from{opacity:0;transform:translateY(16px)}}
@@ -27,12 +29,12 @@
 
   const draw = () => {
     if (step === 'auth') {
-      el.innerHTML = `<div class="gc">${logo}<h1>${mode === 'new' ? 'Crie sua conta' : 'Entrar'}</h1><p class="gs">${mode === 'new' ? 'Seus dados ficam salvos e você compete com amigos.' : 'Bem-vindo de volta.'}</p>
+      el.innerHTML = `<div class="gc">${logo}<h1>${mode === 'new' ? 'Crie sua conta' : 'Entrar'}</h1><p class="gs">${mode === 'new' ? 'A conta é só para amigos, batalhas e backup. O resto do app funciona sem ela.' : 'Bem-vindo de volta.'}</p>
         <div class="gseg"><button class="${mode === 'new' ? 'on' : ''}" data-m="new">Criar conta</button><button class="${mode === 'in' ? 'on' : ''}" data-m="in">Entrar</button></div>
         <input id="gm" type="email" autocomplete="email" placeholder="E-mail" inputmode="email" autocapitalize="none" value="${esc(mv)}"><input id="gp" type="password" autocomplete="${mode === 'new' ? 'new-password' : 'current-password'}" placeholder="Senha (6+ caracteres)">
         <p class="ge">${esc(err)}${info ? `<span class="gi">${esc(info)}</span>` : ''}</p>
         <button class="gb" id="go" ${busy ? 'disabled' : ''}>${busy ? 'Aguarde…' : mode === 'new' ? 'Continuar' : 'Entrar'}</button>
-        ${mode === 'in' ? '<button class="gl2" id="fg">Esqueci a senha</button>' : ''}</div>`;
+        ${mode === 'in' ? '<button class="gl2" id="fg">Esqueci a senha</button>' : ''}<button class="gl2" id="skip">Agora não</button></div>`;
     } else if (step === 'name') {
       el.innerHTML = `<div class="gc">${logo}<h1>Escolha seu nome</h1><p class="gs">É assim que seus amigos vão te ver nas batalhas e no ranking. Não dá para repetir o nome de outra pessoa.</p>
         <input id="gn" maxlength="16" autocomplete="off" autocapitalize="none" placeholder="seunome" value="${esc($('#gn')?.value || suggest())}">
@@ -107,6 +109,7 @@
       try { await Acct.claim(v, Social.id()); finish(); return; } catch (e) { nameOk = false; nameWhy = e.message; }
       busy = false; draw();
     });
+    $('#skip')?.addEventListener('click', () => { location.href = './'; });
     $('#vk')?.addEventListener('click', () => verify(true));
     $('#vr')?.addEventListener('click', async () => { if (Date.now() - lastSend < 30000) { err = 'Espere uns segundos para reenviar.'; info = ''; return draw(); } try { await Acct.sendVerify(); lastSend = Date.now(); err = ''; info = 'E-mail reenviado.'; } catch (e) { err = e.message; info = ''; } draw(); });
     $('#vo')?.addEventListener('click', () => { Acct.out(); step = 'auth'; mode = 'new'; err = info = ''; draw(); });
