@@ -74,57 +74,35 @@
     localStorage.setItem(key, JSON.stringify(got.map(m => m.id)));
   } catch { /* sem aviso */ }
 
-  /* apresentação: cada área mostra um número que conta e barras que enchem, no mesmo sistema de movimento */
+  /* apresentação: fotos em movimento ao fundo, frase grande e um botão. Três telas, deslizando ou tocando. */
   const showIntro = () => {
-    const fmt = { int: v => String(Math.round(v)).padStart(2, '0'), time: v => `${Math.floor(v / 60)}h${String(Math.round(v % 60)).padStart(2, '0')}`, liters: v => (v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), plain: v => String(Math.round(v)), kcal: v => Math.round(v).toLocaleString('pt-BR') };
     const slides = [
-      { k: 'hub', n: '01', title: 'Seu dia em um só lugar', text: 'Sono, água, treino e comida juntos. Números de exemplo, os seus começam vazios.', to: 4, f: 'int', unit: 'áreas',
-        rows: [['Sono', '7h42', .92], ['Água', '1,8 L', .75], ['Treino', '3 séries', .6], ['Comida', '2.320 kcal', .8]] },
-      /*sono*/{ k: 'sono', n: '02', title: 'Sono', text: 'Toque em “Vou dormir” ou anote suas horas. Veja gráficos, missões e conquistas.', to: 462, f: 'time', unit: 'por noite',
-        bars: [.78, .9, .62, 1, .84, .94, .88], goal: .85, cap: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] },
-      { k: 'water', n: '03', title: 'Água', text: 'Registre o que bebeu em um toque e acompanhe a meta do dia.', to: 1800, f: 'liters', unit: 'litros hoje', cells: 8, filled: 7 },
-      { k: 'gym', n: '04', title: 'Academia', text: 'Aprenda os aparelhos, monte a rotina, abra o treino do dia.', to: 12, f: 'plain', unit: 'repetições',
-        rows: [['Série 1', '12 × 40 kg', 1], ['Série 2', '12 × 40 kg', 1], ['Série 3', '10 × 40 kg', .83], ['Série 4', '—', 0]] },
-      { k: 'food', n: '05', title: 'Saúde', text: 'Veja quanto comer por dia e escaneie produtos e pratos. As análises são apenas aproximações.', to: 2320, f: 'kcal', unit: 'kcal por dia',
-        rows: [['Proteína', '122 g', .62], ['Carbo', '321 g', .8], ['Gordura', '61 g', .45]] },
+      { title: 'Seu corpo.<br>Sua rotina.<br><em>Um app só.</em>', text: 'Academia, calistenia, sono, água e comida.', tags: ['Academia', 'Sono', 'Água', 'Saúde'], pics: ['supino', 'c-barra', 'agachamento', 'c-flexao', 'corda', 'puxada', 'c-prancha', 'bicicleta', 'c-paralelas'] },
+      { title: 'Aprenda<br>antes de<br><em>fazer.</em>', text: 'Demonstração e vídeo aula. Não conhece a máquina? Escaneie.', tags: ['Vídeo aulas', 'Scanner de máquina'], pics: ['leg-press', 'voador', 'extensora', 'crossover', 'hack', 'remada-baixa', 'smith', 'chest-press', 'esteira'] },
+      { title: 'Treine.<br>Desafie.<br><em>Evolua.</em>', text: 'A câmera conta suas repetições e você compete com amigos.', tags: ['Batalhas', 'Medalhas', 'Sequência'], pics: ['c-muscle-up', 'c-agachamento', 'c-remada-australiana', 'c-afundo', 'c-barra', 'c-mountain', 'c-mergulho-banco', 'c-flexao-declinada', 'c-ponte'] },
     ];
-    slides.length = 1; /* só a primeira tela; o resto se descobre usando */
     const el = document.createElement('section');
     el.id = 'intro';
-    el.className = 'vh';
+    el.className = 'wow';
     document.body.append(el);
     document.body.classList.add('locked');
-    let i = 0, x = null, raf = 0;
+    let i = 0, x = null;
     const close = () => {
-      cancelAnimationFrame(raf);
-      try { localStorage.setItem('vitahub-intro-2', '1'); } catch { /* sem armazenamento */ }
+      try { localStorage.setItem('vitahub-intro-3', '1'); } catch { /* sem armazenamento */ }
       el.remove(); document.body.classList.remove('locked');
     };
     const go = n => { if (n >= slides.length) return close(); i = Math.max(0, n); paint(); };
-    const visual = d => {
-      if (d.bars) return `<div class="vbars">${d.bars.map((v, n) => `<span style="--h:${v * 100}%;--i:${n}"><i></i><small>${d.cap[n]}</small></span>`).join('')}<u style="bottom:calc(${d.goal * 100}% * .82 + 22px)"></u></div>`;
-      if (d.cells) return `<div class="vcells">${Array.from({ length: d.cells }, (_, n) => `<i class="${n < d.filled ? 'on' : ''}" style="--i:${n}"></i>`).join('')}</div>`;
-      return `<div class="vrows">${d.rows.map(([l, v, p], n) => `<div style="--i:${n}"><small>${l}</small><span><i style="--p:${p}"></i></span><b>${v}</b></div>`).join('')}</div>`;
-    };
+    const column = (list, c) => `<div class="col c${c}">${[...list, ...list].map(p => `<img src="academia/img/${p}-${c % 2}.jpg" alt="">`).join('')}</div>`;
     const paint = () => {
       const d = slides[i];
-      el.dataset.k = d.k;
-      el.innerHTML = `<div class="vtop"><span class="brand">VITAHUB</span><span class="idx"></span><button class="link" data-go="skip">Pular</button></div>
-        <div class="vnum"><b data-to="${d.to}">${fmt[d.f](0)}</b><small>${d.unit}</small></div>
-        ${visual(d)}
-        <div class="vtext"><h1>${d.title}</h1><p>${d.text}</p></div>
-        <div class="rail">${slides.map((_, n) => `<i class="${n < i ? 'full' : n === i ? 'now' : ''}"></i>`).join('')}</div>
-        <div class="intro-btns">${i ? `<button class="btn ghost" data-go="back" aria-label="Voltar">${icon('left')}</button>` : ''}<button class="btn primary grow" data-go="next">${i === slides.length - 1 ? 'ENTRAR' : 'CONTINUAR'}</button></div>`;
-      // o número sobe com a mesma curva em todas as telas
-      cancelAnimationFrame(raf);
-      const out = el.querySelector('.vnum b'), end = d.to, t0 = performance.now();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { out.textContent = fmt[d.f](end); return; }
-      const tick = now => {
-        const t = Math.min(1, (now - t0 - 150) / 1300), e = 1 - Math.pow(1 - Math.max(0, t), 3);
-        out.textContent = fmt[d.f](end * e);
-        if (t < 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
+      el.innerHTML = `<div class="wall" aria-hidden="true">${[0, 1, 2].map(c => column(d.pics.slice(c * 3, c * 3 + 3), c)).join('')}</div>
+        <div class="vtop"><img src="icons/logo.svg" alt="" width="30" height="30"><span class="brand">VITAHUB</span><button class="link" data-go="skip">Pular</button></div>
+        <div class="foot">
+          <div class="rail">${slides.map((_, n) => `<i class="${n < i ? 'full' : n === i ? 'now' : ''}"></i>`).join('')}</div>
+          <h1>${d.title}</h1><p>${d.text}</p>
+          <div class="tags">${d.tags.map((t, n) => `<span style="--i:${n}">${t}</span>`).join('')}</div>
+          <div class="intro-btns">${i ? `<button class="btn ghost" data-go="back" aria-label="Voltar">${icon('left')}</button>` : ''}<button class="btn primary grow" data-go="next">${i === slides.length - 1 ? 'Começar agora' : 'Continuar'}</button></div>
+        </div>`;
     };
     el.addEventListener('click', e => {
       const a = e.target.closest('[data-go]')?.dataset.go;
@@ -144,7 +122,7 @@
     ${strip}<a class="btn primary block" href="agua/?add=250" style="margin:0 0 12px;text-align:center">${icon('drop')} Beber um copo (+250 ml)</a><div class="tiles">${tiles}</div>${friendsStrip}<button class="link" id="tour">Ver apresentação</button>`;
   document.getElementById('tour').onclick = showIntro;
   let seen = false;
-  try { seen = !!localStorage.getItem('vitahub-intro-2'); } catch { seen = true; }
+  try { seen = !!localStorage.getItem('vitahub-intro-3'); } catch { seen = true; }
   if (!seen) showIntro();
   else if (toastMedal) {
     const m = toastMedal, el = document.createElement('div');
