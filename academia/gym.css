@@ -157,3 +157,31 @@ a.brand{text-decoration:none;padding:6px 0}
 .rp-line input{flex:1;accent-color:#b6f23a;min-width:0}.rp-t{font-variant-numeric:tabular-nums;font-size:.85rem;min-width:84px;text-align:right}
 .rp-speed{display:flex;gap:8px;justify-content:center;margin-top:10px}.rp-speed button{padding:8px 16px;border-radius:99px;border:1px solid #ffffff33;background:none;color:#fff}.rp-speed .on{background:#fff;color:#0b0e17}
 @keyframes rpFlash{0%{opacity:0;transform:scale(.8)}15%{opacity:1;transform:scale(1.1)}70%{opacity:1}100%{opacity:0}}
+
+/* demonstração: alterna início e fim do movimento */
+.demo{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:3/2;background:#fff}
+.demo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.demo img+img{animation:vai 2s infinite}
+@keyframes vai{0%,45%{opacity:0}55%,95%{opacity:1}100%{opacity:0}}
+.demo span{position:absolute;left:10px;bottom:10px;padding:5px 11px;border-radius:99px;background:#0b0e17cc;color:#b6f23a;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.yt{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:left;text-decoration:none}
+.yt i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#b6f23a;color:#0b0e17;font-style:normal;flex-shrink:0}
+.yt b,.yt small{display:block}.yt small{color:var(--muted)}
+.ytf{width:100%;aspect-ratio:16/9;border:0;border-radius:18px;margin-top:10px;background:#000}
+h3.sec{margin:20px 0 8px}
+.lib{margin:10px 0 14px}.lib button{position:relative}
+.lib img,.lib .noimg{width:100%;aspect-ratio:4/3;object-fit:cover}
+.lib .noimg{display:grid;place-items:center;background:linear-gradient(135deg,#1d2335,#0b0e17);color:#b6f23a;font-size:2rem}
+.lib em{position:absolute;top:8px;left:8px;padding:3px 9px;border-radius:99px;background:#0b0e17cc;color:#fff;font-size:.68rem;font-style:normal;font-weight:700}
+/* scanner de máquina */
+.scan-hero{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 12px;padding:18px;border:0;border-radius:24px;background:#b6f23a;color:#0b0e17;font:inherit;text-align:left}
+.scan-hero b{display:block;font-size:1.12rem}.scan-hero small{opacity:.75}
+.scan-hero .sh-ico{position:relative;width:46px;height:46px;border-radius:14px;border:3px solid #0b0e17;overflow:hidden;flex-shrink:0}
+.scanbox{position:relative;border-radius:22px;overflow:hidden;margin:8px 0}
+.scanbox img{display:block;width:100%;max-height:42vh;object-fit:cover}
+.sh-ico i,.scanbox.busy i{position:absolute;left:0;right:0;height:3px;background:#22d3ee;box-shadow:0 0 16px 5px #22d3ee;animation:varre 1.6s ease-in-out infinite alternate}
+.sh-ico i{background:#0b0e17;box-shadow:none}
+@keyframes varre{from{top:4%}to{top:92%}}
+@media (prefers-reduced-motion:reduce){.demo img+img,.sh-ico i,.scanbox.busy i{animation-duration:6s}}
+/* programa no mesmo estilo do início */
+#view .card{border-radius:24px}

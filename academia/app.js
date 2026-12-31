@@ -51,16 +51,17 @@
 
   const groups = () => ['Todos', ...new Set(EX.map(e => e.group))];
   const gearView = () => header('Aparelhos', 'Toque para entender cada um') +
-    `<div class="chips">${groups().map(g => `<button class="${g === group ? 'on' : ''}" data-act="group" data-v="${g}">${g}</button>`).join('')}</div>
+    `<button class="scan-hero" data-act="scan"><span class="sh-ico"><i></i></span><span><b>Escanear máquina</b><small>Tire uma foto e descubra qual é</small></span></button>
+    <div class="chips">${groups().map(g => `<button class="${g === group ? 'on' : ''}" data-act="group" data-v="${g}">${g}</button>`).join('')}</div>
     <div class="catalog">${EX.filter(e => group === 'Todos' || e.group === group).map(e => `<button data-act="info" data-v="${e.id}"><img src="img/${e.id}-0.jpg" alt="" loading="lazy"><b>${e.name}</b><small>${e.gear}</small></button>`).join('')}</div>`;
 
   const sheet = html => { const s = $('#sheet'); s.innerHTML = `<div class="panel">${html}<button class="btn ghost block" data-act="close">Fechar</button></div>`; s.hidden = false; };
-  const close = () => { $('#sheet').hidden = true; if (tab === 'calistenia' && !$('#cam')) render(); };
+  const close = () => { scanRun++; $('#sheet').querySelectorAll('iframe').forEach(f => f.remove()); $('#sheet').hidden = true; if (tab === 'calistenia' && !$('#cam')) render(); };
   document.addEventListener('click', e => { if (e.target.closest?.('#sheet [data-act=close]')) { rClose(); if (typeof hosting !== 'undefined' && hosting) { hosting = null; stopPeer(); } } });
   const showInfo = id => {
     const e = EX.find(x => x.id === id);
     if (!e) return;
-    sheet(`<p class="muted">${e.group} · ${e.gear}</p><h2>${e.name}</h2><div class="photos"><img src="img/${e.id}-0.jpg" alt="${e.name}: início"><img src="img/${e.id}-1.jpg" alt="${e.name}: movimento"></div>
+    sheet(`<p class="muted">${e.group} · ${e.gear}</p><h2>${e.name}</h2>${demo('img/' + e.id, e.name)}
     <div class="info"><h3>Para que serve</h3><p>${e.why}</p><h3>Músculos</h3><p>${e.muscles}</p><h3>Como fazer</h3><p>${e.how}</p><h3>Erro comum</h3><p>${e.mistake}</p><p><small>Comece leve e peça orientação a um professor. Se sentir dor, pare.</small></p></div>`);
   };
   // outros nomes que as pessoas usam na academia
@@ -90,8 +91,76 @@
     <button class="btn primary block" data-act="confirm">Adicionar</button>`);
   };
 
+  /* ---------- demonstração: ver antes de fazer ---------- */
+  const demo = (src, alt) => `<div class="demo" role="img" aria-label="${alt}: início e fim do movimento"><img src="${src}-0.jpg" alt=""><img src="${src}-1.jpg" alt=""><span>Movimento</span></div>`;
+  const videoBox = e => e.video
+    ? `<button class="yt" data-act="video" data-v="${e.video}"><i>▶</i><span><b>Ver vídeo aula</b><small>YouTube · precisa de internet</small></span></button>`
+    : `<a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent('como fazer ' + e.name + ' calistenia')}" target="_blank" rel="noopener noreferrer"><i>▶</i><span><b>Procurar vídeo aula</b><small>Abre a busca no YouTube</small></span></a>`;
+  const learn = id => {
+    const e = CLIB.find(x => x.id === id);
+    if (!e) return;
+    sheet(`<p class="muted">${e.group} · ${e.level}</p><h2>${e.name}</h2>${e.photo ? demo('img/c-' + e.id, e.name) : ''}${videoBox(e)}
+    <div class="info"><h3>Como fazer</h3><p>${e.how}</p><h3>Músculos</h3><p>${e.muscles}</p><h3>Erro comum</h3><p>${e.mistake}</p></div>
+    ${e.cam ? `<button class="btn primary block" data-act="caliStart" data-v="${e.cam}">Começar com a câmera</button>` : `<button class="btn primary block" data-act="freeSet" data-v="${e.id}">Anotar uma série</button>`}`);
+  };
+  let cgroup = 'Todos';
+  const libCard = () => `<h3 class="sec">Aprender os exercícios</h3>
+    <div class="chips">${['Todos', ...new Set(CLIB.map(e => e.group))].map(g => `<button class="${g === cgroup ? 'on' : ''}" data-act="cgroup" data-v="${g}">${g}</button>`).join('')}</div>
+    <div class="catalog lib">${CLIB.filter(e => cgroup === 'Todos' || e.group === cgroup).map(e => `<button data-act="learn" data-v="${e.id}">${e.photo ? `<img src="img/c-${e.id}-0.jpg" alt="" loading="lazy">` : '<span class="noimg">▶</span>'}<em>${e.level}</em><b>${e.name}</b><small>${e.cam ? 'A câmera conta' : e.group}</small></button>`).join('')}</div>`;
+  const freeCard = () => (S.free || []).length ? `<section class="card"><h3>Séries anotadas</h3>${S.free.slice(0, 8).map(x => `<div class="row between lt-row"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${esc(CLIB.find(e => e.id === x.id)?.name || x.id)}</b><b>${x.n}</b></div>`).join('')}</section>` : '';
+
+  /* ---------- scanner de máquina ---------- */
+  let scanRun = 0;
+  const shrink = file => new Promise((ok, no) => {
+    const img = new Image(), rd = new FileReader(); // data: porque a política da página não aceita blob: em imagens
+    img.onload = () => {
+      const k = Math.min(1, 768 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .75));
+    };
+    img.onerror = rd.onerror = () => { no(new Error('Não consegui abrir essa foto.')); };
+    rd.onload = () => { img.src = rd.result; };
+    rd.readAsDataURL(file);
+  });
+  const scanMachine = async file => {
+    let photo = '';
+    const my = ++scanRun;
+    const view = body => sheet(`<p class="muted">Scanner de máquina</p>${photo ? `<div class="scanbox ${body ? '' : 'busy'}"><img src="${photo}" alt="Sua foto"><i></i></div>` : ''}${body || '<h2>Analisando…</h2>'}`);
+    try {
+      photo = await shrink(file);
+      if (my !== scanRun) return;
+      view('');
+      const prompt = `Identifique o aparelho de academia na foto. Lista (id=nome): ${EX.map(e => `${e.id}=${e.name} (${e.gear})`).join('; ')}. Responda só com JSON: {"found":boolean,"id":string,"name":string,"use":string,"others":string[]}. "id" é o da lista que melhor combina com o aparelho, ou "" se nenhum combinar. "others" são até 3 ids da lista feitos no mesmo aparelho. "name" e "use" (como usar, em até duas frases) em português. "found" é false se não houver aparelho ou equipamento de treino.`;
+      const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(40000), body: JSON.stringify({ prompt, image: photo.split(',')[1] }) });
+      if (!r.ok) throw new Error(r.status === 429 ? 'Muitas leituras seguidas. Espere um minuto.' : 'A IA não respondeu. Tente de novo.');
+      const text = (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+      const a = JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
+      if (my !== scanRun) return;
+      if (!a.found) return view('<h2>Não achei uma máquina</h2><p class="muted">Fotografe o aparelho inteiro, de lado e com boa luz.</p>' + scanBtn('Tentar de novo'));
+      const main = EX.find(e => e.id === a.id);
+      const rel = [...new Set([a.id, ...(Array.isArray(a.others) ? a.others : [])])].map(i => EX.find(e => e.id === i)).filter(Boolean).slice(0, 4);
+      view(`<h2>${esc(a.name || main?.name || 'Aparelho')}</h2><p>${esc(a.use || main?.how || '')}</p>
+        ${rel.length ? `<div class="sugs">${rel.map(e => `<button data-act="info" data-v="${e.id}"><img src="img/${e.id}-0.jpg" alt=""><span><b>${e.name}</b><small>Ver como fazer</small></span></button>`).join('')}</div>` : ''}
+        <p class="note">A identificação pode errar. Confira com um professor.</p>` + scanBtn('Escanear outra'));
+    } catch (e) {
+      if (my !== scanRun) return;
+      view(`<h2>Não deu certo</h2><p class="muted">${esc(navigator.onLine ? (e.message.endsWith('.') ? e.message : 'A IA não respondeu. Tente de novo.') : 'O scanner precisa de internet.')}</p>` + scanBtn('Tentar de novo'));
+    }
+  };
+  const scanBtn = t => `<button class="btn primary block" data-act="scan">${t}</button>`;
+  const pickPhoto = () => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.capture = 'environment';
+    i.onchange = () => i.files[0] && scanMachine(i.files[0]); i.click();
+  };
+
   const acts = {
     info: showInfo,
+    scan: pickPhoto,
+    learn,
+    cgroup: g => { cgroup = g; render(); },
+    video: id => { const b = document.querySelector(`.yt[data-v="${id}"]`); if (b) b.outerHTML = `<iframe class="ytf" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="Vídeo aula" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a class="link" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">Não tocou? Abrir no YouTube</a>`; },
+    freeSet: id => sheet(`<h2>${CLIB.find(e => e.id === id).name}</h2><label>Repetições ou segundos<input id="fs" class="fi" type="number" inputmode="numeric" min="1" max="999"></label><button class="btn primary block" data-act="freeSave" data-v="${id}">Salvar série</button>`),
+    freeSave: id => { const n = Math.min(999, Math.round(+$('#fs').value || 0)); if (n < 1) return toast('Digite um número'); S.free = [{ id, n, date: iso() }, ...(S.free || [])].slice(0, 40); save(); close(); render(); toast('Série salva'); },
     close,
     day: v => { day = +v; render(); },
     group: v => { group = v; render(); },
@@ -184,6 +253,7 @@
     return header('Calistenia', 'A câmera conta por você') + seg +
       `<section class="card hero"><strong class="walk-dist">${today.filter(x => x.id !== 'prancha').reduce((a, x) => a + x.reps, 0)}</strong><span class="muted">repetições hoje</span></section>
       <div class="cali-pick">${CALL.map(([id, n]) => `<button data-act="caliGo" data-v="${id}"><b>${n}</b><span>${best(id) ? 'Recorde ' + show(id, best(id)) : Reps.EXS[id].cue.split(',')[0]}</span></button>`).join('')}</div>
+      ${libCard()}${freeCard()}
       <section class="card"><h3>Últimas séries</h3>${l.slice(0, 12).map((x, i) => `<div class="row between lt-row"><button class="row between walk-row" data-act="caliShare" data-v="${i}"><span>${x.date.slice(8)}/${x.date.slice(5, 7)}</span><b>${Reps.EXS[x.id]?.name || x.id}</b><b>${show(x.id, x.reps)}${x.id === 'prancha' ? '' : 'x'}</b></button>${x.rid && Replay.has(x.rid) ? `<button class="btn ghost small" data-act="replayOpen" data-v="${x.rid}" aria-label="Rever treino">▶ Rever</button>` : ''}</div>`).join('') || '<p class="muted">Nenhuma ainda.</p>'}</section>`;
   };
   const link = (id, reps) => `${location.origin}${location.pathname}?d=${id}.${reps}.${encodeURIComponent(S.nick || 'Amigo')}`;
@@ -365,7 +435,8 @@
     friendShare: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); pushProfile(); const url = meLink(); Share.open({ spec: { theme: 'violet', kicker: 'Convite', num: { text: 'BORA?', unit: 'ser meu amigo' }, title: `${S.nick || 'Eu'} te chamou`, sub: 'Entre no VitaHub, aceite o convite e vamos competir.', stats: [{ v: 'Sono', l: 'Dormir bem' }, { v: 'Água', l: 'Meta diária' }, { v: 'Treino', l: 'Desafios' }], cta: 'Toque no link e entre', who: S.nick || '' }, text: `${S.nick || 'Eu'} te chamou para ser amigo no VitaHub. Toque no link:`, url, name: 'convite-vitahub' }); },
     friendType: async () => { const n = $('#nick2')?.value.trim(); if (n) S.nick = n.slice(0, 16); save(); await addFriend(($('#fcode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); },
     friendCall: id => { callTo = id; hostRoom(bsel.id, bsel.secs); },
-    caliGo: id => run(id),
+    caliGo: id => learn(id),
+    caliStart: id => { close(); run(id); },
     progStart: () => { S.prog = { on: true, n: 0, cur: [], hist: [] }; save(); render(); },
     progGo: id => { progRun = true; run(id); },
     progManual: id => sheet(`<h2>${Prog.NAMES[id]} sem câmera</h2><p class="muted">${id === 'prancha' ? 'Segundos' : 'Repetições'} que você fez nesta série.</p><input id="pm" type="number" inputmode="numeric" min="1" max="999" class="fi" autofocus><button class="btn primary block" data-act="progManualSave" data-v="${id}">Salvar série</button>`),
