@@ -13,11 +13,11 @@
 #gate .gs{margin:0 0 8px;color:#9aa1b3;line-height:1.45}
 #gate .gseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:#171b28}
 #gate .gseg button{padding:11px;border:0;border-radius:12px;background:none;color:#9aa1b3;font:inherit;font-weight:700}
-#gate .gseg button.on{background:#b6f23a;color:#0b0e17}
+#gate .gseg button.on{background:#e53935;color:#fff}
 #gate input{padding:16px;border-radius:16px;border:1px solid #262b3b;background:#171b28;color:#fff;font:inherit;font-size:1rem;width:100%;box-sizing:border-box}
-#gate input:focus{outline:2px solid #b6f23a;border-color:transparent}
-#gate .ge{min-height:20px;margin:0;color:#ff6b81;font-size:.88rem}#gate .ge.ok{color:#b6f23a}#gate .gi{color:#b6f23a}
-#gate .gb{padding:17px;border:0;border-radius:18px;background:#b6f23a;color:#0b0e17;font:inherit;font-weight:800;font-size:1.05rem}
+#gate input:focus{outline:2px solid #e53935;border-color:transparent}
+#gate .ge{min-height:20px;margin:0;color:#ff6b81;font-size:.88rem}#gate .ge.ok{color:#e53935}#gate .gi{color:#e53935}
+#gate .gb{padding:17px;border:0;border-radius:18px;background:#e53935;color:#fff;font:inherit;font-weight:800;font-size:1.05rem}
 #gate .gb:disabled{opacity:.4}
 #gate .gl2{padding:12px;border:0;background:none;color:#9aa1b3;font:inherit;text-decoration:underline}
 `; document.head.appendChild(css);
@@ -25,7 +25,7 @@
   const el = document.createElement('div'); el.id = 'gate'; document.documentElement.appendChild(el);
   let mv = '', mode = 'new', step = !Acct.hasAccount() ? 'auth' : !Acct.verified() ? 'verify' : 'name', busy = false, err = '', info = '', nameOk = null, nameWhy = '';
   const $ = s => el.querySelector(s);
-  const logo = '<svg class="gl" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#b6f23a"/><path d="M20 18l12 16 12-16M32 34v14" fill="none" stroke="#0b0e17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const logo = '<svg class="gl" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="18" fill="#e53935"/><path d="M16 62H40L52 34L68 90L80 62H104" fill="none" stroke="#fff" stroke-width="11"/></svg>';
 
   const draw = () => {
     if (step === 'auth') {

@@ -3,7 +3,7 @@
 @font-face{font-family:"DM Sans";src:url(../fonts/dmsans.woff) format("woff");font-weight:400 800;font-style:normal;font-display:swap}
 
 :root{--a:#9a96ff;--al:#5148d8;--bgd:#0b0b15;--bgl:#f4f4fb}
-:root[data-mod="hub"]{--a:#b6f23a;--al:#4f7d00;--bgd:#0a0c12;--bgl:#f3f5fa}
+:root[data-mod="hub"]{--a:#e53935;--al:#c62828;--bgd:#0a0c12;--bgl:#f3f5fa}
 :root[data-mod="agua"]{--a:#38d6bb;--al:#0b8a77;--bgd:#07141a;--bgl:#eef7f8}
 :root[data-mod="gym"]{--a:#ff9442;--al:#c0520b;--bgd:#140e09;--bgl:#faf4ef}
 :root[data-mod="food"]{--a:#6ccd76;--al:#2b7a36;--bgd:#09130c;--bgl:#f1f7f1}
@@ -174,3 +174,7 @@ input,select{background:var(--soft);border-radius:14px}
 .pbar u{display:block;height:100%;border-radius:99px;background:var(--acc);animation:tgrow .9s cubic-bezier(.2,.8,.2,1) backwards;transform-origin:left}
 .card.lst{display:block}
 .ls.lsb{grid-template-columns:1fr}
+
+:root:root[data-mod="hub"]{--on:#fff}
+body a.btn{text-decoration:none}
+:root:root[data-mod="hub"] .btn.primary{color:#fff}

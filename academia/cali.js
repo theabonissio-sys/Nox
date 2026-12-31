@@ -42,7 +42,7 @@ const Cali = (() => {
   };
 
   /* ---------- partículas ---------- */
-  const COLORS = ['#b6f23a', '#ffffff', '#ff9442', '#38d6bb', '#9a96ff', '#f4c542'];
+  const COLORS = ['#e53935', '#ffffff', '#ff9442', '#38d6bb', '#9a96ff', '#f4c542'];
   const mkFx = host => {
     const cv = document.createElement('canvas'); cv.className = 'cam-fx'; host.appendChild(cv);
     const x = cv.getContext('2d'); let P = [], raf = 0;
@@ -117,7 +117,7 @@ const Cali = (() => {
     const send = m => { try { B.conn.send(m); } catch (e) {} };
     const pulse = (sel, cls, ms = 400) => { const e = $(sel); e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); setTimeout(() => e.classList.remove(cls), ms); };
     const centre = () => { const r = $('.cam-core').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    const slam = (t, c) => { const s = $('.cam-slam'); s.textContent = t; s.style.setProperty('--c', c || '#b6f23a'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); };
+    const slam = (t, c) => { const s = $('.cam-slam'); s.textContent = t; s.style.setProperty('--c', c || '#e53935'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); };
     const toast = (t, gold) => { const s = $('.cam-toast'); s.textContent = t; s.classList.toggle('gold', !!gold); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); };
 
     /* ---------- placar ao vivo ---------- */
@@ -209,7 +209,7 @@ const Cali = (() => {
       if (!lm) return;
       const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
       const P = i => [lm[i].x * vw * s + ox, lm[i].y * vh * s + oy];
-      ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.strokeStyle = '#b6f23a'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#b6f23a'; ctx.shadowBlur = 12;
+      ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.strokeStyle = '#e53935'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#e53935'; ctx.shadowBlur = 12;
       Reps.LINES.forEach(([a, b]) => { if ((lm[a].visibility ?? 1) < .4 || (lm[b].visibility ?? 1) < .4) return; const A = P(a), Bp = P(b); ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...Bp); ctx.stroke(); });
       [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => { if ((lm[i].visibility ?? 1) < .4) return; const p = P(i); ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 7); ctx.fill(); });
     };
@@ -222,7 +222,7 @@ const Cali = (() => {
       const [x, y] = centre(); fx.burst(x, y, 8 + Math.min(streak, 10), 1 + Math.min(streak, 10) * .05);
       navigator.vibrate?.(28);
       if (n % 5 === 0) {
-        slam(n % 10 === 0 ? PRAISE[Math.min(PRAISE.length - 1, n / 10 + 2)] : PRAISE[Math.min(PRAISE.length - 1, (n / 5 - 1) % 3)], n % 10 === 0 ? '#ff9442' : '#b6f23a');
+        slam(n % 10 === 0 ? PRAISE[Math.min(PRAISE.length - 1, n / 10 + 2)] : PRAISE[Math.min(PRAISE.length - 1, (n / 5 - 1) % 3)], n % 10 === 0 ? '#ff9442' : '#e53935');
         fx.burst(x, y, 22, 1.3); if (n % 10 === 0) fx.fire(x, y + 70, 16, 36); navigator.vibrate?.([40, 30, 70]); Sfx.five();
       } else Sfx.rep(streak);
       if (B) { send({ t: 'r', n }); paint(); }

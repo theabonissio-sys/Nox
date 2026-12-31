@@ -288,7 +288,7 @@
     const up = Object.keys(Prog.NAMES).map(id => ({ id, l: Prog.level(id, p[id]), n: Prog.nextLevel(id, p[id]) })).filter(x => x.n);
     return header('Programa', fin ? 'Concluído' : `Semana ${s.w} de ${Prog.WEEKS}`) +
       `<section class="card"><div class="row between"><h3>${fin ? 'Programa concluído' : `Treino ${s.n} · ${s.day.name}`}</h3><b>${pct}%</b></div>
-        <div class="bar"><i style="width:${pct}%;display:block;height:6px;border-radius:6px;background:var(--acc,#b6f23a)"></i></div>
+        <div class="bar"><i style="width:${pct}%;display:block;height:6px;border-radius:6px;background:var(--acc,#e53935)"></i></div>
         ${fin ? '<p class="muted">Você fechou as 12 semanas. Veja seus recordes abaixo e recomece quando quiser.</p>' : `${s.deload ? '<p class="muted">Semana de descanso ativo: metas mais leves para o corpo crescer.</p>' : ''}
         ${s.blocks.map(b => { const d = Prog.done(S.prog.cur, b.id), ok = d >= b.sets; return `<div class="row between lt-row"><span><b>${Prog.NAMES[b.id]}</b><br><small class="muted">${b.sets} séries · ${tgt(b)}</small></span><span>${ok ? '<b>✓</b>' : `<b>${d}/${b.sets}</b> <button class="btn ghost small" data-act="progGo" data-v="${b.id}">Série</button> <button class="btn ghost small" data-act="progManual" data-v="${b.id}">Sem câmera</button>`}</span></div>`; }).join('')}`}</section>
       ${diff === null ? '' : `<section class="card"><div class="row between"><h3>Volume da semana</h3><b>${diff >= 0 ? '+' : ''}${diff}%</b></div><p class="muted">Comparado com os 7 dias anteriores.</p></section>`}

@@ -12,17 +12,17 @@
   "theme_color": "#0b0e17",
   "icons": [
     {
-      "src": "icons/vh5-192.png",
+      "src": "icons/vh6-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icons/vh5-512.png",
+      "src": "icons/vh6-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "icons/vh5-maskable.png",
+      "src": "icons/vh6-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -35,7 +35,7 @@
       "url": "saude/?abrir=comida",
       "icons": [
         {
-          "src": "icons/vh5-192.png",
+          "src": "icons/vh6-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -47,7 +47,7 @@
       "url": "saude/?abrir=voz",
       "icons": [
         {
-          "src": "icons/vh5-192.png",
+          "src": "icons/vh6-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -59,7 +59,7 @@
       "url": "agua/",
       "icons": [
         {
-          "src": "icons/vh5-192.png",
+          "src": "icons/vh6-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -71,7 +71,7 @@
       "url": "academia/",
       "icons": [
         {
-          "src": "icons/vh5-192.png",
+          "src": "icons/vh6-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }

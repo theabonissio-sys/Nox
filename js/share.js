@@ -5,7 +5,7 @@ const Share = (() => {
   const FONT = '"DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   // cada tema: [cor viva, cor escura do fundo, cor do texto sobre a cor viva]
   const THEMES = {
-    lime: ['#b6f23a', '#16210a', '#0b0e17'], cyan: ['#38d6bb', '#082320', '#04100e'], violet: ['#9a8cff', '#1a1340', '#0d0a24'],
+    lime: ['#e53935', '#2a0908', '#ffffff'], cyan: ['#38d6bb', '#082320', '#04100e'], violet: ['#9a8cff', '#1a1340', '#0d0a24'],
     orange: ['#ff9442', '#2c1405', '#1a0b02'], pink: ['#ff5d8f', '#2b0a19', '#1a050e'], blue: ['#5aa9ff', '#0a1a33', '#04101f'],
   };
   const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
@@ -77,13 +77,13 @@ const Share = (() => {
   };
 
   /* ---------- tela de compartilhar ---------- */
-  const css = `#shov{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 16px);background:radial-gradient(circle at 50% 30%,var(--sh,#b6f23a)33,#05070c 70%),#05070c;animation:shIn .3s ease-out;font-family:${FONT};color:#fff}
+  const css = `#shov{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 16px);background:radial-gradient(circle at 50% 30%,var(--sh,#e53935)33,#05070c 70%),#05070c;animation:shIn .3s ease-out;font-family:${FONT};color:#fff}
 #shov .sh-x{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 12px);width:44px;height:44px;border-radius:50%;border:0;background:#ffffff22;color:#fff;font-size:20px}
 #shov .sh-h{margin:0;font-size:1.05rem;font-weight:800;letter-spacing:.02em;opacity:.9}
-#shov .sh-card{position:relative;height:min(64vh,calc((100vw - 36px) * 16 / 9));aspect-ratio:9/16;border-radius:26px;overflow:hidden;box-shadow:0 30px 80px #000a,0 0 80px var(--sh,#b6f23a)55;animation:shCard .7s cubic-bezier(.2,1.3,.4,1) both}
+#shov .sh-card{position:relative;height:min(64vh,calc((100vw - 36px) * 16 / 9));aspect-ratio:9/16;border-radius:26px;overflow:hidden;box-shadow:0 30px 80px #000a,0 0 80px var(--sh,#e53935)55;animation:shCard .7s cubic-bezier(.2,1.3,.4,1) both}
 #shov .sh-card img{width:100%;height:100%;display:block}
 #shov .sh-card::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff40 50%,transparent 65%);transform:translateX(-120%);animation:shShine 1.6s .6s ease-out}
-#shov .sh-go{width:100%;max-width:420px;min-height:60px;border:0;border-radius:30px;font:800 1.15rem ${FONT};color:var(--on,#0b0e17);background:var(--sh,#b6f23a);box-shadow:0 10px 30px var(--sh,#b6f23a)66;animation:shPulse 1.8s ease-in-out infinite}
+#shov .sh-go{width:100%;max-width:420px;min-height:60px;border:0;border-radius:30px;font:800 1.15rem ${FONT};color:var(--on,#0b0e17);background:var(--sh,#e53935);box-shadow:0 10px 30px var(--sh,#e53935)66;animation:shPulse 1.8s ease-in-out infinite}
 #shov .sh-row{display:flex;gap:10px;width:100%;max-width:420px}
 #shov .sh-row button{flex:1;min-height:50px;border-radius:25px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:700 .95rem ${FONT}}
 #shov .sh-t{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 90px);padding:10px 18px;border-radius:99px;background:#fff;color:#0b0e17;font-weight:700;opacity:0;transition:opacity .2s}#shov .sh-t.on{opacity:1}
