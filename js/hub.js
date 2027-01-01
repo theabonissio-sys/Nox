@@ -13,8 +13,17 @@
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = document.createElement('div');
     el.id = 'opening';
-    el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse class="shadow" cx="60" cy="112" rx="24" ry="3" fill="#e53935"/><g class="body"><path class="part st" pathLength="1" d="M16 62H40L52 34L68 90L80 62H104" fill="none" stroke="#e53935" stroke-width="11"/></g></svg><b>${[...'VITAHUB'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('')}</b>`;
+    el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><path class="part st" pathLength="1" d="M16 62H40L52 62L68 62L80 62H104" fill="none" stroke="#e53935" stroke-width="11"/></svg><b>${[...'VITAHUB'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('')}</b>`;
     document.body.append(el);
+    /* a linha nasce reta; depois cada ponta é puxada, uma de cada vez, e balança até parar */
+    const line = el.querySelector('.st'), t0 = performance.now();
+    const spring = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6 * t) * Math.cos(13 * t);
+    const pull = now => {
+      const ms = now - t0, up = 62 - 28 * spring((ms - 650) / 750), down = 62 + 28 * spring((ms - 1150) / 750);
+      line.setAttribute('d', `M16 62H40L52 ${up.toFixed(2)}L68 ${down.toFixed(2)}L80 62H104`);
+      if (ms < 1900 && el.isConnected) requestAnimationFrame(pull);
+    };
+    requestAnimationFrame(pull);
     const bye = () => { el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
     el.onclick = bye;
     setTimeout(bye, 3500);

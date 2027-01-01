@@ -149,3 +149,5 @@ html[data-theme="light"] .water{--c:#1461d1}html[data-theme="light"] .gym{--c:#c
 @media (prefers-reduced-motion:reduce){#intro.wow .col,#intro.wow h1,#intro.wow p,#intro.wow .tags span{animation:none}}
 /* o escurecimento acompanha o texto: começa um pouco acima do título, em qualquer tamanho de tela */
 #intro.wow .foot{max-width:none;padding-left:max(22px,calc(50% - 218px));padding-right:max(22px,calc(50% - 218px));padding-top:90px;background:linear-gradient(#0b0e1700,#0b0e17b3 60px,#0b0e17 130px)}
+/* logo da abertura: linha reta primeiro (desenhada), sem pulo; as pontas podem passar da caixa */
+#opening .st{stroke-linejoin:miter;animation-duration:.5s;animation-delay:.1s}
