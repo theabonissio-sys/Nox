@@ -29,37 +29,52 @@ const Plan = (() => {
     return { id, sets: clamp(sets, 1, S), reps: time ? clamp(reps, 10, T) : clamp(reps, 4, R), time };
   };
 
+  /* semana inteira: quais dias têm treino (0 = domingo) e o nome de cada um */
+  const week = p => {
+    const many = !easy(p);
+    const train = many ? [1, 2, 3, 5, 6] : [1, 3, 5];
+    const names = gym(p)
+      ? (many ? ['Peito, ombro e tríceps', 'Costas e bíceps', 'Pernas', 'Superior completo', 'Pernas e abdômen'] : ['Peito, ombro e tríceps', 'Costas e bíceps', 'Pernas e abdômen'])
+      : (many ? ['Empurrar', 'Puxar', 'Pernas', 'Corpo todo', 'Pernas e abdômen'] : NAMES);
+    const rest = { 0: 'Descanso', 2: 'Caminhada leve', 4: 'Descanso', 6: 'Caminhada leve' };
+    return { train, names, rest: d => rest[d] || 'Descanso' };
+  };
+
   const make = p => {
-    const e = easy(p), n = teen(p) ? 8 : e ? 10 : 15, t = e ? 20 : 40, s = teen(p) ? 2 : 3;
+    const e = easy(p), n = teen(p) ? 10 : e ? 10 : 12, t = e ? 20 : 40, s = teen(p) ? 2 : e ? 3 : 4;
+    let ids;
     if (gym(p)) {
-      const ids = [
-        ['bicicleta', e ? 'chest-press' : 'supino', 'voador', 'desenv-maquina', 'triceps-polia'],
-        ['esteira', 'puxada', 'remada-baixa', 'rosca-halter', 'prancha'],
-        ['eliptico', 'leg-press', 'extensora', 'flexora-sentado', 'abdominal-maquina'],
+      ids = e ? [
+        ['bicicleta', 'chest-press', 'voador', 'desenv-maquina', 'elevacao-lateral', 'triceps-polia'],
+        ['esteira', 'puxada', 'remada-baixa', 'voador-inverso', 'rosca-halter', 'prancha'],
+        ['eliptico', 'leg-press', 'extensora', 'flexora-sentado', 'panturrilha-sentado', 'abdominal-maquina'],
+      ] : [
+        ['supino', 'supino-inc-halteres', 'voador', 'desenvolvimento', 'elevacao-lateral', 'triceps-polia'],
+        ['puxada', 'remada-curvada', 'remada-baixa', 'voador-inverso', 'rosca-barra', 'rosca-martelo'],
+        ['agachamento', 'leg-press', 'stiff', 'extensora', 'flexora-sentado', 'panturrilha-sentado'],
+        ['chest-press', 'remada-baixa', 'desenv-maquina', 'puxada', 'triceps-testa', 'rosca-halter'],
+        ['hip-thrust', 'afundo', 'abdutora', 'abdominal-maquina', 'prancha', 'bicicleta'],
       ];
-      return ids.map(d => d.map(id => item(p, id, s, TIME.includes(id) ? t : CARDIO.includes(id) ? 10 : teen(p) ? 12 : 10)));
+    } else {
+      const push = e ? 'flexao-inclinada' : 'flexao', pull = p.bar ? (e ? 'barra-escapular' : 'barra') : 'superman', row = p.bar ? 'remada-australiana' : 'ponte';
+      const A = [push, 'agachamento', 'prancha', 'ponte', 'mergulho-banco'], B = [pull, row, 'abdominal', 'prancha-lateral', 'superman'], C = [push, 'afundo', heavy(p) ? 'elevacao-pernas' : 'mountain', 'prancha', 'agachamento'];
+      ids = e ? [A, B, C] : [A, B, C, ['flexao', 'agachamento', row, 'abdominal', 'prancha'], ['bulgaro', 'ponte', 'elevacao-pernas', 'prancha-lateral', 'afundo']];
     }
-    const push = e ? 'flexao-inclinada' : 'flexao';
-    const plan = [
-      [push, 'agachamento', 'prancha', 'ponte'],
-      [p.bar ? (e ? 'barra-escapular' : 'barra') : 'superman', p.bar ? 'remada-australiana' : 'ponte', 'abdominal', 'prancha-lateral'],
-      [push, 'afundo', heavy(p) ? 'elevacao-pernas' : 'mountain', 'prancha'],
-    ];
-    return plan.map(ids => ids.map(id => item(p, id, s, TIME.includes(id) ? t : n)));
+    return ids.map(d => d.filter((id, i) => d.indexOf(id) === i && allowed(p, id)).map(id => item(p, id, s, TIME.includes(id) ? t : CARDIO.includes(id) ? 10 : n)));
   };
 
   /* confere a resposta da IA: só exercícios liberados, dentro dos limites; se vier ruim, devolve null */
   const check = (p, days, known) => {
-    if (!Array.isArray(days) || days.length !== 3) return null;
+    if (!Array.isArray(days) || days.length !== week(p).train.length) return null;
     const out = days.map(d => (Array.isArray(d) ? d : []).filter((x, i, a) => x && known.includes(x.id) && allowed(p, x.id) && a.findIndex(y => y?.id === x.id) === i)
-      .slice(0, 5).map(x => item(p, x.id, x.sets, x.reps)));
-    return out.every(d => d.length >= 3) ? out : null;
+      .slice(0, 7).map(x => item(p, x.id, x.sets, x.reps)));
+    return out.every(d => d.length >= 4) ? out : null;
   };
 
   /* teto das metas do programa de 12 semanas, por série */
   const CAP = { low: { flexao: 15, agachamento: 20, abdominal: 20, polichinelo: 30, barra: 6, prancha: 40 }, high: { flexao: 25, agachamento: 35, abdominal: 35, polichinelo: 60, barra: 12, prancha: 90 } };
   const cap = (p, id) => (valid(p) && !easy(p) ? CAP.high : CAP.low)[id];
 
-  return { DAYS, NAMES, gym, valid, teen, allowed, limit, make, check, cap };
+  return { NAMES, week, gym, valid, teen, allowed, limit, make, check, cap };
 })();
 if (typeof module !== 'undefined') module.exports = Plan;

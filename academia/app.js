@@ -154,55 +154,93 @@
   };
 
   /* ---------- treino sob medida ---------- */
-  const fitCard = () => `<section class="card"><h3>Treino sob medida</h3><p class="muted">Informe idade, peso e altura. O treino entra sozinho na Rotina.</p><button class="btn primary block" data-act="fitOpen">${Plan.valid(S.fit) ? 'Refazer meu treino' : 'Criar meu treino'}</button></section>`;
+  const fitCard = () => `<section class="card"><h3>Treino e dieta sob medida</h3><p class="muted">Informe seus dados. A semana de treinos entra na Rotina.</p>${S.diet ? '<button class="btn ghost block" data-act="dietOpen">Ver minha dieta</button>' : ''}<button class="btn primary block" data-act="fitOpen">${Plan.valid(S.fit) ? 'Refazer meu plano' : 'Criar meu plano'}</button></section>`;
   const fitOpen = () => {
     const f = S.fit || {}, num = (id, label, v, extra) => `<label>${label}<input id="${id}" class="fi" type="number" inputmode="decimal" ${extra} value="${v || ''}"></label>`;
     const pick = (id, label, opts, v) => `<label>${label}<select id="${id}" class="fi">${opts.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
-    sheet(`<h2>Seu treino</h2>${num('fage', 'Idade (mínimo 12)', f.age, 'min="12" max="90"')}
+    sheet(`<h2>Seu plano</h2>${num('fage', 'Idade (mínimo 12)', f.age, 'min="12" max="90"')}
       <div class="two">${num('fweight', 'Peso (kg)', f.weight, 'step="0.1"')}${num('fheight', 'Altura (cm)', f.height, '')}</div>
+      ${pick('fsex', 'Sexo (para a conta)', [['m', 'Masculino'], ['f', 'Feminino']], f.sex || 'm')}
+      ${pick('fgoal', 'Objetivo', [['massa', 'Ganhar massa'], ['manter', 'Manter o peso']], f.goal || 'massa')}
+      <label>Alergias ou restrições na comida<input id="fdiet" class="fi" maxlength="120" placeholder="Ex.: sem lactose" value="${esc(f.diet || '')}"></label>
       ${pick('fplace', 'Onde vai treinar', [['academia', 'Na academia'], ['casa', 'Em casa (calistenia)']], f.place || 'academia')}
       ${pick('flevel', 'Experiência', [['novo', 'Estou começando'], ['inter', 'Já treino há alguns meses']], f.level || 'novo')}
       ${pick('fbar', 'Em casa: tem barra para se pendurar?', [['nao', 'Não'], ['sim', 'Sim']], f.bar ? 'sim' : 'nao')}
       ${pick('fpain', 'Tem dor, lesão ou problema de saúde?', [['nao', 'Não'], ['sim', 'Sim']], 'nao')}
-      <p class="note">De 12 a 17 anos o cálculo é feito no aparelho, e o treino deve ter acompanhamento de um adulto. Com 18 ou mais, idade, peso, altura e experiência são enviados à IA do Google.</p>
-      <button class="btn primary block" data-act="fitMake">Montar treino</button>`);
+      <p class="note">De 12 a 17 anos o cálculo é feito no aparelho, e o treino deve ter acompanhamento de um adulto. Com 18 ou mais, esses dados são enviados à IA do Google.</p>
+      <button class="btn primary block" data-act="fitMake">Montar treino e dieta</button>`);
+  };
+  const askAI = async prompt => {
+    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(40000), body: JSON.stringify({ prompt }) });
+    if (!r.ok) throw new Error(r.status);
+    const text = (await r.json()).candidates?.[0]?.content?.parts?.map(x => x.text || '').join('') || '';
+    return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
   };
   const askPlan = async p => {
     const base = Plan.gym(p) ? EX : CLIB, list = base.filter(e => Plan.allowed(p, e.id)).map(e => `${e.id}=${e.name}`).join('; ');
-    const [sets, reps, secs] = Plan.limit(p);
-    const prompt = `Monte um treino ${Plan.gym(p) ? 'de musculação na academia' : 'de calistenia'} seguro, 3 dias por semana. Pessoa: ${p.age} anos, ${p.weight} kg, ${p.height} cm, ${p.level === 'inter' ? 'treina há alguns meses' : 'iniciante'}. Use só estes exercícios (id=nome): ${list}. No máximo ${sets} séries, ${reps} repetições (ou ${secs} segundos nos isométricos; em cardio, reps são minutos). De 4 a 5 exercícios por dia. Responda só com JSON: {"days":[[{"id":string,"sets":number,"reps":number}]]} com exatamente 3 dias.`;
-    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(30000), body: JSON.stringify({ prompt }) });
-    if (!r.ok) throw new Error(r.status);
-    const text = (await r.json()).candidates?.[0]?.content?.parts?.map(x => x.text || '').join('') || '';
-    return Plan.check(p, JSON.parse(text.replace(/^```(json)?|```$/g, '').trim()).days, base.map(e => e.id));
+    const [sets, reps, secs] = Plan.limit(p), w = Plan.week(p);
+    const prompt = `Você é um treinador. Monte a semana de treino ${Plan.gym(p) ? 'de musculação na academia' : 'de calistenia'} com foco em desenvolvimento e segurança. Pessoa: ${p.age} anos, ${p.weight} kg, ${p.height} cm, ${p.level === 'inter' ? 'treina há alguns meses' : 'iniciante'}, objetivo ${p.goal === 'manter' ? 'manter o peso' : 'ganhar massa'}. Dias de treino, nesta ordem: ${w.names.join(' | ')}. Comece cada dia pelos exercícios compostos, equilibre empurrar e puxar e não repita o mesmo grupo forte em dias seguidos. Use só estes exercícios (id=nome): ${list}. No máximo ${sets} séries, ${reps} repetições (ou ${secs} segundos nos isométricos; em cardio, reps são minutos). De 5 a 6 exercícios por dia. Responda só com JSON: {"days":[[{"id":string,"sets":number,"reps":number}]]} com exatamente ${w.train.length} dias.`;
+    return Plan.check(p, (await askAI(prompt)).days, base.map(e => e.id));
+  };
+  /* ---------- dieta: números só para adultos; de 12 a 17, orientação de prato sem contar calorias ---------- */
+  const PLATE = [['Café da manhã', 'Uma fruta, uma fonte de proteína e um pão, cuscuz ou aveia.'], ['Almoço', 'Arroz e feijão, uma proteína e bastante salada ou legumes.'], ['Lanche', 'Fruta com iogurte, ou um sanduíche caseiro.'], ['Jantar', 'Parecido com o almoço, no tamanho da sua fome.']];
+  const makeDiet = async p => {
+    if (Plan.teen(p)) return { teen: true, meals: p.diet ? [] : PLATE };
+    const prof = { sex: p.sex, age: p.age, height: p.height, weight: p.weight, goal: p.goal, diet: p.diet };
+    if (!Calc.valid(prof)) return null;
+    const n = Calc.plan(prof, Calc.gym(S, new Date().getDay()));
+    try { // a Saúde passa a usar a mesma meta
+      const h = JSON.parse(localStorage.getItem('saude') || '{}');
+      localStorage.setItem('saude', JSON.stringify({ ...h, profile: { ...h.profile, ...prof } }));
+    } catch { /* segue sem salvar na Saúde */ }
+    let meals = null;
+    try {
+      const a = await askAI(`Monte um cardápio brasileiro de um dia, simples e barato, para um adulto com meta de ${n.kcal} kcal e ${n.protein} g de proteína, objetivo ${p.goal === 'manter' ? 'manter o peso' : 'ganhar massa'}. Alergias ou restrições (respeite sempre): ${JSON.stringify(p.diet || 'nenhuma')}. Sem suplementos. Responda só com JSON: {"meals":[{"name":string,"food":string}]} com 4 ou 5 refeições, com as quantidades em medidas caseiras.`);
+      if (Array.isArray(a.meals)) meals = a.meals.slice(0, 6).filter(m => m?.name && m?.food).map(m => [String(m.name).slice(0, 40), String(m.food).slice(0, 220)]);
+    } catch { /* usa o modelo de prato */ }
+    const ai = !!meals?.length;
+    return { kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, ai, meals: ai ? meals : p.diet ? [] : PLATE };
+  };
+  const dietOpen = () => {
+    const d = S.diet;
+    if (!d) return;
+    sheet(`<h2>Minha dieta</h2>${d.kcal ? `<div class="mini3"><div><b>${d.kcal}</b><small>kcal por dia</small></div><div><b>${d.protein} g</b><small>proteína</small></div><div><b>${d.carbs} g</b><small>carbo</small></div></div>` : ''}
+      ${d.meals.map(([n, f]) => `<div class="info"><h3>${esc(n)}</h3><p>${esc(f)}</p></div>`).join('') || '<p>Como você tem alergias ou restrições, monte o cardápio com um nutricionista.</p>'}
+      <p class="note">${d.teen ? 'Na sua idade o corpo está crescendo: coma bem, sem cortar refeições nem contar calorias, e converse com um responsável e um nutricionista.' : `${d.ai ? 'Cardápio sugerido pela IA: confira os ingredientes se tiver alergia. ' : ''}São estimativas e não substituem um nutricionista.`}</p>`);
   };
   const fitMake = async () => {
     const v = id => +String($('#' + id).value).replace(',', '.');
-    const p = { age: Math.floor(v('fage')), weight: v('fweight'), height: v('fheight'), level: $('#flevel').value, bar: $('#fbar').value === 'sim', place: $('#fplace').value };
+    const p = { age: Math.floor(v('fage')), weight: v('fweight'), height: v('fheight'), level: $('#flevel').value, bar: $('#fbar').value === 'sim', place: $('#fplace').value, sex: $('#fsex').value, goal: $('#fgoal').value, diet: $('#fdiet').value.trim().slice(0, 120) };
     if (p.age && p.age < 12) return toast('O treino é a partir de 12 anos');
     if (!Plan.valid(p)) return toast('Confira idade, peso e altura');
     if ($('#fpain').value === 'sim') return toast('Fale com um médico antes e treine com um professor');
-    const busy = Plan.DAYS.filter(d => plan(d).items.some(i => !i.auto));
+    const busy = [1, 2, 3, 4, 5, 6, 0].filter(d => plan(d).items.some(i => !i.auto));
     if (busy.length && !confirm(`Substituir o que você já montou em ${busy.map(d => DAYS[d].toLowerCase()).join(', ')}?`)) return;
     const my = ++scanRun;
-    sheet('<h2>Montando seu treino…</h2>');
+    sheet('<h2>Montando seu treino e sua dieta…</h2>');
     let days = null;
     if (!Plan.teen(p)) { try { days = await askPlan(p); } catch { /* sem IA: usa o cálculo do aparelho */ } }
     if (my !== scanRun) return;
     const ai = !!days;
     days = days || Plan.make(p);
     S.fit = p;
-    days.forEach((items, i) => {
-      S.week[Plan.DAYS[i]] = { name: Plan.gym(p) ? ['Peito, ombro e tríceps', 'Costas e bíceps', 'Pernas e abdômen'][i] : Plan.NAMES[i], items: items.map((x, n) => ({ key: `c${Date.now().toString(36)}${i}${n}`, ...(Plan.gym(p) ? { ex: x.id, name: '' } : { cali: x.id, ex: '', name: CLIB.find(e => e.id === x.id).name }), auto: true, sets: x.sets, reps: x.min ? `${x.reps} min` : x.time ? `${x.reps} s` : String(x.reps) })) };
+    const w = Plan.week(p), stamp = Date.now().toString(36);
+    [1, 2, 3, 4, 5, 6, 0].forEach(d => {
+      const i = w.train.indexOf(d);
+      S.week[d] = i < 0 ? { name: w.rest(d), items: [] } : { name: w.names[i], items: days[i].map((x, n) => ({ key: `c${stamp}${i}${n}`, ...(Plan.gym(p) ? { ex: x.id, name: '' } : { cali: x.id, ex: '', name: CLIB.find(e => e.id === x.id).name }), auto: true, sets: x.sets, reps: x.min ? `${x.reps} min` : x.time ? `${x.reps} s` : String(x.reps) })) };
     });
-    save(); close(); day = Plan.DAYS[0]; tab = 'rotina'; render();
-    toast(ai ? 'Treino montado pela IA e salvo' : 'Treino calculado e salvo');
+    const diet = await makeDiet(p);
+    if (my !== scanRun) return;
+    S.diet = diet;
+    save(); close(); day = 1; tab = 'rotina'; render(); dietOpen();
+    toast(ai ? 'Semana montada pela IA e salva' : 'Semana calculada e salva');
   };
 
   const acts = {
     info: showInfo,
     fitOpen,
     fitMake,
+    dietOpen,
     scan: pickPhoto,
     learn,
     cgroup: g => { cgroup = g; render(); },
