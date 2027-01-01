@@ -151,3 +151,13 @@ html[data-theme="light"] .water{--c:#1461d1}html[data-theme="light"] .gym{--c:#c
 #intro.wow .foot{max-width:none;padding-left:max(22px,calc(50% - 218px));padding-right:max(22px,calc(50% - 218px));padding-top:90px;background:linear-gradient(#0b0e1700,#0b0e17b3 60px,#0b0e17 130px)}
 /* logo da abertura: linha reta primeiro (desenhada), sem pulo; as pontas podem passar da caixa */
 #opening .st{stroke-linejoin:miter;animation-duration:.5s;animation-delay:.1s}
+/* cantos vermelhos da abertura (juntos cobrem uns 20% da tela): o de cima entra na primeira puxada, o de baixo na segunda */
+#opening .canto{position:absolute;width:62%;height:43%;pointer-events:none;animation:canto .75s cubic-bezier(.25,1.7,.45,1) backwards}
+#opening .canto::before,#opening .canto::after{content:'';position:absolute;inset:0;background:#e53935}
+#opening .c-cima{top:0;right:0;transform-origin:100% 0;animation-delay:.65s}
+#opening .c-cima::before{clip-path:polygon(19% 0,100% 0,100% 81%)}
+#opening .c-cima::after{clip-path:polygon(0 0,10% 0,100% 90%,100% 100%);opacity:.5}
+#opening .c-baixo{bottom:0;left:0;transform-origin:0 100%;animation-delay:1.15s}
+#opening .c-baixo::before{clip-path:polygon(0 19%,81% 100%,0 100%)}
+#opening .c-baixo::after{clip-path:polygon(0 0,100% 100%,90% 100%,0 10%);opacity:.5}
+@keyframes canto{from{transform:scale(0)}}

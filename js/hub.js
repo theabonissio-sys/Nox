@@ -13,7 +13,7 @@
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = document.createElement('div');
     el.id = 'opening';
-    el.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><path class="part st" pathLength="1" d="M16 62H40L52 62L68 62L80 62H104" fill="none" stroke="#e53935" stroke-width="11"/></svg><b>${[...'VITAHUB'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('')}</b>`;
+    el.innerHTML = `<i class="canto c-cima"></i><i class="canto c-baixo"></i><svg viewBox="0 0 120 120" aria-hidden="true"><path class="part st" pathLength="1" d="M16 62H40L52 62L68 62L80 62H104" fill="none" stroke="#e53935" stroke-width="11"/></svg><b>${[...'VITAHUB'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('')}</b>`;
     document.body.append(el);
     /* a linha nasce reta; depois cada ponta é puxada, uma de cada vez, e balança até parar */
     const line = el.querySelector('.st'), t0 = performance.now();
