@@ -160,24 +160,25 @@
     const pick = (id, label, opts, v) => `<label>${label}<select id="${id}" class="fi">${opts.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
     sheet(`<h2>Seu treino</h2>${num('fage', 'Idade (mínimo 12)', f.age, 'min="12" max="90"')}
       <div class="two">${num('fweight', 'Peso (kg)', f.weight, 'step="0.1"')}${num('fheight', 'Altura (cm)', f.height, '')}</div>
+      ${pick('fplace', 'Onde vai treinar', [['academia', 'Na academia'], ['casa', 'Em casa (calistenia)']], f.place || 'academia')}
       ${pick('flevel', 'Experiência', [['novo', 'Estou começando'], ['inter', 'Já treino há alguns meses']], f.level || 'novo')}
-      ${pick('fbar', 'Tem barra para se pendurar?', [['nao', 'Não'], ['sim', 'Sim']], f.bar ? 'sim' : 'nao')}
+      ${pick('fbar', 'Em casa: tem barra para se pendurar?', [['nao', 'Não'], ['sim', 'Sim']], f.bar ? 'sim' : 'nao')}
       ${pick('fpain', 'Tem dor, lesão ou problema de saúde?', [['nao', 'Não'], ['sim', 'Sim']], 'nao')}
       <p class="note">De 12 a 17 anos o cálculo é feito no aparelho, e o treino deve ter acompanhamento de um adulto. Com 18 ou mais, idade, peso, altura e experiência são enviados à IA do Google.</p>
       <button class="btn primary block" data-act="fitMake">Montar treino</button>`);
   };
   const askPlan = async p => {
-    const list = CLIB.filter(e => Plan.allowed(p, e.id)).map(e => `${e.id}=${e.name}`).join('; ');
+    const base = Plan.gym(p) ? EX : CLIB, list = base.filter(e => Plan.allowed(p, e.id)).map(e => `${e.id}=${e.name}`).join('; ');
     const [sets, reps, secs] = Plan.limit(p);
-    const prompt = `Monte um treino de calistenia seguro, 3 dias por semana. Pessoa: ${p.age} anos, ${p.weight} kg, ${p.height} cm, ${p.level === 'inter' ? 'treina há alguns meses' : 'iniciante'}. Use só estes exercícios (id=nome): ${list}. No máximo ${sets} séries, ${reps} repetições (ou ${secs} segundos nos isométricos). De 4 a 5 exercícios por dia. Responda só com JSON: {"days":[[{"id":string,"sets":number,"reps":number}]]} com exatamente 3 dias.`;
+    const prompt = `Monte um treino ${Plan.gym(p) ? 'de musculação na academia' : 'de calistenia'} seguro, 3 dias por semana. Pessoa: ${p.age} anos, ${p.weight} kg, ${p.height} cm, ${p.level === 'inter' ? 'treina há alguns meses' : 'iniciante'}. Use só estes exercícios (id=nome): ${list}. No máximo ${sets} séries, ${reps} repetições (ou ${secs} segundos nos isométricos; em cardio, reps são minutos). De 4 a 5 exercícios por dia. Responda só com JSON: {"days":[[{"id":string,"sets":number,"reps":number}]]} com exatamente 3 dias.`;
     const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(30000), body: JSON.stringify({ prompt }) });
     if (!r.ok) throw new Error(r.status);
     const text = (await r.json()).candidates?.[0]?.content?.parts?.map(x => x.text || '').join('') || '';
-    return Plan.check(p, JSON.parse(text.replace(/^```(json)?|```$/g, '').trim()).days, CLIB.map(e => e.id));
+    return Plan.check(p, JSON.parse(text.replace(/^```(json)?|```$/g, '').trim()).days, base.map(e => e.id));
   };
   const fitMake = async () => {
     const v = id => +String($('#' + id).value).replace(',', '.');
-    const p = { age: Math.floor(v('fage')), weight: v('fweight'), height: v('fheight'), level: $('#flevel').value, bar: $('#fbar').value === 'sim' };
+    const p = { age: Math.floor(v('fage')), weight: v('fweight'), height: v('fheight'), level: $('#flevel').value, bar: $('#fbar').value === 'sim', place: $('#fplace').value };
     if (p.age && p.age < 12) return toast('O treino é a partir de 12 anos');
     if (!Plan.valid(p)) return toast('Confira idade, peso e altura');
     if ($('#fpain').value === 'sim') return toast('Fale com um médico antes e treine com um professor');
@@ -192,7 +193,7 @@
     days = days || Plan.make(p);
     S.fit = p;
     days.forEach((items, i) => {
-      S.week[Plan.DAYS[i]] = { name: Plan.NAMES[i], items: items.map((x, n) => ({ key: `c${Date.now().toString(36)}${i}${n}`, cali: x.id, auto: true, ex: '', name: CLIB.find(e => e.id === x.id).name, sets: x.sets, reps: x.time ? `${x.reps} s` : String(x.reps) })) };
+      S.week[Plan.DAYS[i]] = { name: Plan.gym(p) ? ['Peito, ombro e tríceps', 'Costas e bíceps', 'Pernas e abdômen'][i] : Plan.NAMES[i], items: items.map((x, n) => ({ key: `c${Date.now().toString(36)}${i}${n}`, ...(Plan.gym(p) ? { ex: x.id, name: '' } : { cali: x.id, ex: '', name: CLIB.find(e => e.id === x.id).name }), auto: true, sets: x.sets, reps: x.min ? `${x.reps} min` : x.time ? `${x.reps} s` : String(x.reps) })) };
     });
     save(); close(); day = Plan.DAYS[0]; tab = 'rotina'; render();
     toast(ai ? 'Treino montado pela IA e salvo' : 'Treino calculado e salvo');

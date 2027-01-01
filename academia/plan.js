@@ -7,12 +7,17 @@ const Plan = (() => {
   const IMPACT = ['agachamento-salto', 'burpee', 'polichinelo'];
   const BAR = ['barra', 'barra-supinada', 'remada-australiana', 'barra-escapular', 'elevacao-barra', 'paralelas', 'muscle-up'];
   const NEVER = ['muscle-up', 'parada-mao', 'l-sit', 'pistol']; // avançados: só por escolha própria, nunca no automático
+  /* academia: no automático entram máquinas e exercícios fáceis; com experiência (adulto), também pesos livres */
+  const GYM = ['chest-press', 'voador', 'desenv-maquina', 'elevacao-lateral', 'triceps-polia', 'puxada', 'remada-baixa', 'voador-inverso', 'rosca-halter', 'rosca-martelo', 'leg-press', 'extensora', 'flexora-sentado', 'abdutora', 'adutora', 'panturrilha-sentado', 'abdominal-maquina', 'prancha', 'lombar', 'esteira', 'bicicleta', 'eliptico'];
+  const FREE = ['supino', 'supino-inc-halteres', 'remada-curvada', 'agachamento', 'stiff', 'hip-thrust', 'rosca-barra', 'triceps-testa', 'afundo', 'desenvolvimento'];
+  const CARDIO = ['esteira', 'bicicleta', 'eliptico'];
+  const gym = p => p.place !== 'casa';
   const teen = p => p.age < 18;
   const easy = p => teen(p) || p.level !== 'inter';
   const heavy = p => p.weight / (p.height / 100) ** 2 >= (teen(p) ? 25 : 28); // só serve para evitar impacto; não é mostrado
 
   const valid = p => !!p && p.age >= 12 && p.age <= 90 && p.weight >= 25 && p.weight <= 300 && p.height >= 120 && p.height <= 230;
-  const allowed = (p, id) => !NEVER.includes(id) && (p.bar || !BAR.includes(id)) && !(heavy(p) && IMPACT.includes(id))
+  const allowed = (p, id) => gym(p) ? GYM.includes(id) || (!easy(p) && FREE.includes(id)) : !NEVER.includes(id) && (p.bar || !BAR.includes(id)) && !(heavy(p) && IMPACT.includes(id))
     && !(easy(p) && ['barra', 'paralelas', 'flexao-declinada', 'flexao-diamante', 'elevacao-barra'].includes(id));
 
   /* teto por série: [séries, repetições, segundos] */
@@ -20,11 +25,20 @@ const Plan = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));
   const item = (p, id, sets, reps) => {
     const [S, R, T] = limit(p), time = TIME.includes(id);
+    if (CARDIO.includes(id)) return { id, sets: 1, reps: clamp(reps, 5, teen(p) ? 15 : 25), time: false, min: true };
     return { id, sets: clamp(sets, 1, S), reps: time ? clamp(reps, 10, T) : clamp(reps, 4, R), time };
   };
 
   const make = p => {
     const e = easy(p), n = teen(p) ? 8 : e ? 10 : 15, t = e ? 20 : 40, s = teen(p) ? 2 : 3;
+    if (gym(p)) {
+      const ids = [
+        ['bicicleta', e ? 'chest-press' : 'supino', 'voador', 'desenv-maquina', 'triceps-polia'],
+        ['esteira', 'puxada', 'remada-baixa', 'rosca-halter', 'prancha'],
+        ['eliptico', 'leg-press', 'extensora', 'flexora-sentado', 'abdominal-maquina'],
+      ];
+      return ids.map(d => d.map(id => item(p, id, s, TIME.includes(id) ? t : CARDIO.includes(id) ? 10 : teen(p) ? 12 : 10)));
+    }
     const push = e ? 'flexao-inclinada' : 'flexao';
     const plan = [
       [push, 'agachamento', 'prancha', 'ponte'],
@@ -46,6 +60,6 @@ const Plan = (() => {
   const CAP = { low: { flexao: 15, agachamento: 20, abdominal: 20, polichinelo: 30, barra: 6, prancha: 40 }, high: { flexao: 25, agachamento: 35, abdominal: 35, polichinelo: 60, barra: 12, prancha: 90 } };
   const cap = (p, id) => (valid(p) && !easy(p) ? CAP.high : CAP.low)[id];
 
-  return { DAYS, NAMES, valid, teen, allowed, limit, make, check, cap };
+  return { DAYS, NAMES, gym, valid, teen, allowed, limit, make, check, cap };
 })();
 if (typeof module !== 'undefined') module.exports = Plan;
