@@ -13,7 +13,7 @@
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = document.createElement('div');
     el.id = 'opening';
-    el.innerHTML = `<i class="canto c-cima"></i><i class="canto c-baixo"></i><svg viewBox="0 0 120 120" aria-hidden="true"><path class="part st" pathLength="1" d="M16 62H40L52 62L68 62L80 62H104" fill="none" stroke="#e53935" stroke-width="11"/></svg><b>${[...'VITAHUB'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('')}</b>`;
+    el.innerHTML = `<svg class="canto c-cima" viewBox="0 0 640 152"><path/></svg><svg class="canto c-baixo" viewBox="0 0 640 152"><path/></svg><svg viewBox="0 0 120 120" aria-hidden="true"><path class="part st" pathLength="1" d="M16 62H40L52 62L68 62L80 62H104" fill="none" stroke="#e53935" stroke-width="11"/></svg><b>${[...'VITAHUB'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('')}</b>`;
     document.body.append(el);
     /* a linha nasce reta; depois cada ponta é puxada, uma de cada vez, e balança até parar */
     const line = el.querySelector('.st'), t0 = performance.now();
@@ -24,6 +24,24 @@
       if (ms < 1900 && el.isConnected) requestAnimationFrame(pull);
     };
     requestAnimationFrame(pull);
+    /* um batimento em cada canto: linha reta com picos em distâncias sorteadas, que crescem e diminuem */
+    const beats = [...el.querySelectorAll('.canto path')].map((path, side) => {
+      const peaks = [];
+      for (let x = 30 + Math.random() * 60; x < 590; x += 75 + Math.random() * 110) peaks.push({ x, size: 40 + Math.random() * 26, speed: 4 + Math.random() * 4, phase: Math.random() * 6.3 });
+      return { path, peaks, start: side ? 1150 : 650 };
+    });
+    const beat = now => {
+      const ms = now - t0;
+      beats.forEach(({ path, peaks, start }) => {
+        const grow = Math.max(0, Math.min(1, (ms - start) / 300));
+        path.setAttribute('d', 'M0 76' + peaks.map(p => {
+          const h = grow * p.size * (.6 + .4 * Math.sin(ms / 1000 * p.speed + p.phase));
+          return `H${p.x.toFixed(1)}L${(p.x + 11).toFixed(1)} ${(76 - h).toFixed(1)}L${(p.x + 29).toFixed(1)} ${(76 + h).toFixed(1)}L${(p.x + 40).toFixed(1)} 76`;
+        }).join('') + 'H640');
+      });
+      if (el.isConnected) requestAnimationFrame(beat);
+    };
+    requestAnimationFrame(beat);
     const bye = () => { el.classList.add('bye'); setTimeout(() => el.remove(), 450); };
     el.onclick = bye;
     setTimeout(bye, 3500);
