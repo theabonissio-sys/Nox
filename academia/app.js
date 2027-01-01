@@ -605,7 +605,7 @@
     setInterval(syncSocial, 6000); document.addEventListener('visibilitychange', syncSocial); setTimeout(syncSocial, 1500);
   }
   Object.assign(acts, { replayOpen: async id => { if (!(await Replay.open(id))) { toast('O vídeo já foi apagado (12 horas)'); render(); } } });
-  const TABS = [['hoje', 'Hoje', 'home'], ['rotina', 'Rotina', 'calendar'], ['aparelhos', 'Aparelhos', 'dumbbell'], ['calistenia', 'Calistenia', 'cali'], ['programa', 'Programa', 'target']];
+  const TABS = [['hoje', 'Hoje', 't-hoje'], ['rotina', 'Rotina', 't-rotina'], ['aparelhos', 'Aparelhos', 't-aparelhos'], ['calistenia', 'Calistenia', 't-calistenia'], ['programa', 'Programa', 't-programa']];
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {
     const v = $('#view');

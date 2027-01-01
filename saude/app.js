@@ -424,7 +424,7 @@
   };
   const endIntro = () => { $('#intro').hidden = true; S.seen = true; save(); };
 
-  const TABS = [['plano', 'Plano', 'target'], ['scanner', 'Scanner', 'scan'], ['receitas', 'Receitas', 'food'], ['historico', 'Histórico', 'chart'], ['perfil', 'Perfil', 'user']];
+  const TABS = [['plano', 'Plano', 't-plano'], ['scanner', 'Scanner', 't-scanner'], ['receitas', 'Receitas', 't-receitas'], ['historico', 'Histórico', 't-historico'], ['perfil', 'Perfil', 't-perfil']];
   let tab = 'plano', shown;
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {

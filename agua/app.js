@@ -133,7 +133,7 @@ let ix=null;
 $('#intro').addEventListener('pointerdown',e=>ix=e.target.closest('input,select,button')?null:e.clientX);
 $('#intro').addEventListener('pointerup',e=>{if(ix===null)return;const dx=e.clientX-ix;ix=null;if(dx<-60&&step<(tour?4:5))next();else if(dx>60)back()});
 
-const TABS=[['0','Início','home'],['1','Missões','target'],['2','Registrar','plus'],['3','Conquistas','trophy'],['4','Perfil','user']];
+const TABS=[['0','Início','t-agua'],['1','Missões','t-missoes'],['2','Registrar','t-beber'],['3','Conquistas','trophy'],['4','Perfil','t-perfil']];
 let wheel,shown;
 function go(i){tab=i;render();scrollTo(0,0)}
 function render(){document.documentElement.dataset.theme=S.light?'light':'dark';$('#intro').hidden=S.ok;$('#nav').hidden=$('#view').hidden=!S.ok;

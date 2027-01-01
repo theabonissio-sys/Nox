@@ -10,7 +10,7 @@
   const num = n => n.toLocaleString('pt-BR');
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const QUALITY = ['Muito ruim', 'Ruim', 'Regular', 'Boa', 'Ótima'];
-  const TABS = [['inicio', 'Início', 'home'], ['calendario', 'Calendário', 'calendar'], ['progresso', 'Progresso', 'chart'], ['conquistas', 'Conquistas', 'trophy'], ['config', 'Ajustes', 'gear']];
+  const TABS = [['inicio', 'Início', 't-noite'], ['calendario', 'Calendário', 't-noites'], ['progresso', 'Progresso', 't-evolucao'], ['conquistas', 'Conquistas', 'trophy'], ['config', 'Ajustes', 'gear']];
 
   const S = {
     records: [], rewards: [], settings: L.cleanSettings(), session: null, tab: 'inicio', day: L.today(),

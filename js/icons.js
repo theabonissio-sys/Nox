@@ -34,3 +34,22 @@ const ICONS = {
 };
 const icon = (name, cls = '') =>
   `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+/* Ícones das abas: cada um mostra o que a aba faz. */
+Object.assign(ICONS, {
+  't-hoje': 'M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1zM4 9.500h16M8 3v4M16 3v4M8.500 14.500l2.500 2.500 4.500-4.500',
+  't-rotina': 'M19.500 9A8 8 0 005 8M5 3.500V8h4.500M4.500 15A8 8 0 0019 16M19 20.500V16h-4.500',
+  't-aparelhos': 'M7 6.500v11M4 8.500v7M17 6.500v11M20 8.500v7M7 12h10M2 12h2M20 12h2',
+  't-calistenia': 'M2.500 4h19M6.500 4l3 7h5l3-7M12 6.500a2 2 0 100 4 2 2 0 000-4zM12 11v5M12 16l-2.500 5M12 16l2.500 5',
+  't-programa': 'M3 20h5v-4h5v-4h5V3M18 3l4 2-4 2',
+  't-plano': 'M9 4H6v17h12V4h-3M9 3h6v3H9zM9 11l1.500 1.500L13.500 10M9 16.500h6',
+  't-scanner': 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10M9 8.500h6M9 15.500h6',
+  't-receitas': 'M7 14a4 4 0 11.5-8 5 5 0 019 0 4 4 0 11.5 8v6H7zM7 17h10',
+  't-historico': 'M4 12a8 8 0 102.500-5.800M4 3.500V8h4.500M12 8v4.500l3 2',
+  't-perfil': 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7a3 3 0 100 6 3 3 0 000-6zM6.500 18.500c1-5 10-5 11 0',
+  't-agua': 'M12 3s-7 7.500-7 12a7 7 0 0014 0c0-4.500-7-12-7-12zM8.500 15a3.500 3.500 0 003.500 3.500',
+  't-missoes': 'M5 21V4M5 4c5-3 8 3 14 0v9c-6 3-9-3-14 0',
+  't-beber': 'M4 5h11l-1.500 15h-8zM5 11h9M19 7v6M16 10h6',
+  't-noite': 'M17 14.500A7.500 7.500 0 019 4a8.500 8.500 0 1010.500 12.500 7.500 7.500 0 01-2.500-2zM17 3v5M14.500 5.500h5',
+  't-noites': 'M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1zM4 10h16M8 4v4M16 4v4M14.500 16.500a3 3 0 01-3.500-4 3 3 0 103.500 4z',
+  't-evolucao': 'M4 4v16h16M7 15l4-4 3 2.500 5-6M15.500 7.500H19V11',
+});
