@@ -27,17 +27,20 @@
     /* um batimento em cada canto: linha reta com picos em distâncias sorteadas, que crescem e diminuem */
     const beats = [...el.querySelectorAll('.canto path')].map((path, side) => {
       const peaks = [];
-      for (let x = 30 + Math.random() * 60; x < 590; x += 75 + Math.random() * 110) peaks.push({ x, size: 40 + Math.random() * 26, speed: 4 + Math.random() * 4, phase: Math.random() * 6.3 });
-      return { path, peaks, start: side ? 1150 : 650 };
+      let x = Math.random() * 60;
+      for (; x < 720; x += 75 + Math.random() * 110) peaks.push({ x, size: 40 + Math.random() * 26, speed: 4 + Math.random() * 4, phase: Math.random() * 6.3 });
+      return { path, peaks, cycle: x, start: side ? 1150 : 650 };
     });
     const beat = now => {
       const ms = now - t0;
-      beats.forEach(({ path, peaks, start }) => {
+      beats.forEach(({ path, peaks, cycle, start }) => {
         const grow = Math.max(0, Math.min(1, (ms - start) / 300));
-        path.setAttribute('d', 'M0 76' + peaks.map(p => {
+        /* os picos deslizam pela linha e voltam pelo outro lado, mantendo as distâncias sorteadas */
+        const moving = peaks.map(p => ({ ...p, x: (p.x + ms * .11) % cycle - 50 })).sort((a, b) => a.x - b.x);
+        path.setAttribute('d', 'M-60 76' + moving.map(p => {
           const h = grow * p.size * (.6 + .4 * Math.sin(ms / 1000 * p.speed + p.phase));
           return `H${p.x.toFixed(1)}L${(p.x + 11).toFixed(1)} ${(76 - h).toFixed(1)}L${(p.x + 29).toFixed(1)} ${(76 + h).toFixed(1)}L${(p.x + 40).toFixed(1)} 76`;
-        }).join('') + 'H640');
+        }).join('') + 'H700');
       });
       if (el.isConnected) requestAnimationFrame(beat);
     };
