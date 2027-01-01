@@ -20,7 +20,7 @@
   const edit = d => (S.week[d] = S.week[d] || { name: '', items: [] });
   const info = it => EX.find(e => e.id === it.ex);
   const label = it => info(it)?.name || it.name || 'Exercício';
-  const thumb = it => info(it) ? `<img src="img/${info(it).id}-0.jpg" alt="" loading="lazy">` : `<span class="stat-ico">${icon('dumbbell')}</span>`;
+  const thumb = it => it.cali ? (CLIB.find(e => e.id === it.cali)?.photo ? `<img src="img/c-${it.cali}-0.jpg" alt="" loading="lazy">` : `<span class="stat-ico">${icon('dumbbell')}</span>`) : info(it) ? `<img src="img/${info(it).id}-0.jpg" alt="" loading="lazy">` : `<span class="stat-ico">${icon('dumbbell')}</span>`;
   const header = (title, sub) => `<header class="top"><div><p class="muted">${sub}</p><h1>${title}</h1></div><a class="brand" href="../index.html">‹ VITAHUB</a></header>`;
   const lastLoad = (key, before) => Object.keys(S.log).filter(d => d < before && S.log[d][key]?.load).sort().reverse().map(d => S.log[d][key].load)[0];
 
@@ -35,7 +35,7 @@
       `<section class="card"><div class="row between"><h3>${done === p.items.length ? 'Treino concluído' : 'Progresso'}</h3><span class="muted">${done} de ${p.items.length}</span></div><div class="bar"><i style="width:${done / p.items.length * 100}%"></i></div></section>` +
       p.items.map(it => {
         const l = log[it.key] || {}, prev = lastLoad(it.key, date);
-        return `<article class="card ex ${l.done ? 'done' : ''}"><button class="ex-head" data-act="info" data-v="${esc(it.ex || '')}">${thumb(it)}<span><b>${esc(label(it))}</b><small>${esc(it.sets)} séries de ${esc(it.reps)}${prev ? ` · última: ${esc(prev)} kg` : ''}</small></span></button>
+        return `<article class="card ex ${l.done ? 'done' : ''}"><button class="ex-head" data-act="${it.cali ? 'learn' : 'info'}" data-v="${esc(it.cali || it.ex || '')}">${thumb(it)}<span><b>${esc(label(it))}</b><small>${esc(it.sets)} séries de ${esc(it.reps)}${prev ? ` · última: ${esc(prev)} kg` : ''}</small></span></button>
         <div class="two"><label>Carga (kg)<input type="number" inputmode="decimal" min="0" max="999" data-load="${it.key}" value="${esc(l.load || '')}"></label><button class="btn ${l.done ? 'primary' : 'ghost'}" data-act="done" data-v="${it.key}">${icon('check')} ${l.done ? 'Feito' : 'Marcar'}</button></div></article>`;
       }).join('') + `<button class="btn ${done === p.items.length ? 'ghost' : 'primary'} block" data-act="doneAll" data-v="${done === p.items.length ? 0 : 1}">${icon('check')} ${done === p.items.length ? 'Desmarcar treino' : 'Marcar treino como feito'}</button><button class="btn ghost block" data-act="rest">${icon('clock')} Descanso de 60 s</button>`;
   };
@@ -46,7 +46,7 @@
       `<div class="chips">${DAYS.map((n, i) => `<button class="${i === day ? 'on' : ''}" data-act="day" data-v="${i}">${n.slice(0, 3)}${plan(i).items.length ? ' •' : ''}</button>`).join('')}</div>
       <section class="card form"><label>Nome do treino de ${DAYS[day].toLowerCase()}<input id="dayname" maxlength="40" placeholder="Ex.: Peito e tríceps" value="${esc(p.name)}"></label></section>
       ${p.items.map(it => `<article class="card ex"><div class="row">${thumb(it)}<span class="grow"><b>${esc(label(it))}</b><small>${esc(it.sets)} × ${esc(it.reps)}</small></span><button class="icon-btn" aria-label="Remover" data-act="remove" data-v="${it.key}">${icon('trash')}</button></div></article>`).join('')}
-      <button class="btn primary block" data-act="add">${icon('plus')} Adicionar exercício</button>`;
+      <button class="btn primary block" data-act="add">${icon('plus')} Adicionar exercício</button>${fitCard()}`;
   };
 
   const groups = () => ['Todos', ...new Set(EX.map(e => e.group))];
@@ -153,8 +153,55 @@
     i.onchange = () => i.files[0] && scanMachine(i.files[0]); i.click();
   };
 
+  /* ---------- treino sob medida ---------- */
+  const fitCard = () => `<section class="card"><h3>Treino sob medida</h3><p class="muted">Informe idade, peso e altura. O treino entra sozinho na Rotina.</p><button class="btn primary block" data-act="fitOpen">${Plan.valid(S.fit) ? 'Refazer meu treino' : 'Criar meu treino'}</button></section>`;
+  const fitOpen = () => {
+    const f = S.fit || {}, num = (id, label, v, extra) => `<label>${label}<input id="${id}" class="fi" type="number" inputmode="decimal" ${extra} value="${v || ''}"></label>`;
+    const pick = (id, label, opts, v) => `<label>${label}<select id="${id}" class="fi">${opts.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+    sheet(`<h2>Seu treino</h2>${num('fage', 'Idade (mínimo 12)', f.age, 'min="12" max="90"')}
+      <div class="two">${num('fweight', 'Peso (kg)', f.weight, 'step="0.1"')}${num('fheight', 'Altura (cm)', f.height, '')}</div>
+      ${pick('flevel', 'Experiência', [['novo', 'Estou começando'], ['inter', 'Já treino há alguns meses']], f.level || 'novo')}
+      ${pick('fbar', 'Tem barra para se pendurar?', [['nao', 'Não'], ['sim', 'Sim']], f.bar ? 'sim' : 'nao')}
+      ${pick('fpain', 'Tem dor, lesão ou problema de saúde?', [['nao', 'Não'], ['sim', 'Sim']], 'nao')}
+      <p class="note">De 12 a 17 anos o cálculo é feito no aparelho, e o treino deve ter acompanhamento de um adulto. Com 18 ou mais, idade, peso, altura e experiência são enviados à IA do Google.</p>
+      <button class="btn primary block" data-act="fitMake">Montar treino</button>`);
+  };
+  const askPlan = async p => {
+    const list = CLIB.filter(e => Plan.allowed(p, e.id)).map(e => `${e.id}=${e.name}`).join('; ');
+    const [sets, reps, secs] = Plan.limit(p);
+    const prompt = `Monte um treino de calistenia seguro, 3 dias por semana. Pessoa: ${p.age} anos, ${p.weight} kg, ${p.height} cm, ${p.level === 'inter' ? 'treina há alguns meses' : 'iniciante'}. Use só estes exercícios (id=nome): ${list}. No máximo ${sets} séries, ${reps} repetições (ou ${secs} segundos nos isométricos). De 4 a 5 exercícios por dia. Responda só com JSON: {"days":[[{"id":string,"sets":number,"reps":number}]]} com exatamente 3 dias.`;
+    const r = await fetch(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(30000), body: JSON.stringify({ prompt }) });
+    if (!r.ok) throw new Error(r.status);
+    const text = (await r.json()).candidates?.[0]?.content?.parts?.map(x => x.text || '').join('') || '';
+    return Plan.check(p, JSON.parse(text.replace(/^```(json)?|```$/g, '').trim()).days, CLIB.map(e => e.id));
+  };
+  const fitMake = async () => {
+    const v = id => +String($('#' + id).value).replace(',', '.');
+    const p = { age: Math.floor(v('fage')), weight: v('fweight'), height: v('fheight'), level: $('#flevel').value, bar: $('#fbar').value === 'sim' };
+    if (p.age && p.age < 12) return toast('O treino é a partir de 12 anos');
+    if (!Plan.valid(p)) return toast('Confira idade, peso e altura');
+    if ($('#fpain').value === 'sim') return toast('Fale com um médico antes e treine com um professor');
+    const busy = Plan.DAYS.filter(d => plan(d).items.some(i => !i.auto));
+    if (busy.length && !confirm(`Substituir o que você já montou em ${busy.map(d => DAYS[d].toLowerCase()).join(', ')}?`)) return;
+    const my = ++scanRun;
+    sheet('<h2>Montando seu treino…</h2>');
+    let days = null;
+    if (!Plan.teen(p)) { try { days = await askPlan(p); } catch { /* sem IA: usa o cálculo do aparelho */ } }
+    if (my !== scanRun) return;
+    const ai = !!days;
+    days = days || Plan.make(p);
+    S.fit = p;
+    days.forEach((items, i) => {
+      S.week[Plan.DAYS[i]] = { name: Plan.NAMES[i], items: items.map((x, n) => ({ key: `c${Date.now().toString(36)}${i}${n}`, cali: x.id, auto: true, ex: '', name: CLIB.find(e => e.id === x.id).name, sets: x.sets, reps: x.time ? `${x.reps} s` : String(x.reps) })) };
+    });
+    save(); close(); day = Plan.DAYS[0]; tab = 'rotina'; render();
+    toast(ai ? 'Treino montado pela IA e salvo' : 'Treino calculado e salvo');
+  };
+
   const acts = {
     info: showInfo,
+    fitOpen,
+    fitMake,
     scan: pickPhoto,
     learn,
     cgroup: g => { cgroup = g; render(); },
@@ -265,7 +312,11 @@
   /* ---------- programa de 12 semanas ---------- */
   let progRun = false;
   const prs = () => Object.fromEntries(Object.keys(Prog.NAMES).map(id => [id, best(id)]));
-  const curSess = () => Prog.session((S.prog?.n || 0) + 1, prs());
+  const curSess = () => {
+    const s = Prog.session((S.prog?.n || 0) + 1, prs());
+    s.blocks.forEach(b => { if (b.target) b.target = Math.min(b.target, Plan.cap(S.fit, b.id)); }); // limite por série
+    return s;
+  };
   const progNote = r => {
     if (!progRun || !S.prog?.on || !(r.reps > 0)) { progRun = false; return 0; }
     progRun = false;
@@ -281,7 +332,7 @@
       `<section class="card hero"><strong class="walk-dist">12</strong><span class="muted">semanas, 3 treinos por semana</span></section>
       <section class="card"><p>Cada treino diz o que fazer hoje. As metas saem do seu recorde e sobem sozinhas a cada semana, com descanso ativo nas semanas 4, 8 e 12.</p>
       <p class="muted">Sem equipamento, só o chão. O primeiro treino é um teste para achar seu ponto de partida.</p></section>
-      <button class="btn primary block" data-act="progStart">Começar o programa</button>`;
+      <button class="btn primary block" data-act="progStart">Começar o programa</button>${fitCard()}`;
     const s = curSess(), fin = (S.prog.n || 0) >= Prog.WEEKS * Prog.PER, pct = Math.round((S.prog.n || 0) / (Prog.WEEKS * Prog.PER) * 100);
     const p = prs(), v7 = weekVol(7, 0), v14 = weekVol(14, 7), diff = v14 ? Math.round((v7 - v14) / v14 * 100) : null;
     let w = 0; try { const sv = JSON.parse(localStorage.getItem('saude') || '{}').profile; if (sv?.weight >= 40) w = Math.round(sv.weight * 1.8); } catch (e) { /* sem perfil */ }
@@ -295,7 +346,7 @@
       <section class="card"><h3>Seus recordes</h3>${Object.keys(Prog.NAMES).map(id => `<div class="row between lt-row"><span>${Prog.NAMES[id]}</span><b>${p[id] ? show(id, p[id]) : '—'}</b></div>`).join('')}<p class="muted">Ficam guardados, mesmo com o vídeo apagado.</p></section>
       ${up.length ? `<section class="card"><h3>Hora de evoluir</h3>${up.filter(x => p[x.id] > 0).map(x => `<p>${Prog.NAMES[x.id]}: faça <b>${x.l}</b>. Próxima variação com ${x.n.at}${x.id === 'prancha' ? ' s' : ' reps'}: ${x.n.name}.</p>`).join('') || '<p class="muted">Faça o teste para ver sua variação.</p>'}</section>` : ''}
       ${w ? `<section class="card"><h3>Para crescer</h3><p>Meta de proteína: <b>${w} g por dia</b>. Ovo, frango, feijão e arroz fecham a conta com pouco dinheiro.</p><a class="btn ghost block" href="../saude/" style="text-align:center">Receitas pelo meu orçamento</a></section>` : '<section class="card"><h3>Para crescer</h3><p class="muted">Coloque peso e altura em Saúde para ver sua meta de proteína e receitas baratas.</p><a class="btn ghost block" href="../saude/" style="text-align:center">Abrir Saúde</a></section>'}
-      <button class="link" data-act="progReset">Reiniciar programa</button>`;
+      ${fitCard()}<button class="link" data-act="progReset">Reiniciar programa</button>`;
   };
   let chal = null, last = null;
   const run = (id, opts) => Cali.start(id, r => {
