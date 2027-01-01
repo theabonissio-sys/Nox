@@ -1,5 +1,5 @@
 a.brand{text-decoration:none;padding:6px 0}
-.ex{display:flex;flex-direction:column;gap:12px}.ex.done{border-color:#ffb057}
+.ex{display:flex;flex-direction:column;gap:12px}.ex.done{border-color:#e53935}
 .ex-head{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:none;border:0;padding:0;color:inherit}
 .ex img{width:84px;height:66px;object-fit:cover;border-radius:14px;flex-shrink:0;background:#fff2}
 .ex b{display:block}.ex small,.catalog small{color:var(--muted)}
@@ -19,7 +19,7 @@ a.brand{text-decoration:none;padding:6px 0}
 @keyframes desce{to{opacity:0;transform:translateY(60%) scale(.85)}}
 .dial{position:relative;width:150px;height:150px;display:grid;place-items:center;text-align:center}
 .dial svg{position:absolute;inset:0;width:100%;height:100%;rotate:-90deg}
-.dial circle{fill:none;stroke:var(--soft);stroke-width:9}.dial circle.left{stroke:#ffb057;stroke-linecap:round;stroke-dasharray:100}
+.dial circle{fill:none;stroke:var(--soft);stroke-width:9}.dial circle.left{stroke:#e53935;stroke-linecap:round;stroke-dasharray:100}
 .dial div{position:relative;line-height:1}.dial b{display:block;font-size:3.2rem;font-variant-numeric:tabular-nums;letter-spacing:-.04em}.dial small{color:var(--muted)}
 .rest p{font-weight:700}
 .walk-dist{font-size:3.4rem;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}

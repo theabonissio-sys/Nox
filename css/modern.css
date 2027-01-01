@@ -4,9 +4,9 @@
 
 :root{--a:#9a96ff;--al:#5148d8;--bgd:#0b0b15;--bgl:#f4f4fb}
 :root[data-mod="hub"]{--a:#e53935;--al:#c62828;--bgd:#0a0c12;--bgl:#f3f5fa}
-:root[data-mod="agua"]{--a:#38d6bb;--al:#0b8a77;--bgd:#07141a;--bgl:#eef7f8}
-:root[data-mod="gym"]{--a:#ff9442;--al:#c0520b;--bgd:#140e09;--bgl:#faf4ef}
-:root[data-mod="food"]{--a:#6ccd76;--al:#2b7a36;--bgd:#09130c;--bgl:#f1f7f1}
+:root[data-mod="agua"]{--a:#2f80ff;--al:#1461d1;--bgd:#070e1a;--bgl:#eef4fd}
+:root[data-mod="gym"]{--a:#e53935;--al:#c62828;--bgd:#140a0a;--bgl:#faf0f0}
+:root[data-mod="food"]{--a:#ff9442;--al:#c0520b;--bgd:#140e09;--bgl:#faf4ef}
 
 html:root,html:root[data-theme="dark"]{
   --acc:var(--a);--on:#0a0c10;
@@ -178,3 +178,5 @@ input,select{background:var(--soft);border-radius:14px}
 :root:root[data-mod="hub"]{--on:#fff}
 body a.btn{text-decoration:none}
 :root:root[data-mod="hub"] .btn.primary{color:#fff}
+:root:root[data-mod="gym"],:root:root[data-mod="agua"]{--on:#fff}
+:root:root[data-mod="gym"] .btn.primary,:root:root[data-mod="agua"] .btn.primary{color:#fff}

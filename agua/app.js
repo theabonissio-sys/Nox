@@ -101,7 +101,7 @@ function clean(d){const date=/^\d{4}-\d\d-\d\d$/,time=/^([01]\d|2[0-3]):[0-5]\d$
 for(const[k,v]of Object.entries(d.days)){if(!date.test(k)||!(v.goal>=1000&&v.goal<=3500))throw 0;s.days[k]={goal:+v.goal,log:v.log.map(l=>{if(!(l.ml>=50&&l.ml<=1000)||!time.test(l.time))throw 0;return{ml:+l.ml,time:l.time}})}}
 s.ok=true;s.goal=Math.max(1000,Math.min(3500,+d.goal||2000));s.frozen=(d.frozen||[]).filter(k=>date.test(k));for(const k of['w','m','c'])s.seen[k]=d.seen?.[k]?1:0;s.light=!!d.light;s.remind=[60,120,180].includes(d.remind)?d.remind:0;if(time.test(d.from))s.from=d.from;if(time.test(d.to))s.to=d.to;return s}
 async function restore(f){try{S=clean(JSON.parse(await f.text()));save();render();toast('Restaurado')}catch(e){toast('Arquivo inválido')}}
-function share(){const n=count(medals(),m=>m[3]);Share.open({spec:{theme:'cyan',kicker:'Sequência de água',medal:{tier:3,num:streak(),color:'#38d6bb',band:'SEQUÊNCIA'},title:`Nível ${level()}`,sub:'Bebendo água todos os dias.',stats:[{v:streak(),l:'Dias seguidos'},{v:n,l:'Medalhas'},{v:level(),l:'Nível'}],cta:'Consegue me alcançar?'},text:`Estou há ${streak()} dias batendo a meta de água no VitaHub.`,name:'agua-vitahub'})}
+function share(){const n=count(medals(),m=>m[3]);Share.open({spec:{theme:'cyan',kicker:'Sequência de água',medal:{tier:3,num:streak(),color:'#2f80ff',band:'SEQUÊNCIA'},title:`Nível ${level()}`,sub:'Bebendo água todos os dias.',stats:[{v:streak(),l:'Dias seguidos'},{v:n,l:'Medalhas'},{v:level(),l:'Nível'}],cta:'Consegue me alcançar?'},text:`Estou há ${streak()} dias batendo a meta de água no VitaHub.`,name:'agua-vitahub'})}
 
 // ---- introdução e tutorial ----
 let tour=false;
