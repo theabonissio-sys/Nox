@@ -192,3 +192,13 @@ body a.btn{text-decoration:none}
 .play .ico.an-moon{animation-name:an-rock}@keyframes an-rock{0%{transform:rotate(-22deg)}45%{transform:rotate(9deg)}75%{transform:rotate(-4deg)}}
 .play .ico.an-p-salto{animation-name:an-hop}@keyframes an-hop{30%{transform:translateY(-6px)}55%{transform:translateY(0) scaleY(.9)}}
 @media (prefers-reduced-motion:reduce){.play .ico.an,.play .ico.an path{animation:none}}
+
+/* blocos visuais usados em todos os setores */
+.vh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vh-grid.three{grid-template-columns:repeat(3,1fr);gap:8px}
+.vh-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:18px 8px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--text);font-family:inherit;text-decoration:none}
+.vh-tile .ico{width:38px;height:38px;color:var(--acc);stroke-width:1.6}.vh-tile b{font-size:1rem;line-height:1.25}.vh-tile strong{font-size:1.4rem;line-height:1.1}.vh-tile small{font-size:.85rem;line-height:1.2}
+.vh-tile.main{background:var(--acc);border-color:transparent;color:var(--on)}.vh-tile.main .ico{color:var(--on)}.vh-tile.wide{grid-column:1/-1}
+.vh-ring{position:relative;width:200px;height:200px;margin:0 auto}.vh-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.vh-ring circle{fill:none;stroke:var(--soft);stroke-width:10}.vh-ring circle.v{stroke:var(--acc);stroke-linecap:round}
+.vh-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.vh-ring strong{font-size:2.9rem;line-height:1;letter-spacing:-.03em}.vh-ring small{font-size:.95rem;margin-top:6px}
+details.vh-more summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center;justify-content:center;gap:6px}

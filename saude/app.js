@@ -28,20 +28,23 @@
   const eaten = () => meals().reduce((a, m) => ({ kcal: a.kcal + m.kcal, protein: a.protein + m.protein }), { kcal: 0, protein: 0 });
   const header = (title, sub) => `<header class="top"><div><p class="muted">${sub}</p><h1>${title}</h1></div><a class="brand" href="../index.html">‹ VITAHUB</a></header>`;
   const bar = p => `<div class="bar"><i style="width:${Math.min(100, p * 100)}%"></i></div>`;
-  const NOTE = '<p class="note center">Isso é apenas uma aproximação.</p>';
+  const NOTE = '<p class="note center">Valores aproximados.</p>';
+  const ring = (v, big, small) => `<div class="vh-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="v" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${Math.min(100, Math.max(0, v * 100))} 100"/></svg><div><strong>${big}</strong><small>${small}</small></div></div>`;
+  const tile = (act, ic, name, extra = '', cls = '') => `<button class="vh-tile ${cls}" data-act="${act}" ${extra}>${iconAn(ic)}<b>${name}</b></button>`;
 
   /* ---------- telas ---------- */
   const planView = () => {
     const p = plan(), g = gym(), e = eaten();
-    if (!p) return header('Seu plano', 'Saúde') + `<section class="card empty">${icon('user')}<h3>Conte sobre você</h3><p>Com idade, altura e peso eu calculo suas calorias.</p><button class="btn primary block" data-act="go" data-v="perfil">Preencher dados</button></section>` + daily.mealsCard();
-    return header('Seu plano', S.profile.goal === 'manter' ? 'Manter o peso' : 'Ganhar massa') + `
-      <section class="card hero"><p class="eyebrow">COMA POR DIA</p><strong class="big">${p.kcal}</strong><span class="muted">kcal · você gasta cerca de ${p.spend}</span>${bar(e.kcal / p.kcal)}<span class="muted">Hoje: ${e.kcal} kcal${e.kcal < p.kcal ? ` · faltam ${p.kcal - e.kcal}` : ''}</span></section>
-      <div class="macros"><div class="card"><small>Proteína</small><b>${p.protein} g</b><small>hoje ${e.protein} g</small></div><div class="card"><small>Carbo</small><b>${p.carbs} g</b></div><div class="card"><small>Gordura</small><b>${p.fat} g</b></div></div>
-      <section class="card"><h3>Treino de hoje</h3><p class="muted">${g.exercises ? `${esc(g.name || 'Treino')} · ${g.exercises} exercícios · gasto estimado de ${p.burn} kcal` : 'Nenhum treino anotado para hoje na Academia.'}</p>
-      ${S.profile.goal === 'manter' ? '' : '<p class="note">Para ganhar massa não é preciso queimar uma meta de calorias: o caminho é treinar força, comer um pouco acima do que gasta, bater a proteína e dormir bem.</p>'}
-      <button class="btn ghost block" data-act="review">${icon('sparkle')} Avaliar com IA</button></section>
-      <button class="btn ghost block" data-act="whatNow">${icon('food')} O que como agora?</button>
-      ${daily.mealsCard()}${NOTE}`;
+    if (!p) return header('Hoje', 'Alimentação') + `<section class="card empty">${iconAn('user')}<h3>Conte sobre você</h3><button class="btn primary block" data-act="go" data-v="perfil">Preencher dados</button></section>` + daily.mealsCard();
+    const left = p.kcal - e.kcal;
+    const macro = (n, v, sub) => `<div class="card"><small>${n}</small><b>${v} g</b>${sub === undefined ? '' : bar(sub)}</div>`;
+    return header('Hoje', S.profile.goal === 'manter' ? 'Manter o peso' : 'Ganhar massa') + `
+      <section class="card">${ring(e.kcal / p.kcal, Math.abs(left), left >= 0 ? 'kcal faltam' : 'kcal a mais')}<p class="center"><b>${e.kcal}</b> de ${p.kcal} kcal</p></section>
+      <div class="macros">${macro('Proteína', p.protein, e.protein / p.protein)}${macro('Carbo', p.carbs)}${macro('Gordura', p.fat)}</div>
+      <div class="vh-grid">${tile('whatNow', 'food', 'O que comer?')}${tile('review', 'sparkle', 'Avaliar meu dia')}</div>
+      ${daily.mealsCard()}
+      <section class="card"><div class="row between"><b>${g.exercises ? esc(g.name || 'Treino de hoje') : 'Sem treino hoje'}</b><span>${g.exercises ? `≈ ${p.burn} kcal` : ''}</span></div>
+      <details class="vh-more"><summary>Sobre as contas</summary><p>Você gasta cerca de ${p.spend} kcal por dia.${S.profile.goal === 'manter' ? '' : ' Para ganhar massa: treine força, coma um pouco acima disso, bata a proteína e durma bem.'}</p></details></section>${NOTE}`;
   };
 
   const historyCard = () => `<section class="card"><h3>Histórico de produtos</h3>${S.products.map((p, i) => `<div class="mini"><button class="grow hist" data-act="open" data-v="${i}"><b>${esc(p.name)}</b><small>${num(p.kcal)} kcal · ${esc(p.portion)}</small></button><button class="icon-btn" aria-label="Remover do histórico" data-act="forget" data-v="${i}">${icon('trash')}</button></div>`).join('') || '<p class="muted">Os produtos que você escanear aparecem aqui.</p>'}</section>`;
@@ -160,19 +163,16 @@
     })();
   };
   const budErr = e => sheet(`<h2>Não deu certo</h2><p class="muted">${esc(e.name === 'TimeoutError' ? 'A IA demorou demais. Tente de novo.' : e instanceof TypeError ? 'Sem conexão. Confira a internet.' : e.message)}</p><button class="btn ghost block" data-act="budOpenFlow">Tentar de novo</button>`);
-  const recipesView = () => header('Receitas', 'Do seu orçamento ou do que você escaneou') + `<button class="scan-card budget" data-act="budOpenFlow">${icon('wallet')}<span><b>Receita pelo meu orçamento</b><small>Diga quanto tem, escolha as comidas e os aparelhos</small></span></button>` + daily.shopCard() +
-    (cooking ? '<p class="muted pulse center">Criando sugestões…</p>' : recipeError ? `<p class="muted center">${recipeError}</p>` : '') +
-    (S.recipes.map((r, i) => `<section class="card recipe">${fit(r)}<button class="hist" data-act="recipe" data-v="${i}"><b>${esc(r.name)}</b><small class="muted">${r.minutes} min · ver preparo</small></button>
-      <div class="macros four"><div class="card"><small>kcal</small><b>${r.kcal}</b></div><div class="card"><small>Prot.</small><b>${r.protein} g</b></div><div class="card"><small>Carbo</small><b>${r.carbs} g</b></div><div class="card"><small>Gord.</small><b>${r.fat} g</b></div></div></section>`).join('') ||
-      `<section class="card empty">${icon('food')}<h3>Nenhuma receita ainda</h3><p>Escaneie um prato ou produto e as sugestões aparecem aqui.</p></section>`) +
-    '<p class="note center">Receitas criadas por IA; valores aproximados. Com alergia, confira cada ingrediente.</p>';
+  const recipesView = () => header('Receitas', 'Escolha e cozinhe') + `<button class="scan-card budget" data-act="budOpenFlow">${iconAn('wallet')}<span><b>Pelo meu orçamento</b></span></button>` + daily.shopCard() +
+    (cooking ? '<p class="pulse center">Criando sugestões…</p>' : recipeError ? `<p class="center">${recipeError}</p>` : '') +
+    (S.recipes.map((r, i) => `<section class="card recipe">${fit(r)}<button class="hist" data-act="recipe" data-v="${i}"><b>${esc(r.name)}</b><small>${r.minutes} min · ${r.kcal} kcal · ${r.protein} g proteína</small></button></section>`).join('') ||
+      `<section class="card empty">${iconAn('food')}<h3>Escaneie algo para ganhar receitas</h3></section>`) +
+    '<p class="note center">Feitas por IA. Com alergia, confira cada ingrediente.</p>';
 
-  const scanView = () => header('Scanner', 'Aponte e descubra') + `
-    <button class="scan-card plate" data-act="shoot" data-v="plate">${icon('scan')}<span><b>Escanear comida</b><small>Veja as calorias de cada item pela foto</small></span></button>
-    <button class="scan-card product" data-act="shoot" data-v="product">${icon('box')}<span><b>Código de barras</b><small>Produto da embalagem</small></span></button>
-    <button class="scan-card voice" data-act="voice">${icon('mic')}<span><b>Dizer o que comi</b><small>Por voz ou texto</small></span></button>
-    <section class="card form"><label>Ou digite o código de barras<input id="code" inputmode="numeric" maxlength="14" placeholder="Ex.: 7891000100103"></label><button class="btn ghost block" data-act="code">Buscar produto</button></section>
-    ${hasAI() ? '' : `<button class="link" data-act="go" data-v="perfil">Ative a IA no Perfil para analisar fotos</button>`}${historyCard()}${NOTE}`;
+  const scanView = () => header('Scanner', 'Como quer anotar?') + `
+    <div class="vh-grid">${tile('shoot', 'scan', 'Foto do prato', 'data-v="plate"', 'main wide')}${tile('shoot', 'box', 'Embalagem', 'data-v="product"')}${tile('voice', 'mic', 'Falar')}</div>
+    <section class="card form"><label>Código de barras<input id="code" inputmode="numeric" maxlength="14" placeholder="Digite os números"></label><button class="btn ghost block" data-act="code">Buscar</button></section>
+    ${hasAI() ? '' : `<button class="link" data-act="go" data-v="perfil">Ative a IA no Perfil para analisar fotos</button>`}${S.products.length ? historyCard() : ''}`;
 
   const field = (id, label, extra) => `<label>${label}<input data-field="${id}" value="${esc(S.profile[id])}" ${extra}></label>`;
   const select = (id, label, opts) => `<label>${label}<select data-field="${id}">${opts.map(([v, n]) => `<option value="${v}" ${S.profile[id] === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
@@ -182,8 +182,8 @@
       ${field('weight', 'Peso (kg)', 'type="number" inputmode="decimal" step="0.1"')}
       ${select('goal', 'Objetivo', [['massa', 'Ganhar massa'], ['manter', 'Manter o peso']])}
       ${field('diet', 'Alergias ou restrições', 'maxlength="120" placeholder="Ex.: sem lactose"')}
-      <p class="note">Cálculo só para maiores de 18. Gravidez, doenças ou dieta especial: fale com um nutricionista.</p></section>
-    ${PROXY ? '<p class="note">As fotos e os dados da análise vão para o Google, que pode usá-los para melhorar os produtos dele. Não fotografe pessoas nem documentos.</p>' : `<section class="card form"><h3>Inteligência artificial</h3><p class="muted">${key ? 'Chave salva neste aparelho.' : 'Cole sua chave gratuita do Google AI Studio (aistudio.google.com, “Get API key”).'}</p>
+      <p class="note">Só para maiores de 18. Gravidez ou doença: veja um nutricionista.</p></section>
+    ${PROXY ? '<p class="note center">Suas fotos e dados vão para o Google, que pode usá-los. Não fotografe pessoas nem documentos.</p>' : `<section class="card form"><h3>Inteligência artificial</h3><p class="muted">${key ? 'Chave salva neste aparelho.' : 'Cole sua chave gratuita do Google AI Studio (aistudio.google.com, “Get API key”).'}</p>
       <label>Chave da API<input id="key" type="password" autocomplete="off" placeholder="${key ? '••••••••' : 'Cole aqui'}"></label>
       <button class="btn primary block" data-act="key">Salvar chave</button>${key ? '<button class="btn ghost block" data-act="unkey">Apagar chave</button>' : ''}
       <p class="note">As fotos e os dados da análise vão para o Google. No plano gratuito ele pode usá-los para melhorar os produtos dele. Não fotografe pessoas nem documentos.</p></section>`}
@@ -424,7 +424,7 @@
   };
   const endIntro = () => { $('#intro').hidden = true; S.seen = true; save(); };
 
-  const TABS = [['plano', 'Plano', 't-plano'], ['scanner', 'Scanner', 't-scanner'], ['receitas', 'Receitas', 't-receitas'], ['historico', 'Histórico', 't-historico'], ['perfil', 'Perfil', 't-perfil']];
+  const TABS = [['plano', 'Hoje', 't-plano'], ['scanner', 'Scanner', 't-scanner'], ['receitas', 'Receitas', 't-receitas'], ['historico', 'Histórico', 't-historico'], ['perfil', 'Perfil', 't-perfil']];
   let tab = 'plano', shown;
   const wheel = Wheel({ nav: $('#nav'), items: TABS, onPick: v => { tab = v; render(); }, onStep: () => navigator.vibrate?.(12) });
   function render() {

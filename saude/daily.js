@@ -26,19 +26,20 @@ function Daily({ S, save, render, sheet, close, ask, hasAI, esc, num, iso, plan,
   clean(S);
 
   /* ---------- refeições ---------- */
-  const mealsCard = () => `<section class="card"><div class="row between"><h3>Comi hoje</h3><button class="btn primary small" data-act="addMeal">${icon('plus')} Adicionar</button></div>
-    ${SLOTS.map(([id, name]) => {
-      const list = day().map((m, i) => [m, i]).filter(([m]) => m.slot === id);
-      return `<div class="slot"><div class="row between"><b>${name}</b><small class="muted">${total(list.map(x => x[0])).kcal} kcal</small></div>
-      ${list.map(([m, i]) => `<div class="mini"><div class="grow"><span>${esc(m.name)}</span><small>${m.kcal} kcal · ${m.protein} g proteína</small></div><button class="icon-btn star ${isFav(m) ? 'on' : ''}" aria-label="Favorito" data-act="fav" data-v="${i}">★</button><button class="icon-btn" aria-label="Excluir" data-act="del" data-v="${i}">${icon('trash')}</button></div>`).join('')}</div>`;
-    }).join('')}</section>`;
+  const mealsCard = () => {
+    const SI = { cafe: 'sun', almoco: 'food', lanche: 'box', jantar: 'moon' };
+    const slots = SLOTS.map(([id, name]) => [id, name, day().map((m, i) => [m, i]).filter(([m]) => m.slot === id)]);
+    return `<section class="card"><div class="row between"><h3>Comi hoje</h3><button class="btn primary small" data-act="addMeal">${icon('plus')} Adicionar</button></div>
+    <div class="slots">${slots.map(([id, name, list]) => `<button data-act="addMeal" data-v="${id}" class="${list.length ? 'on' : ''}">${iconAn(SI[id])}<b>${total(list.map(x => x[0])).kcal || '—'}</b><small>${name.replace(' da manhã', '')}</small></button>`).join('')}</div>
+    ${slots.flatMap(x => x[2]).map(([m, i]) => `<div class="mrow"><div class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal · ${m.protein} g prot.</small></div><button class="icon-btn star ${isFav(m) ? 'on' : ''}" aria-label="Favorito" data-act="fav" data-v="${i}">★</button><button class="icon-btn" aria-label="Excluir" data-act="del" data-v="${i}">${icon('trash')}</button></div>`).join('')}</section>`;
+  };
 
   let draft = null, token = 0;
-  const addSheet = () => {
+  const addSheet = pick => {
     draft = null; token++;
     const yesterday = day(ago(1));
     sheet(`<h2>Adicionar refeição</h2>
-      <label class="form">Refeição<select id="a-slot">${SLOTS.map(([v, n]) => `<option value="${v}" ${v === slotNow() ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="form">Refeição<select id="a-slot">${SLOTS.map(([v, n]) => `<option value="${v}" ${v === (SLOTS.some(s => s[0] === pick) ? pick : slotNow()) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <div class="card form"><label>Escreva o que comeu<input id="a-text" maxlength="200" placeholder="Ex.: 2 ovos, pão e café com leite"></label><button class="btn primary block" data-act="estimate">${icon('sparkle')} Calcular com IA</button><div id="a-result"></div></div>
       ${S.favs.length ? `<div class="card"><h3>Favoritos</h3>${S.favs.map((f, i) => `<div class="mini"><button class="grow hist" data-act="useFav" data-v="${i}"><b>${esc(f.name)}</b><small>${f.kcal} kcal · ${f.protein} g · tocar para adicionar</small></button><button class="icon-btn" aria-label="Remover favorito" data-act="dropFav" data-v="${i}">${icon('trash')}</button></div>`).join('')}</div>` : ''}
       ${yesterday.length ? `<button class="btn ghost block" data-act="repeat">Repetir tudo de ontem (${total(yesterday).kcal} kcal)</button>` : ''}
@@ -85,7 +86,7 @@ function Daily({ S, save, render, sheet, close, ask, hasAI, esc, num, iso, plan,
   /* ---------- histórico e peso ---------- */
   const weightChart = () => {
     const w = S.weights.slice(-14);
-    if (w.length < 2) return '<p class="muted">Anote o peso em dias diferentes para ver o gráfico.</p>';
+    if (w.length < 2) return '<p class="center">Anote em 2 dias para ver o gráfico.</p>';
     const min = Math.min(...w.map(x => x.kg)) - 1, max = Math.max(...w.map(x => x.kg)) + 1;
     const pts = w.map((x, i) => [10 + i * 280 / (w.length - 1), 90 - (x.kg - min) / (max - min) * 80]);
     const diff = +(w[w.length - 1].kg - w[0].kg).toFixed(1);
@@ -98,7 +99,8 @@ function Daily({ S, save, render, sheet, close, ask, hasAI, esc, num, iso, plan,
     const avg = k => used.length ? Math.round(used.reduce((s, d) => s + d[k], 0) / used.length) : 0;
     return header('Histórico', 'Últimos 7 dias') + `
       <section class="card"><div class="week">${days.map(d => `<div><small>${d.kcal || ''}</small><span><i style="height:${d.kcal / top * 100}%"></i>${goal ? `<em style="bottom:${goal / top * 100}%"></em>` : ''}</span><small>${br(d.date)}</small></div>`).join('')}</div>
-      <p class="muted">${used.length ? `Média: ${avg('kcal')} kcal e ${avg('protein')} g de proteína (${used.length} ${used.length > 1 ? 'dias anotados' : 'dia anotado'})${goal ? ` · meta ${goal} kcal` : ''}` : 'Nada anotado nesta semana.'}</p></section>
+      </section>
+      <div class="vh-grid three">${[['food', avg('kcal'), 'kcal por dia'], ['t-aparelhos', `${avg('protein')} g`, 'proteína'], ['calendar', used.length, used.length === 1 ? 'dia anotado' : 'dias anotados']].map(([ic, v, n]) => `<div class="vh-tile tile">${iconAn(ic)}<strong>${v}</strong><small>${n}</small></div>`).join('')}</div>
       <section class="card form"><h3>Peso</h3>${weightChart()}<label>Peso de hoje (kg)<input id="w-kg" type="number" inputmode="decimal" step="0.1" value="${S.weights.find(w => w.date === iso())?.kg ?? ''}"></label><button class="btn primary block" data-act="weigh">Salvar peso</button></section>`;
   };
 
