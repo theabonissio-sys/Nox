@@ -17,8 +17,8 @@ const Prog = (() => {
     { name: 'Pernas e fôlego', ids: ['agachamento', 'polichinelo', 'prancha'] },
     { name: 'Puxar e empurrar', ids: ['barra', 'flexao', 'abdominal'] },
   ];
-  const RPE = { leve: 'Leve', mod: 'Moderado', pesado: 'Pesado', max: 'No limite' };
-  const QUALITY = { boa: 'Boa', oscilou: 'Oscilou', ruim: 'Ruim' };
+  const RPE = { leve: 'Leve', mod: 'Médio', pesado: 'Pesado', max: 'Limite' };
+  const QUALITY = { boa: 'Sim', oscilou: 'Mais ou menos', ruim: 'Não' };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const round = (id, n) => Math.round(n / EX[id].step) * EX[id].step;
