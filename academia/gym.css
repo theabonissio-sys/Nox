@@ -204,3 +204,18 @@ h3.sec{margin:20px 0 8px}
 .pg-steps i .ico{width:40px;height:40px;stroke-width:1.5}.pg-stats i .ico{width:28px;height:28px}.pg-pic .ico{width:34px;height:34px}.pg-dots .ico{width:28px;height:28px;color:#2fbf71;stroke-width:2.5}
 .pg-go .btn .ico{width:20px;height:20px;vertical-align:-4px}.pg-tag .ico{width:15px;height:15px;vertical-align:-2px;margin-right:5px;stroke-width:2.4}.pg-grid small .ico{width:13px;height:13px;vertical-align:-1px;margin-right:4px}
 .crown .ico{width:56px;height:56px}
+/* ícones animados: o traço se desenha e depois cada um faz o seu movimento */
+.ico.an{overflow:visible;transform-box:border-box}
+.ico.an path{stroke-dasharray:170;animation:an-draw .9s ease-out both}
+@keyframes an-draw{from{stroke-dashoffset:170}to{stroke-dashoffset:0}}
+.an-p-sobe,.an-t-programa{animation:an-up 1.4s ease-in-out infinite}@keyframes an-up{50%{transform:translateY(-3px)}}
+.an-p-desce{animation:an-down 1.4s ease-in-out infinite}@keyframes an-down{50%{transform:translateY(3px)}}
+.an-p-igual,.an-p-meio{animation:an-side 2s ease-in-out infinite}@keyframes an-side{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.an-p-bom,.an-p-e1,.an-p-e2,.an-p-e3,.an-p-e4,.an-t-evolucao{animation:an-beat 1.8s ease-in-out infinite}@keyframes an-beat{15%{transform:scale(1.12)}30%{transform:scale(1)}}
+.an-p-cansado{animation:an-blink 2.2s ease-in-out infinite}@keyframes an-blink{50%{opacity:.35}}
+.an-p-dor,.an-p-nao,.an-edit{animation:an-shake 2.4s ease-in-out infinite}@keyframes an-shake{0%,60%,100%{transform:rotate(0)}68%{transform:rotate(-12deg)}76%{transform:rotate(10deg)}84%{transform:rotate(-6deg)}}
+.an-p-sim,.an-target,.an-p-foto{animation:an-pop 2.4s ease-in-out infinite}@keyframes an-pop{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.18)}90%{transform:scale(.95)}}
+.an-moon,.an-trophy,.an-crown,.an-t-missoes,.an-p-ovo{transform-origin:50% 100%;animation:an-sway 2.6s ease-in-out infinite}@keyframes an-sway{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.an-p-salto{animation:an-jump 1s ease-in-out infinite}@keyframes an-jump{50%{transform:translateY(-4px) scaleX(1.08)}}
+.an-t-aparelhos{animation:an-lift 1.6s ease-in-out infinite}@keyframes an-lift{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.ico.an,.ico.an path{animation:none;stroke-dasharray:none}}
