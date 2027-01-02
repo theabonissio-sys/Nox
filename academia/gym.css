@@ -219,3 +219,16 @@ h3.sec{margin:20px 0 8px}
 .an-p-salto{animation:an-jump 1s ease-in-out infinite}@keyframes an-jump{50%{transform:translateY(-4px) scaleX(1.08)}}
 .an-t-aparelhos{animation:an-lift 1.6s ease-in-out infinite}@keyframes an-lift{50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.ico.an,.ico.an path{animation:none;stroke-dasharray:none}}
+/* guias */
+.gd-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.gd-menu button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 4px;border-radius:20px;border:1px solid var(--line);background:var(--soft);color:var(--text);font-family:inherit}
+.gd-menu .ico{width:34px;height:34px;color:#e53935}.gd-menu b{font-size:.85rem;line-height:1.25}
+.gd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.gd-grid>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:16px 8px;border-radius:20px;background:var(--soft)}
+.gd-grid .ico{width:34px;height:34px;color:#e53935}.gd-grid strong{font-size:1.35rem;line-height:1.2}.gd-grid small{font-size:.9rem;line-height:1.3}
+.gd-steps{list-style:none;padding:0;margin:0;counter-reset:s}.gd-steps li{counter-increment:s;display:grid;grid-template-columns:38px 1fr;column-gap:12px;align-items:center;padding:8px 0}
+.gd-steps li::before{content:counter(s);grid-row:1/3;width:38px;height:38px;border-radius:50%;background:#e53935;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.gd-steps b{font-size:1.05rem}.gd-steps span{font-size:.92rem}
+.gd-form{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-weight:700;font-size:.9rem;text-align:center}.gd-form .pg-num{font-size:1.5rem!important;padding:10px 2px;margin-top:6px}
+.gd-bmi{margin-top:16px}.gd-bmi b{font-size:1.2rem}.gd-bar{display:flex;gap:4px;margin-top:8px}.gd-bar i{flex:1;height:10px;border-radius:8px;background:var(--soft)}.gd-bar i.on{background:#e53935}
+.gd-note{font-size:.85rem;text-align:center;margin:10px 0}

@@ -25,34 +25,48 @@
   const lastLoad = (key, before) => Object.keys(S.log).filter(d => d < before && S.log[d][key]?.load).sort().reverse().map(d => S.log[d][key].load)[0];
 
   /* ---------- 12 a 17 anos: guia de movimentos; a pessoa escolhe, o app não prescreve por idade, peso ou altura ---------- */
-  const SESSIONS = [
-    ['A', 'Estou aprendendo', 'Familiarização', ['Marcha no lugar', 'Agachamento até um banco', 'Flexão na parede', 'Bird-dog', 'Dead bug']],
-    ['B', 'Já faço com controle', 'Prática em desenvolvimento', ['Marcha no lugar', 'Agachamento livre controlado', 'Flexão inclinada', 'Ponte de glúteos', 'Equilíbrio em um pé com apoio']],
-    ['C', 'Um profissional já me orientou', 'Experiência supervisionada', ['Marcha no lugar', 'Agachamento livre controlado', 'Flexão inclinada', 'Remada com elástico leve', 'Ponte de glúteos', 'Equilíbrio em um pé com apoio']],
-  ];
-  const RULES = ['Comece com alguns minutos de movimento leve.', 'Respire normalmente e não vá até a falha.', 'Dor, tontura, falta de ar estranha ou mal-estar: pare e avise um responsável.', 'Sem teste de máximo, carga pesada ou competição.', 'Elástico, degrau e banco: só com um adulto olhando.'];
-  const guide = () => sheet(`<p class="muted">12 a 17 anos</p><h2>Guia de treino</h2><div class="info">${RULES.map(r => `<p>• ${r}</p>`).join('')}</div>
-    <h3 class="sec">Escolha pela sua experiência</h3>${SESSIONS.map(([k, n, sub, list]) => `<button class="yt" data-act="teenUse" data-v="${k}"><i>${k}</i><span><b>${n}</b><small>${sub} · ${list.length} movimentos</small></span></button>`).join('')}
+  /* ---------- guias: só orientam, não criam treino ---------- */
+  const tiles = list => `<div class="gd-grid">${list.map(([ic, big, small]) => `<div>${ani(ic)}<strong>${big}</strong><small>${small}</small></div>`).join('')}</div>`;
+  const steps = list => `<ol class="gd-steps">${list.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}</ol>`;
+  const TEEN = [['t-aparelhos', '3 dias', 'de força na semana'], ['clock', '60 min', 'de movimento por dia'], ['target', 'Técnica', 'antes de carga'], ['users', 'Adulto', 'acompanhando']];
+  const guide = () => sheet(`<h2>12 a 17 anos</h2>${tiles(TEEN)}<p class="pg-tag warn wide">Dor ou tontura: pare e avise um adulto</p>
     <h3 class="sec">Movimentos</h3>${GUIA.map((e, i) => `<button class="yt" data-act="teenEx" data-v="${i}"><i>▶</i><span><b>${e.name}</b><small>${e.goal}</small></span></button>`).join('')}`);
+  const midGuide = () => sheet(`<h2>Nível intermediário</h2>${tiles([['calendar', '3 a 4', 'dias por semana'], ['t-rotina', '8 a 12', 'repetições'], ['t-evolucao', '3 a 4', 'séries'], ['clock', '1 a 2 min', 'de descanso']])}
+    <h3 class="sec">Em cada treino</h3>${steps([['Aqueça', '5 a 10 minutos leves'], ['Grandes primeiro', 'Agachar, empurrar e puxar'], ['Menores depois', 'Braços, ombros e abdômen'], ['Deixe sobra', 'Pare quando ainda daria 1 ou 2 repetições']])}
+    <h3 class="sec">Para evoluir</h3>${tiles([['p-sobe', '+ pouco', 'de carga quando fechar as séries'], ['moon', '7 a 9 h', 'de sono'], ['p-dor', '48 h', 'para o mesmo músculo'], ['p-ovo', 'Proteína', 'em cada refeição']])}`);
+  const bodyGuide = () => {
+    let pf = {}; try { pf = JSON.parse(localStorage.getItem('saude') || '{}').profile || {}; } catch (e) { /* sem perfil */ }
+    const f = (id, label, v) => `<label>${label}<input id="${id}" class="pg-num" type="number" inputmode="numeric" value="${esc(v || '')}"></label>`;
+    sheet(`<h2>Guia pelo seu corpo</h2><div class="gd-form">${f('gage', 'Idade', pf.age)}${f('gweight', 'Peso (kg)', pf.weight)}${f('gheight', 'Altura (cm)', pf.height)}</div><button class="btn primary block" data-act="bodyShow">Ver meu guia</button><div id="gout"></div>`);
+  };
+  const bodyShow = () => {
+    const age = +$('#gage').value, kg = +$('#gweight').value, cm = +$('#gheight').value, out = $('#gout');
+    if (!(age >= 1 && age <= 100)) return toast('Digite sua idade');
+    if (age < 12) { out.innerHTML = '<p class="pg-tag warn wide">Antes dos 12, brinque e faça esporte com um adulto.</p>'; return; }
+    if (age < 18) { out.innerHTML = `<p class="pg-tag ok wide">Na sua idade, peso e altura não mudam o treino</p>${tiles(TEEN)}<button class="btn ghost block" data-act="teenGuide">Ver movimentos</button>`; return; }
+    if (!(kg >= 30 && kg <= 300 && cm >= 120 && cm <= 230)) return toast('Confira peso e altura');
+    const bmi = kg / (cm / 100) ** 2, i = bmi < 18.5 ? 0 : bmi < 25 ? 1 : bmi < 30 ? 2 : 3;
+    const G = [
+      ['Abaixo da faixa', [['t-aparelhos', 'Força', '2 a 3 dias na semana'], ['p-ovo', 'Coma bem', 'não pule refeições'], ['p-salto', 'Cardio leve', 'sem exagerar'], ['shield', 'Consulta', 'vale procurar um médico']]],
+      ['Faixa esperada', [['t-aparelhos', 'Força', '2 a 4 dias na semana'], ['p-salto', '150 min', 'de cardio na semana'], ['target', 'Técnica', 'depois mais carga'], ['moon', '7 a 9 h', 'de sono']]],
+      ['Acima da faixa', [['t-aparelhos', 'Força', '2 a 3 dias na semana'], ['p-salto', 'Caminhe', 'ou pedale, 150 min'], ['p-sobe', 'Devagar', 'aumente aos poucos'], ['moon', '7 a 9 h', 'de sono']]],
+      ['Bem acima da faixa', [['p-salto', 'Sem impacto', 'bike, caminhada, piscina'], ['t-aparelhos', 'Máquinas', 'são um bom começo'], ['clock', '15 a 20 min', 'para começar'], ['shield', 'Consulta', 'avaliação antes']]],
+    ][i];
+    const extra = age >= 60 ? [['shield', '60 anos ou mais'], 'Treine equilíbrio 3 vezes por semana e passe no médico antes.'] : age >= 40 ? [['shield', '40 anos ou mais'], 'Aqueça com mais calma e faça um check-up.'] : null;
+    out.innerHTML = `<div class="gd-bmi"><div class="row between"><b>${G[0]}</b><small>IMC ${bmi.toFixed(1).replace('.', ',')}</small></div><div class="gd-bar">${[0, 1, 2, 3].map(n => `<i class="${n === i ? 'on' : ''}"></i>`).join('')}</div></div>${tiles(G[1])}
+      ${extra ? `<p class="pg-tag warn wide">${extra[1]}</p>` : ''}<p class="gd-note">O IMC não separa músculo de gordura. Isto é um guia, não uma avaliação.</p>`;
+  };
   const teenEx = i => {
     const e = GUIA[+i];
     if (!e) return;
     sheet(`<h2>${e.name}</h2>${e.photo ? demo('img/' + e.photo, e.name) : ''}<div class="info">${[['Objetivo', e.goal], ['Posição inicial', e.setup], ['Como fazer', e.how], ['Atenção', e.cues], ['Mais simples', e.easier], ['Desafio, só com controle', e.harder], ['Segurança', e.safety]].map(([h, v]) => `<h3>${h}</h3><p>${v}</p>`).join('')}</div><button class="btn primary block" data-act="teenGuide">Voltar ao guia</button>`);
   };
-  const teenUse = k => {
-    const s = SESSIONS.find(x => x[0] === k);
-    if (k === 'C' && !confirm('Um professor de educação física já viu você fazer os movimentos básicos?')) return;
-    const p = plan(day);
-    if (p.items.length && !confirm(`Substituir o treino de ${DAYS[day].toLowerCase()}?`)) return;
-    S.week[day] = { name: `Sessão ${k}`, items: s[3].map((name, n) => ({ key: `g${Date.now().toString(36)}${n}`, guia: GUIA.findIndex(e => e.name === name), ex: '', name, sets: 1, reps: 'no seu ritmo' })) };
-    save(); close(); tab = 'rotina'; render(); toast(`Salvo em ${DAYS[day].toLowerCase()}`);
-  };
-  const guideCard = () => `<button class="btn ghost block" data-act="teenGuide">Guia de 12 a 17 anos</button>`;
+  const guideCard = () => `<div class="gd-menu">${[['midGuide', 't-programa', 'Sou intermediário'], ['bodyGuide', 'target', 'Pelo meu corpo'], ['teenGuide', 'users', '12 a 17 anos']].map(([a, ic, n]) => `<button data-act="${a}">${ani(ic)}<b>${n}</b></button>`).join('')}</div>`;
   const todayView = () => {
     const now = new Date(), d = now.getDay(), p = plan(d), date = iso(now), log = S.log[date] || {};
     const sub = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     if (!p.items.length) {
-      return header(p.name ? esc(p.name) : 'Sem treino hoje', sub) + `<section class="card empty">${icon('dumbbell')}<h3>${DAYS[d]} está livre</h3><p>Descanse, ou monte o treino deste dia em poucos toques.</p><button class="btn primary block" data-act="build" data-v="${d}">${icon('plus')} Montar treino</button></section>`;
+      return header(p.name ? esc(p.name) : 'Sem treino hoje', sub) + `<section class="card empty">${icon('dumbbell')}<h3>${DAYS[d]} está livre</h3><p>Descanse ou veja um guia.</p></section><h3 class="sec">Guias</h3>${guideCard()}`;
     }
     const done = p.items.filter(it => log[it.key]?.done).length;
     return header(esc(p.name || `Treino de ${DAYS[d].toLowerCase()}`), sub) +
@@ -180,7 +194,9 @@
   const acts = {
     teenGuide: guide,
     teenEx,
-    teenUse,
+    midGuide,
+    bodyGuide,
+    bodyShow,
     info: showInfo,
     scan: pickPhoto,
     learn,
@@ -192,7 +208,6 @@
     day: v => { day = +v; render(); },
     group: v => { group = v; render(); },
     go: v => { tab = v; render(); },
-    build: v => { day = +v; tab = 'rotina'; render(); },
     add: addSheet,
     pick: id => { $('#q').value = EX.find(e => e.id === id).name; suggest(); },
     confirm: () => {
