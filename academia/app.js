@@ -312,48 +312,47 @@
     S.prog = Prog.finish(S.prog, prs(), iso(), tired());
     save(); render();
     const h = S.prog.hist[0];
-    sheet(`<h2>Treino ${h.n} feito! 🎉</h2>${h.ex.map(decision).join('')}`);
+    sheet(`<h2>Treino ${h.n} feito</h2>${h.ex.map(decision).join('')}`);
     return true;
   };
   /* ---- visual: foto, número grande e cor no lugar de frases ---- */
   const PHOTO = { flexao: ['flexao-inclinada', 'flexao', 'flexao-diamante'], agachamento: ['', 'agachamento'], abdominal: ['', 'abdominal'], barra: ['remada-australiana', 'barra'], prancha: ['prancha', 'prancha'] };
-  const EMO = { flexao: '💪', agachamento: '🦵', abdominal: '🔥', polichinelo: '🤸', barra: '🏋️', prancha: '🧘' };
-  const pic = (id, v = 1) => { const a = PHOTO[id], n = a && a[Math.min(v, a.length - 1)]; return n ? `<img class="pg-pic" src="img/c-${n}-${/prancha|agachamento/.test(n) ? 1 : 0}.jpg" alt="" loading="lazy">` : `<span class="pg-pic">${EMO[id]}</span>`; };
+  const pic = (id, v = 1) => { const a = PHOTO[id], n = a && a[Math.min(v, a.length - 1)]; return n ? `<img class="pg-pic" src="img/c-${n}-${/prancha|agachamento/.test(n) ? 1 : 0}.jpg" alt="" loading="lazy">` : `<span class="pg-pic">${icon('p-salto')}</span>`; };
   const amount = (id, n) => id === 'prancha' ? `${n}s` : n;
-  const TONE = t => t.startsWith('Avançar') ? ['up', '⬆️', 'Subiu'] : t === 'Reduzir' ? ['down', '⬇️', 'Mais leve'] : t === 'Verificar recuperação' ? ['warn', '⚠️', 'Descanse bem'] : t === 'Avaliando' ? ['ok', '✅', 'Quase lá'] : t === 'Ponto de partida' ? ['ok', '🎯', 'Começo'] : ['same', '➡️', 'Igual'];
+  const TONE = t => t.startsWith('Avançar') ? ['up', 'p-sobe', 'Subiu'] : t === 'Reduzir' ? ['down', 'p-desce', 'Mais leve'] : t === 'Verificar recuperação' ? ['warn', 'moon', 'Descanse bem'] : t === 'Avaliando' ? ['ok', 'p-sim', 'Quase lá'] : t === 'Ponto de partida' ? ['ok', 'target', 'Começo'] : ['same', 'p-igual', 'Igual'];
   const decision = x => {
-    const [tone, emo, word] = TONE(x.title), now = S.prog?.ex?.[x.id];
-    return `<div class="pg-row">${pic(x.id, now?.v)}<span class="grow"><b>${x.name}</b><br><small>${x.reps.map(n => amount(x.id, n)).join(' · ')}${now ? `  →  ${now.sets} × ${amount(x.id, now.reps)}` : ''}</small></span><span class="pg-tag ${tone}">${emo} ${word}</span></div>`;
+    const [tone, ic, word] = TONE(x.title), now = S.prog?.ex?.[x.id];
+    return `<div class="pg-row">${pic(x.id, now?.v)}<span class="grow"><b>${x.name}</b><br><small>${x.reps.map(n => amount(x.id, n)).join(' · ')}${now ? `  →  ${now.sets} × ${amount(x.id, now.reps)}` : ''}</small></span><span class="pg-tag ${tone}">${icon(ic)}${word}</span></div>`;
   };
   const weekVol = (from, to) => { const f = iso(new Date(Date.now() - from * 864e5)), t = iso(new Date(Date.now() - to * 864e5)); return Prog.volume((S.cali || []).filter(x => x.date > f && x.date <= t)); };
-  const FACES = { rpe: { leve: '😄', mod: '🙂', pesado: '😓', max: '🥵' }, q: { boa: '👍', oscilou: '〰️', ruim: '👎' } };
-  const fbChips = (id, k, opts) => `<div class="pg-picks">${Object.entries(opts).map(([v, n]) => `<button class="${S.prog.fb?.[id]?.[k] === v ? 'on' : ''}" data-act="progFb" data-v="${id}|${k}|${v}"><i>${FACES[k][v]}</i>${n}</button>`).join('')}</div>`;
+  const FACES = { rpe: { leve: 'p-e1', mod: 'p-e2', pesado: 'p-e3', max: 'p-e4' }, q: { boa: 'p-sim', oscilou: 'p-meio', ruim: 'p-nao' } };
+  const fbChips = (id, k, opts) => `<div class="pg-picks">${Object.entries(opts).map(([v, n]) => `<button class="${S.prog.fb?.[id]?.[k] === v ? 'on' : ''}" data-act="progFb" data-v="${id}|${k}|${v}"><i>${icon(FACES[k][v])}</i>${n}</button>`).join('')}</div>`;
   const blockCard = (b, open) => {
     const d = Prog.done(S.prog.cur, b.id), full = d >= b.sets;
     const goal = b.test ? '<strong>Teste</strong><small>faça o máximo</small>' : `<strong>${b.sets} × ${amount(b.id, b.target)}</strong>`;
     const dots = Array.from({ length: b.sets }, (_, i) => `<i class="${i < d ? 'on' : ''}"></i>`).join('');
-    return `<section class="card pg ${full ? 'full' : ''}"><div class="pg-row" data-act="progOpen" data-v="${b.id}">${pic(b.id, b.v)}<span class="grow"><b>${b.name}</b><span class="pg-goal">${goal}</span></span><span class="pg-dots" aria-label="${d} de ${b.sets} séries">${full ? '✅' : dots}</span></div>
-      ${open && !full ? `<div class="pg-go">${b.v === Prog.BASE ? `<button class="btn primary" data-act="progGo" data-v="${b.id}">📷 Fazer série</button><button class="btn ghost" data-act="progManual" data-v="${b.id}">✏️ Anotar</button>` : `<button class="btn primary" data-act="progManual" data-v="${b.id}">✏️ Anotar série</button>`}</div>` : ''}
+    return `<section class="card pg ${full ? 'full' : ''}"><div class="pg-row" data-act="progOpen" data-v="${b.id}">${pic(b.id, b.v)}<span class="grow"><b>${b.name}</b><span class="pg-goal">${goal}</span></span><span class="pg-dots" aria-label="${d} de ${b.sets} séries">${full ? icon('p-sim') : dots}</span></div>
+      ${open && !full ? `<div class="pg-go">${b.v === Prog.BASE ? `<button class="btn primary" data-act="progGo" data-v="${b.id}">${icon('p-foto')} Fazer série</button><button class="btn ghost" data-act="progManual" data-v="${b.id}">${icon('edit')} Anotar</button>` : `<button class="btn primary" data-act="progManual" data-v="${b.id}">${icon('edit')} Anotar série</button>`}</div>` : ''}
       ${d && (full || S.prog.ending) ? `<p class="pg-q">Foi difícil?</p>${fbChips(b.id, 'rpe', Prog.RPE)}<p class="pg-q">Fez certinho?</p>${fbChips(b.id, 'q', Prog.QUALITY)}` : ''}</section>`;
   };
   let progPick = ''; // exercício que a pessoa tocou para fazer fora da ordem
   const progView = () => {
     if (!S.prog?.on) return header('Programa', 'Seu treino evolui com você') +
-      `<section class="card pg-steps">${[['💪', 'Treine'], ['😄', 'Avalie'], ['⬆️', 'Evolua']].map(([e, t]) => `<div><i>${e}</i><b>${t}</b></div>`).join('')}</section>
+      `<section class="card pg-steps">${[['t-aparelhos', 'Treine'], ['p-e3', 'Avalie'], ['t-programa', 'Evolua']].map(([e, t]) => `<div><i>${icon(e)}</i><b>${t}</b></div>`).join('')}</section>
       <button class="btn primary block" data-act="progStart">Começar</button>`;
     const s = curSess(), rec = S.prog.rec?.date === iso() ? S.prog.rec.v : '';
     const p = prs(), v7 = weekVol(7, 0), v14 = weekVol(14, 7), diff = v14 ? Math.round((v7 - v14) / v14 * 100) : null;
     let w = 0; try { const sv = JSON.parse(localStorage.getItem('saude') || '{}').profile; if (sv?.weight >= 40) w = Math.round(sv.weight * 1.8); } catch (e) { /* sem perfil */ }
     const pending = b => Prog.done(S.prog.cur, b.id) < b.sets, next = (s.blocks.find(b => b.id === progPick && pending(b)) || s.blocks.find(pending))?.id;
-    const body = !rec ? `<section class="card"><h3 class="pg-title">Como você está hoje?</h3><div class="pg-picks big">${[['ok', '💪', 'Bem'], ['tired', '😮‍💨', 'Cansado'], ['pain', '🤕', 'Com dor']].map(([v, e, n]) => `<button data-act="progRec" data-v="${v}"><i>${e}</i>${n}</button>`).join('')}</div></section>`
-      : rec === 'pain' ? '<section class="card pg-steps one"><div><i>🛌</i><b>Hoje é descanso</b><p>Se a dor continuar, procure um profissional.</p></div></section><button class="link" data-act="progRec" data-v="">Mudar resposta</button>'
-      : `${rec === 'tired' ? '<p class="pg-tag warn wide">😮‍💨 Treino leve hoje</p>' : ''}${s.blocks.map(b => blockCard(b, b.id === next)).join('')}
-        ${S.prog.cur.length && !S.prog.ending && s.blocks.some(pending) ? '<button class="btn ghost block" data-act="progEnd">🏁 Terminar treino</button>' : ''}`;
+    const body = !rec ? `<section class="card"><h3 class="pg-title">Como você está hoje?</h3><div class="pg-picks big">${[['ok', 'p-bom', 'Bem'], ['tired', 'p-cansado', 'Cansado'], ['pain', 'p-dor', 'Com dor']].map(([v, e, n]) => `<button data-act="progRec" data-v="${v}"><i>${icon(e)}</i>${n}</button>`).join('')}</div></section>`
+      : rec === 'pain' ? `<section class="card pg-steps one"><div><i>${icon('moon')}</i><b>Hoje é descanso</b><p>Se a dor continuar, procure um profissional.</p></div></section><button class="link" data-act="progRec" data-v="">Mudar resposta</button>`
+      : `${rec === 'tired' ? `<p class="pg-tag warn wide">${icon('p-cansado')}Treino leve hoje</p>` : ''}${s.blocks.map(b => blockCard(b, b.id === next)).join('')}
+        ${S.prog.cur.length && !S.prog.ending && s.blocks.some(pending) ? `<button class="btn ghost block" data-act="progEnd">${icon('t-missoes')} Terminar treino</button>` : ''}`;
     const last = S.prog.hist?.[0]?.ex;
     return header('Programa', `Treino ${s.n} · ${s.name}`) + body +
       `${last && !S.prog.cur.length ? `<h3 class="sec">Último treino</h3><section class="card">${last.map(decision).join('')}</section>` : ''}
-      <h3 class="sec">Seu nível</h3><div class="pg-grid">${Object.keys(Prog.NAMES).map(id => { const x = S.prog.ex?.[id]; return `<div>${pic(id, x?.v)}<b>${Prog.NAMES[id]}</b><strong>${x ? `${x.sets} × ${amount(id, x.reps)}` : '—'}</strong><small>🏆 ${p[id] ? show(id, p[id]) : '—'}</small></div>`; }).join('')}</div>
-      <div class="pg-stats">${diff === null ? '' : `<div><i>📈</i><strong>${diff >= 0 ? '+' : ''}${diff}%</strong><small>na semana</small></div>`}<a href="../saude/"><i>🍗</i><strong>${w ? `${w} g` : 'Ver'}</strong><small>${w ? 'proteína por dia' : 'sua proteína'}</small></a></div>
+      <h3 class="sec">Seu nível</h3><div class="pg-grid">${Object.keys(Prog.NAMES).map(id => { const x = S.prog.ex?.[id]; return `<div>${pic(id, x?.v)}<b>${Prog.NAMES[id]}</b><strong>${x ? `${x.sets} × ${amount(id, x.reps)}` : '—'}</strong><small>${icon('trophy')}${p[id] ? show(id, p[id]) : '—'}</small></div>`; }).join('')}</div>
+      <div class="pg-stats">${diff === null ? '' : `<div><i>${icon('t-evolucao')}</i><strong>${diff >= 0 ? '+' : ''}${diff}%</strong><small>na semana</small></div>`}<a href="../saude/"><i>${icon('p-ovo')}</i><strong>${w ? `${w} g` : 'Ver'}</strong><small>${w ? 'proteína por dia' : 'sua proteína'}</small></a></div>
       <button class="link" data-act="progReset">Reiniciar programa</button>`;
   };
   let chal = null, last = null;
@@ -374,12 +373,12 @@
     sheet(`${res}<h2>${id === 'prancha' ? tmr(r.ms / 1000, true) + ' de prancha' : what(id, r.reps)}</h2>${pr === false ? '' : '<p class="eyebrow">SÉRIE DO PROGRAMA SALVA</p>'}<button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
   }, opts);
   const battleEnd = r => {
-    const list = (r.players || []).slice().sort((a, b) => b.n - a.n || (a.me ? -1 : 1)), pos = list.findIndex(p => p.me) + 1, medal = ['🥇', '🥈', '🥉'];
+    const list = (r.players || []).slice().sort((a, b) => b.n - a.n || (a.me ? -1 : 1)), pos = list.findIndex(p => p.me) + 1, medal = ['1º', '2º', '3º'];
     notePR(r.id, r.reps);
     if (r.reps > 0) S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms, rid: r.rid }, ...(S.cali || [])].slice(0, 60);
     S.duels = [{ who: list.filter(p => !p.me).map(p => p.nick).join(', ').slice(0, 24) || 'Amigo', id: r.id, mine: r.reps, theirs: r.opp }, ...(S.duels || [])].slice(0, 30);
     save(); pushProfile(); render();
-    sheet(`${pos === 1 ? '<div class="crown">👑</div>' : ''}<p class="eyebrow">${pos === 1 ? 'VOCÊ VENCEU' : `VOCÊ FICOU EM ${pos}º`}</p><h2>${r.reps} ${Reps.EXS[r.id].name.toLowerCase()}</h2><div class="pod">${list.map((p, i) => `<div class="pr ${p.me ? 'me' : ''} ${i === 0 ? 'w1' : ''}"><span class="md">${medal[i] || i + 1}</span><span class="av sm">${esc((p.nick || '?').charAt(0).toUpperCase())}</span><span class="nm">${p.me ? 'Você' : esc(p.nick)}</span><span class="pn">${p.n}</span></div>`).join('')}</div>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
+    sheet(`${pos === 1 ? `<div class="crown">${icon('crown')}</div>` : ''}<p class="eyebrow">${pos === 1 ? 'VOCÊ VENCEU' : `VOCÊ FICOU EM ${pos}º`}</p><h2>${r.reps} ${Reps.EXS[r.id].name.toLowerCase()}</h2><div class="pod">${list.map((p, i) => `<div class="pr ${p.me ? 'me' : ''} ${i === 0 ? 'w1' : ''}"><span class="md">${medal[i] || i + 1}</span><span class="av sm">${esc((p.nick || '?').charAt(0).toUpperCase())}</span><span class="nm">${p.me ? 'Você' : esc(p.nick)}</span><span class="pn">${p.n}</span></div>`).join('')}</div>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
     Cali.celebrate(pos === 1 ? 160 : 70); pos === 1 ? Cali.Sfx.win() : Cali.Sfx.end(); navigator.vibrate?.(pos === 1 ? [60, 40, 60, 40, 120] : 60);
   };
   /* batalha ao vivo: os dois celulares se ligam direto (PeerJS), só o placar viaja */

@@ -200,3 +200,7 @@ h3.sec{margin:20px 0 8px}
 .pg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pg-grid>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:12px 4px;border-radius:20px;background:var(--soft)}.pg-grid b{font-size:.82rem}.pg-grid strong{font-size:1.15rem}.pg-grid small{font-size:.85rem}
 .pg-stats{display:flex;gap:8px;margin:12px 0}.pg-stats>*{flex:1;display:flex;flex-direction:column;align-items:center;padding:14px 6px;border-radius:20px;background:var(--soft);color:var(--text);text-decoration:none}.pg-stats i{font-style:normal;font-size:1.6rem}.pg-stats strong{font-size:1.3rem}
 .pg-num{font-size:2rem!important;text-align:center;width:100%;box-sizing:border-box;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--solid);color:var(--text);margin-bottom:12px}
+.pg-picks i{display:flex;height:34px;align-items:center}.pg-picks i .ico{width:30px;height:30px}.pg-picks.big i{height:48px}.pg-picks.big i .ico{width:44px;height:44px;stroke-width:1.5}
+.pg-steps i .ico{width:40px;height:40px;stroke-width:1.5}.pg-stats i .ico{width:28px;height:28px}.pg-pic .ico{width:34px;height:34px}.pg-dots .ico{width:28px;height:28px;color:#2fbf71;stroke-width:2.5}
+.pg-go .btn .ico{width:20px;height:20px;vertical-align:-4px}.pg-tag .ico{width:15px;height:15px;vertical-align:-2px;margin-right:5px;stroke-width:2.4}.pg-grid small .ico{width:13px;height:13px;vertical-align:-1px;margin-right:4px}
+.crown .ico{width:56px;height:56px}
