@@ -71,10 +71,6 @@ const Plan = (() => {
     return out.every(d => d.length >= 4) ? out : null;
   };
 
-  /* teto das metas do programa de 12 semanas, por série */
-  const CAP = { low: { flexao: 15, agachamento: 20, abdominal: 20, polichinelo: 30, barra: 6, prancha: 40 }, high: { flexao: 25, agachamento: 35, abdominal: 35, polichinelo: 60, barra: 12, prancha: 90 } };
-  const cap = (p, id) => (valid(p) && !easy(p) ? CAP.high : CAP.low)[id];
-
-  return { NAMES, week, gym, valid, teen, allowed, limit, make, check, cap };
+  return { NAMES, week, gym, valid, teen, allowed, limit, make, check };
 })();
 if (typeof module !== 'undefined') module.exports = Plan;

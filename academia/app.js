@@ -380,11 +380,7 @@
   /* ---------- programa de 12 semanas ---------- */
   let progRun = false;
   const prs = () => Object.fromEntries(Object.keys(Prog.NAMES).map(id => [id, best(id)]));
-  const curSess = () => {
-    const s = Prog.session((S.prog?.n || 0) + 1, prs());
-    s.blocks.forEach(b => { if (b.target) b.target = Math.min(b.target, Plan.cap(S.fit, b.id)); }); // limite por série
-    return s;
-  };
+  const curSess = () => Prog.session((S.prog?.n || 0) + 1, prs()); // metas saem só do recorde
   const progNote = r => {
     if (!progRun || !S.prog?.on || !(r.reps > 0)) { progRun = false; return 0; }
     progRun = false;
