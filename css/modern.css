@@ -180,3 +180,15 @@ body a.btn{text-decoration:none}
 :root:root[data-mod="hub"] .btn.primary{color:#fff}
 :root:root[data-mod="gym"],:root:root[data-mod="agua"]{--on:#fff}
 :root:root[data-mod="gym"] .btn.primary,:root:root[data-mod="agua"] .btn.primary{color:#fff}
+
+/* ícones animados (js/anim.js): parados até serem tocados */
+.ico.an{overflow:visible}
+.play .ico.an{animation:an-settle .8s cubic-bezier(.34,1.45,.5,1)}
+.play .ico.an path{stroke-dasharray:1 2;animation:an-draw .55s cubic-bezier(.65,0,.25,1) both;animation-delay:calc(var(--i)*.09s)}
+@keyframes an-draw{from{stroke-dashoffset:1.02}to{stroke-dashoffset:0}}
+@keyframes an-settle{0%{transform:scale(1)}30%{transform:scale(.86)}70%{transform:scale(1.07)}100%{transform:scale(1)}}
+.play .ico.an-p-sobe,.play .ico.an-t-programa{animation-name:an-rise}@keyframes an-rise{0%{transform:translateY(5px)}65%{transform:translateY(-2px)}}
+.play .ico.an-p-desce{animation-name:an-fall}@keyframes an-fall{0%{transform:translateY(-5px)}65%{transform:translateY(2px)}}
+.play .ico.an-moon{animation-name:an-rock}@keyframes an-rock{0%{transform:rotate(-22deg)}45%{transform:rotate(9deg)}75%{transform:rotate(-4deg)}}
+.play .ico.an-p-salto{animation-name:an-hop}@keyframes an-hop{30%{transform:translateY(-6px)}55%{transform:translateY(0) scaleY(.9)}}
+@media (prefers-reduced-motion:reduce){.play .ico.an,.play .ico.an path{animation:none}}

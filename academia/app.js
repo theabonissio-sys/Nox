@@ -331,7 +331,7 @@
     return true;
   };
   /* ---- visual: foto, número grande e cor no lugar de frases ---- */
-  const ani = n => icon(n, `an an-${n}`); // ícone que se desenha e se mexe
+  const ani = n => iconAn(n);
   const PHOTO = { flexao: ['flexao-inclinada', 'flexao', 'flexao-diamante'], agachamento: ['', 'agachamento'], abdominal: ['', 'abdominal'], barra: ['remada-australiana', 'barra'], prancha: ['prancha', 'prancha'] };
   const pic = (id, v = 1) => { const a = PHOTO[id], n = a && a[Math.min(v, a.length - 1)]; return n ? `<img class="pg-pic" src="img/c-${n}-${/prancha|agachamento/.test(n) ? 1 : 0}.jpg" alt="" loading="lazy">` : `<span class="pg-pic">${ani('p-salto')}</span>`; };
   const amount = (id, n) => id === 'prancha' ? `${n}s` : n;
@@ -342,7 +342,8 @@
   };
   const weekVol = (from, to) => { const f = iso(new Date(Date.now() - from * 864e5)), t = iso(new Date(Date.now() - to * 864e5)); return Prog.volume((S.cali || []).filter(x => x.date > f && x.date <= t)); };
   const FACES = { rpe: { leve: 'p-e1', mod: 'p-e2', pesado: 'p-e3', max: 'p-e4' }, q: { boa: 'p-sim', oscilou: 'p-meio', ruim: 'p-nao' } };
-  const fbChips = (id, k, opts) => `<div class="pg-picks">${Object.entries(opts).map(([v, n]) => `<button class="${S.prog.fb?.[id]?.[k] === v ? 'on' : ''}" data-act="progFb" data-v="${id}|${k}|${v}"><i>${ani(FACES[k][v])}</i>${n}</button>`).join('')}</div>`;
+  let justPicked = ''; // o que acabou de ser escolhido anima uma vez
+  const fbChips = (id, k, opts) => `<div class="pg-picks">${Object.entries(opts).map(([v, n]) => `<button class="${S.prog.fb?.[id]?.[k] === v ? 'on' : ''} ${justPicked === `${id}|${k}|${v}` ? 'play' : ''}" data-act="progFb" data-v="${id}|${k}|${v}"><i>${ani(FACES[k][v])}</i>${n}</button>`).join('')}</div>`;
   const blockCard = (b, open) => {
     const d = Prog.done(S.prog.cur, b.id), full = d >= b.sets;
     const goal = b.test ? '<strong>Teste</strong><small>faça o máximo</small>' : `<strong>${b.sets} × ${amount(b.id, b.target)}</strong>`;
@@ -394,7 +395,7 @@
     if (r.reps > 0) S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms, rid: r.rid }, ...(S.cali || [])].slice(0, 60);
     S.duels = [{ who: list.filter(p => !p.me).map(p => p.nick).join(', ').slice(0, 24) || 'Amigo', id: r.id, mine: r.reps, theirs: r.opp }, ...(S.duels || [])].slice(0, 30);
     save(); pushProfile(); render();
-    sheet(`${pos === 1 ? `<div class="crown">${icon('crown', 'an an-crown')}</div>` : ''}<p class="eyebrow">${pos === 1 ? 'VOCÊ VENCEU' : `VOCÊ FICOU EM ${pos}º`}</p><h2>${r.reps} ${Reps.EXS[r.id].name.toLowerCase()}</h2><div class="pod">${list.map((p, i) => `<div class="pr ${p.me ? 'me' : ''} ${i === 0 ? 'w1' : ''}"><span class="md">${medal[i] || i + 1}</span><span class="av sm">${esc((p.nick || '?').charAt(0).toUpperCase())}</span><span class="nm">${p.me ? 'Você' : esc(p.nick)}</span><span class="pn">${p.n}</span></div>`).join('')}</div>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
+    sheet(`${pos === 1 ? `<div class="crown">${iconAn('crown')}</div>` : ''}<p class="eyebrow">${pos === 1 ? 'VOCÊ VENCEU' : `VOCÊ FICOU EM ${pos}º`}</p><h2>${r.reps} ${Reps.EXS[r.id].name.toLowerCase()}</h2><div class="pod">${list.map((p, i) => `<div class="pr ${p.me ? 'me' : ''} ${i === 0 ? 'w1' : ''}"><span class="md">${medal[i] || i + 1}</span><span class="av sm">${esc((p.nick || '?').charAt(0).toUpperCase())}</span><span class="nm">${p.me ? 'Você' : esc(p.nick)}</span><span class="pn">${p.n}</span></div>`).join('')}</div>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
     Cali.celebrate(pos === 1 ? 160 : 70); pos === 1 ? Cali.Sfx.win() : Cali.Sfx.end(); navigator.vibrate?.(pos === 1 ? [60, 40, 60, 40, 120] : 60);
   };
   /* batalha ao vivo: os dois celulares se ligam direto (PeerJS), só o placar viaja */
@@ -523,8 +524,8 @@
       save(); render(); toast('Série salva'); if (rest) acts.rest(rest);
     },
     progOpen: id => { progPick = id; render(); },
-    progRec: v => { S.prog.rec = v ? { date: iso(), v } : null; save(); render(); },
-    progFb: v => { const [id, k, val] = v.split('|'); S.prog.fb = S.prog.fb || {}; (S.prog.fb[id] = S.prog.fb[id] || {})[k] = val; if (!progClose()) { save(); render(); } },
+    progRec: v => { S.prog.rec = v ? { date: iso(), v } : null; save(); setTimeout(render, v ? 650 : 0); }, // deixa o ícone terminar
+    progFb: v => { const [id, k, val] = v.split('|'); S.prog.fb = S.prog.fb || {}; (S.prog.fb[id] = S.prog.fb[id] || {})[k] = val; justPicked = v; if (!progClose()) { save(); render(); } justPicked = ''; },
     progEnd: () => { S.prog.ending = true; save(); render(); toast('Toque nas carinhas'); },
     progReset: () => { if (confirm('Reiniciar o programa? Seus recordes continuam.')) { S.prog = null; save(); render(); } },
     battleStart: async () => { if (!rcode) return; const code = rcode, r = await Room.peek(code); if (!r || Room.ordered(r).length < 2) return toast('Precisa de mais alguém'); await Room.setState(code, 'cam'); rBattle(r.id, +r.secs || 60, code, 'host'); },
