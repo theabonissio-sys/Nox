@@ -49,8 +49,6 @@ Ao mudar qualquer arquivo, aumente o número da versão do cache em `sw.js` e pu
 - Replay: cada série de calistenia grava o vídeo da câmera (sem esqueleto) no aparelho (IndexedDB). O botão Rever toca o vídeo com linha do tempo e velocidade 0,5x/1x/2x. O vídeo se apaga sozinho depois de 12 horas e nada sai do aparelho.
 
 
-## Programa de 12 semanas (Academia > Programa)
-- 3 treinos por semana (empurrar, pernas, puxar), com metas que saem do seu recorde e sobem sozinhas; semanas 4, 8 e 12 são de descanso ativo.
-- Recordes ficam guardados à parte e não se apagam. Série sem câmera pode ser anotada à mão.
-- Sugere a variação mais difícil de cada exercício quando o recorde passa do limite.
-- Conta é opcional: só aparece em Amigos. Na primeira abertura com internet o detector de corpo é baixado para a câmera funcionar offline.
+## Programa adaptativo (Academia > Programa)
+A progressão de calistenia segue o desempenho, não o calendário. Cada série é anotada (ou contada pela câmera) e, no fim, a pessoa marca esforço e técnica; antes, diz como está se sentindo. O motor (`academia/prog.js`) muda uma coisa por vez: repetições, séries, variação ou descanso. Avança após sessões boas seguidas, mantém quando estável e reduz após quedas repetidas.
+
