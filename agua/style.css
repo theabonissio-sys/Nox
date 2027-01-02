@@ -362,3 +362,11 @@ a.brand{text-decoration:none;padding:6px 0}
 .say{flex:1 0 auto!important;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:16px;animation:rise .4s}
 .say p{color:var(--muted);max-width:330px}.say label{width:100%;text-align:left}.say .two{width:100%}
 .intro-ico{width:120px;height:120px;border-radius:40px;background:var(--grad);color:#fff;display:grid;place-items:center;box-shadow:0 0 50px rgba(47,128,255,.45);animation:pop .6s cubic-bezier(.2,1.5,.4,1)}.intro-ico .ico{width:58px;height:58px}
+
+/* telas simples */
+.sips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.sips button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px;border-radius:16px;border:1px solid var(--line);background:var(--soft);color:var(--text);font-family:inherit}.sips .ico{width:24px;height:24px;color:var(--acc,#2f80ff)}
+.mrow2{display:flex!important;flex-direction:row!important;align-items:center;gap:14px;padding:14px!important}.mrow2 .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.mdot{width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--soft);font-weight:800;font-size:.9rem}.mrow2.done .mdot{background:var(--acc,#2f80ff);color:#fff}
+.vh-tile.got{border-color:var(--acc,#2f80ff)}
+.medals.three{grid-template-columns:repeat(3,1fr)!important;gap:8px}.medals.three .medal-card{padding:12px 4px;font-family:inherit;color:var(--text)}.medals.three h3{font-size:.8rem;line-height:1.25}.medals.three .medal{width:72px;height:72px}.medals.three .medal svg{width:100%;height:100%}
+.center{text-align:center}
