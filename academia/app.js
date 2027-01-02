@@ -213,10 +213,10 @@
       plan(new Date().getDay()).items.forEach(it => { log[it.key] = { ...log[it.key], done: v === '1' }; });
       save(); render(); navigator.vibrate?.(v === '1' ? [30, 40, 30] : 20); if (v === '1') toast('Treino feito. Bom trabalho!');
     },
-    rest: () => {
+    rest: sec => {
       clearInterval(restT);
       $('.rest')?.remove();
-      const total = 60, end = Date.now() + total * 1000, box = document.createElement('div');
+      const total = +sec || 60, end = Date.now() + total * 1000, box = document.createElement('div');
       box.className = 'rest';
       box.innerHTML = `<div class="dial" role="timer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="left" cx="60" cy="60" r="52" pathLength="100"/></svg><div><b></b><small>segundos</small></div></div><p>Descanso</p><button class="btn ghost block" data-act="stop">Parar</button>`;
       document.body.append(box);
@@ -289,38 +289,61 @@
     Share.open({ spec: { theme: 'lime', kicker: rec ? 'Novo recorde' : 'Desafio', num: { text: big, unit: id === 'prancha' ? 'de prancha' : 'repetições' }, title: name, sub: `${who || 'Eu'}${rec ? ' bateu o recorde.' : ' fez.'} Dá para você superar?`, stats: [{ v: S.cali?.length || 1, l: 'Séries' }, { v: Math.max(reps || 0, best(id)) > 0 && id !== 'prancha' ? best(id) : '—', l: 'Recorde' }], cta: 'Consegue superar?', who },
       text: `Fiz ${what(id, reps)}. Consegue superar?`, url: link(id, reps), name: 'desafio-vitahub' });
   };
-  /* ---------- programa de 12 semanas ---------- */
+  /* ---------- programa adaptativo ---------- */
   let progRun = false;
   const prs = () => Object.fromEntries(Object.keys(Prog.NAMES).map(id => [id, best(id)]));
-  const curSess = () => Prog.session((S.prog?.n || 0) + 1, prs());
+  const tired = () => S.prog?.rec?.date === iso() && S.prog.rec.v === 'tired';
+  const curSess = () => Prog.plan(S.prog || {}, prs(), tired());
+  /* série do programa: guarda, fecha o treino se tudo foi feito e avaliado, ou inicia o descanso */
   const progNote = r => {
-    if (!progRun || !S.prog?.on || !(r.reps > 0)) { progRun = false; return 0; }
+    const on = progRun && S.prog?.on && r.reps > 0;
     progRun = false;
-    const s = curSess();
-    if (Prog.done(S.prog.cur, r.id) < (s.blocks.find(b => b.id === r.id)?.sets || 0)) S.prog.cur.push({ id: r.id, reps: r.reps });
-    if (Prog.finished(s, S.prog.cur)) { S.prog.hist = [{ n: s.n, date: iso(), vol: Prog.volume(S.prog.cur) }, ...(S.prog.hist || [])].slice(0, 40); S.prog.n = s.n; S.prog.cur = []; return s.n; }
-    return 0;
+    if (!on) return false;
+    const b = curSess().blocks.find(x => x.id === r.id);
+    if (!b || Prog.done(S.prog.cur, r.id) >= b.sets) return false;
+    if (!b.test) (S.prog.ex = S.prog.ex || {})[r.id] = b.st; // trava a meta antes de o recorde mudar
+    S.prog.cur.push({ id: r.id, reps: r.reps, ms: r.ms || 0, t: Date.now() });
+    return Prog.done(S.prog.cur, r.id) < b.sets ? b.rest : 0;
   };
+  const progClose = () => {
+    const s = curSess(), logged = s.blocks.filter(b => Prog.done(S.prog.cur, b.id));
+    if (!logged.length || logged.some(b => !S.prog.fb?.[b.id]?.rpe || !S.prog.fb[b.id].q)) return false;
+    if (!S.prog.ending && s.blocks.some(b => Prog.done(S.prog.cur, b.id) < b.sets)) return false;
+    S.prog = Prog.finish(S.prog, prs(), iso(), tired());
+    save(); render();
+    const h = S.prog.hist[0];
+    sheet(`<p class="eyebrow">TREINO ${h.n} COMPLETO</p><h2>Decisão do motor</h2>${h.ex.map(decision).join('')}`);
+    return true;
+  };
+  const decision = x => `<div class="lt-row"><b>${x.name}: ${x.title}</b><br><small class="muted">${x.reps.join(' · ')}${x.rest ? ` · descanso ${x.rest} s` : ''} — ${x.text}.</small></div>`;
   const weekVol = (from, to) => { const f = iso(new Date(Date.now() - from * 864e5)), t = iso(new Date(Date.now() - to * 864e5)); return Prog.volume((S.cali || []).filter(x => x.date > f && x.date <= t)); };
-  const tgt = b => b.test ? 'Máximo (teste)' : b.id === 'prancha' ? tmr(b.target) : b.target + ' reps';
+  const tgt = b => b.test ? 'teste: máximo com boa técnica' : `${b.sets} × ${b.id === 'prancha' ? tmr(b.target) : b.target + ' reps'} · descanso ${b.rest} s`;
+  const fbChips = (id, k, opts) => `<div class="row" style="flex-wrap:wrap;gap:6px;margin:4px 0 8px">${Object.entries(opts).map(([v, n]) => `<button class="btn ${S.prog.fb?.[id]?.[k] === v ? 'primary' : 'ghost'} small" data-act="progFb" data-v="${id}|${k}|${v}">${n}</button>`).join('')}</div>`;
+  const blockRow = b => {
+    const d = Prog.done(S.prog.cur, b.id), full = d >= b.sets;
+    return `<div class="lt-row"><div class="row between"><span><b>${b.name}</b><br><small class="muted">${tgt(b)}</small></span><b>${full ? '✓' : `${d}/${b.sets}`}</b></div>
+      ${full ? '' : `<div class="row" style="gap:6px;margin-top:8px">${b.v === Prog.BASE ? `<button class="btn primary small" data-act="progGo" data-v="${b.id}">Série com câmera</button>` : ''}<button class="btn ghost small" data-act="progManual" data-v="${b.id}">Anotar série</button></div>`}
+      ${d && (full || S.prog.ending) ? `<small class="muted">Esforço</small>${fbChips(b.id, 'rpe', Prog.RPE)}<small class="muted">Técnica</small>${fbChips(b.id, 'q', Prog.QUALITY)}` : ''}</div>`;
+  };
   const progView = () => {
-    if (!S.prog?.on) return header('Programa', '12 semanas em casa') +
-      `<section class="card hero"><strong class="walk-dist">12</strong><span class="muted">semanas, 3 treinos por semana</span></section>
-      <section class="card"><p>Cada treino diz o que fazer hoje. As metas saem do seu recorde e sobem sozinhas a cada semana, com descanso ativo nas semanas 4, 8 e 12.</p>
-      <p class="muted">Sem equipamento, só o chão. O primeiro treino é um teste para achar seu ponto de partida.</p></section>
+    if (!S.prog?.on) return header('Programa', 'Progressão adaptativa') +
+      `<section class="card"><p>Você treina, anota e o app decide o próximo passo pelo seu desempenho, não pelo calendário.</p>
+      <p class="muted">Ele muda uma coisa por vez: repetições, séries, variação ou descanso. O ponto de partida sai do seu recorde; sem recorde, o primeiro treino é um teste.</p></section>
       <button class="btn primary block" data-act="progStart">Começar o programa</button>`;
-    const s = curSess(), fin = (S.prog.n || 0) >= Prog.WEEKS * Prog.PER, pct = Math.round((S.prog.n || 0) / (Prog.WEEKS * Prog.PER) * 100);
+    const s = curSess(), rec = S.prog.rec?.date === iso() ? S.prog.rec.v : '';
     const p = prs(), v7 = weekVol(7, 0), v14 = weekVol(14, 7), diff = v14 ? Math.round((v7 - v14) / v14 * 100) : null;
     let w = 0; try { const sv = JSON.parse(localStorage.getItem('saude') || '{}').profile; if (sv?.weight >= 40) w = Math.round(sv.weight * 1.8); } catch (e) { /* sem perfil */ }
-    const up = Object.keys(Prog.NAMES).map(id => ({ id, l: Prog.level(id, p[id]), n: Prog.nextLevel(id, p[id]) })).filter(x => x.n);
-    return header('Programa', fin ? 'Concluído' : `Semana ${s.w} de ${Prog.WEEKS}`) +
-      `<section class="card"><div class="row between"><h3>${fin ? 'Programa concluído' : `Treino ${s.n} · ${s.day.name}`}</h3><b>${pct}%</b></div>
-        <div class="bar"><i style="width:${pct}%;display:block;height:6px;border-radius:6px;background:var(--acc,#e53935)"></i></div>
-        ${fin ? '<p class="muted">Você fechou as 12 semanas. Veja seus recordes abaixo e recomece quando quiser.</p>' : `${s.deload ? '<p class="muted">Semana de descanso ativo: metas mais leves para o corpo crescer.</p>' : ''}
-        ${s.blocks.map(b => { const d = Prog.done(S.prog.cur, b.id), ok = d >= b.sets; return `<div class="row between lt-row"><span><b>${Prog.NAMES[b.id]}</b><br><small class="muted">${b.sets} séries · ${tgt(b)}</small></span><span>${ok ? '<b>✓</b>' : `<b>${d}/${b.sets}</b> <button class="btn ghost small" data-act="progGo" data-v="${b.id}">Série</button> <button class="btn ghost small" data-act="progManual" data-v="${b.id}">Sem câmera</button>`}</span></div>`; }).join('')}`}</section>
+    const ask = '<p>Como você está hoje?</p><div class="row" style="gap:6px"><button class="btn ghost small" data-act="progRec" data-v="ok">Bem</button><button class="btn ghost small" data-act="progRec" data-v="tired">Cansado</button><button class="btn ghost small" data-act="progRec" data-v="pain">Com dor</button></div>';
+    const body = !rec ? ask : rec === 'pain' ? '<p>Com dor, não treine. Descanse e, se continuar, procure um profissional.</p><button class="link" data-act="progRec" data-v="">Mudar resposta</button>'
+      : `${rec === 'tired' ? '<p class="muted">Dia leve: uma série a menos e sem avanço.</p>' : ''}${s.blocks.map(blockRow).join('')}
+        ${S.prog.cur.length && !S.prog.ending && s.blocks.some(b => Prog.done(S.prog.cur, b.id) < b.sets) ? '<button class="link" data-act="progEnd">Encerrar com o que fiz</button>' : ''}`;
+    const last = S.prog.hist?.[0]?.ex, mine = Object.keys(S.prog.ex || {});
+    return header('Programa', 'Progressão adaptativa') +
+      `<section class="card"><h3>Treino ${s.n} · ${s.name}</h3>${body}</section>
+      ${last ? `<section class="card"><h3>Última decisão</h3>${last.map(decision).join('')}</section>` : ''}
+      ${mine.length ? `<section class="card"><h3>Seu nível atual</h3>${mine.map(id => { const x = S.prog.ex[id]; return `<div class="row between lt-row"><span>${Prog.EX[id].vars[x.v]}</span><b>${x.sets} × ${show(id, x.reps)}</b></div>`; }).join('')}</section>` : ''}
       ${diff === null ? '' : `<section class="card"><div class="row between"><h3>Volume da semana</h3><b>${diff >= 0 ? '+' : ''}${diff}%</b></div><p class="muted">Comparado com os 7 dias anteriores.</p></section>`}
       <section class="card"><h3>Seus recordes</h3>${Object.keys(Prog.NAMES).map(id => `<div class="row between lt-row"><span>${Prog.NAMES[id]}</span><b>${p[id] ? show(id, p[id]) : '—'}</b></div>`).join('')}<p class="muted">Ficam guardados, mesmo com o vídeo apagado.</p></section>
-      ${up.length ? `<section class="card"><h3>Hora de evoluir</h3>${up.filter(x => p[x.id] > 0).map(x => `<p>${Prog.NAMES[x.id]}: faça <b>${x.l}</b>. Próxima variação com ${x.n.at}${x.id === 'prancha' ? ' s' : ' reps'}: ${x.n.name}.</p>`).join('') || '<p class="muted">Faça o teste para ver sua variação.</p>'}</section>` : ''}
       ${w ? `<section class="card"><h3>Para crescer</h3><p>Meta de proteína: <b>${w} g por dia</b>. Ovo, frango, feijão e arroz fecham a conta com pouco dinheiro.</p><a class="btn ghost block" href="../saude/" style="text-align:center">Receitas pelo meu orçamento</a></section>` : '<section class="card"><h3>Para crescer</h3><p class="muted">Coloque peso e altura em Saúde para ver sua meta de proteína e receitas baratas.</p><a class="btn ghost block" href="../saude/" style="text-align:center">Abrir Saúde</a></section>'}
       <button class="link" data-act="progReset">Reiniciar programa</button>`;
   };
@@ -330,7 +353,7 @@
     if (!r) { chal = null; render(); return; }
     if (r.battle) return battleEnd(r);
     const rec = r.reps > best(id);
-    notePR(id, r.reps); const pdone = progNote(r);
+    const pr = progNote(r); notePR(id, r.reps);
     S.cali = [{ date: iso(), id: r.id, reps: r.reps, ms: r.ms, rid: r.rid }, ...(S.cali || [])].slice(0, 60);
     let res = '';
     if (chal && chal.id === id) {
@@ -339,7 +362,7 @@
       res += `<p class="muted">${show(id, r.reps)} x ${show(id, chal.reps)}</p>`;
     } else if (rec) res = '<p class="eyebrow">NOVO RECORDE</p>';
     chal = null; last = { id, reps: r.reps, rec }; save(); pushProfile(); render();
-    sheet(`${res}<h2>${id === 'prancha' ? tmr(r.ms / 1000, true) + ' de prancha' : what(id, r.reps)}</h2>${pdone ? `<p class="eyebrow">SESSÃO ${pdone} DO PROGRAMA COMPLETA</p>` : ''}<button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
+    sheet(`${res}<h2>${id === 'prancha' ? tmr(r.ms / 1000, true) + ' de prancha' : what(id, r.reps)}</h2>${pr === false ? '' : '<p class="eyebrow">SÉRIE DO PROGRAMA SALVA</p>'}<button class="btn primary block" data-act="caliSend">Desafiar um amigo</button>${r.rid ? `<button class="btn ghost block" data-act="replayOpen" data-v="${r.rid}">${icon('eye')} Rever treino</button>` : ''}`);
   }, opts);
   const battleEnd = r => {
     const list = (r.players || []).slice().sort((a, b) => b.n - a.n || (a.me ? -1 : 1)), pos = list.findIndex(p => p.me) + 1, medal = ['🥇', '🥈', '🥉'];
@@ -464,10 +487,20 @@
     friendCall: id => { callTo = id; hostRoom(bsel.id, bsel.secs); },
     caliGo: id => learn(id),
     caliStart: id => { close(); run(id); },
-    progStart: () => { S.prog = { on: true, n: 0, cur: [], hist: [] }; save(); render(); },
+    progStart: () => { S.prog = { on: true, n: 0, cur: [], hist: [], ex: {}, fb: {} }; save(); render(); },
     progGo: id => { progRun = true; run(id); },
-    progManual: id => sheet(`<h2>${Prog.NAMES[id]} sem câmera</h2><p class="muted">${id === 'prancha' ? 'Segundos' : 'Repetições'} que você fez nesta série.</p><input id="pm" type="number" inputmode="numeric" min="1" max="999" class="fi" autofocus><button class="btn primary block" data-act="progManualSave" data-v="${id}">Salvar série</button>`),
-    progManualSave: id => { const n = Math.max(0, Math.min(999, Math.round(+$('#pm')?.value || 0))); if (!n) return toast('Digite um número'); progRun = true; close(); const d = progNote({ id, reps: n }); notePR(id, n); save(); render(); toast(d ? `Treino ${d} completo` : 'Série salva'); },
+    progManual: id => sheet(`<h2>${curSess().blocks.find(b => b.id === id)?.name}</h2><p class="muted">${id === 'prancha' ? 'Segundos' : 'Repetições'} que você fez nesta série, com boa técnica.</p><input id="pm" type="number" inputmode="numeric" min="1" max="999" class="fi" autofocus><button class="btn primary block" data-act="progManualSave" data-v="${id}">Salvar série</button>`),
+    progManualSave: id => {
+      const n = Math.max(0, Math.min(999, Math.round(+$('#pm')?.value || 0)));
+      if (!n) return toast('Digite um número');
+      const v = curSess().blocks.find(b => b.id === id)?.v;
+      progRun = true; close(); const rest = progNote({ id, reps: n });
+      if (v === Prog.BASE) notePR(id, n); // variação diferente não vira recorde do exercício base
+      save(); render(); toast('Série salva'); if (rest) acts.rest(rest);
+    },
+    progRec: v => { S.prog.rec = v ? { date: iso(), v } : null; save(); render(); },
+    progFb: v => { const [id, k, val] = v.split('|'); S.prog.fb = S.prog.fb || {}; (S.prog.fb[id] = S.prog.fb[id] || {})[k] = val; if (!progClose()) { save(); render(); } },
+    progEnd: () => { S.prog.ending = true; save(); render(); toast('Marque esforço e técnica'); },
     progReset: () => { if (confirm('Reiniciar o programa? Seus recordes continuam.')) { S.prog = null; save(); render(); } },
     battleStart: async () => { if (!rcode) return; const code = rcode, r = await Room.peek(code); if (!r || Room.ordered(r).length < 2) return toast('Precisa de mais alguém'); await Room.setState(code, 'cam'); rBattle(r.id, +r.secs || 60, code, 'host'); },
     lobbyCall: k => { if (!rcode) return; Room.peek(rcode).then(r => { if (r) { Room.invite(k, me(), { nick: S.nick || 'Amigo', id: r.id, secs: r.secs, code: rcode, at: Date.now() }); invited[k] = 1; rsig = ''; lobby(r, rcode, 'host'); toast(`Convite enviado para ${S.friends[k] || 'amigo'}`); } }); },
