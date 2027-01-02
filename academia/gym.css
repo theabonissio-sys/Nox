@@ -185,4 +185,3 @@ h3.sec{margin:20px 0 8px}
 @media (prefers-reduced-motion:reduce){.demo img+img,.sh-ico i,.scanbox.busy i{animation-duration:6s}}
 /* programa no mesmo estilo do início */
 #view .card{border-radius:24px}
-#sheet label{display:block}#sheet .fi{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--solid);color:var(--text);font:inherit}
